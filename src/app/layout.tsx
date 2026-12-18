@@ -3,6 +3,7 @@ import { Atkinson_Hyperlegible, Bricolage_Grotesque } from "next/font/google";
 import { getCurrentUser } from "@/server/auth";
 import { SiteHeader, type HeaderUser } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
+import { VoiceGuideProvider } from "@/components/a11y/VoiceGuideProvider";
 import "./globals.css";
 
 const atkinson = Atkinson_Hyperlegible({
@@ -50,14 +51,16 @@ export default async function RootLayout({
       className={`${atkinson.variable} ${bricolage.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col bg-canvas text-ink">
-        <a href="#main-content" className="skip-link">
-          Lewati ke konten
-        </a>
-        <SiteHeader user={user} />
-        <main id="main-content" className="flex flex-1 flex-col">
-          {children}
-        </main>
-        <SiteFooter isDev={process.env.NODE_ENV === "development"} />
+        <VoiceGuideProvider>
+          <a href="#main-content" className="skip-link">
+            Lewati ke konten
+          </a>
+          <SiteHeader user={user} />
+          <main id="main-content" className="flex flex-1 flex-col">
+            {children}
+          </main>
+          <SiteFooter isDev={process.env.NODE_ENV === "development"} />
+        </VoiceGuideProvider>
       </body>
     </html>
   );

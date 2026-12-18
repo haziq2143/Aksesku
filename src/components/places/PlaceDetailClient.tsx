@@ -19,6 +19,7 @@ import {
   ScoreShapeIcon,
   StatusPill,
 } from "@/components/ui";
+import { ReadAloudButton } from "@/components/a11y/ReadAloudButton";
 
 const HERO_TINT_BY_KEY: Record<ScoreLabelKey, string> = {
   very_accessible: "bg-score-very-tint border-score-very",
@@ -46,6 +47,41 @@ export function PlaceDetailClient({ data }: { data: PlaceDetailData }) {
     data.category_scores_by_profile[profile] ?? data.category_scores;
   const activeProfileName =
     PROFILES.find((p) => p.apiCode === profile)?.name ?? "Kursi roda";
+
+  const completenessPercent = Math.round(data.score.completeness * 100);
+  const categorySpoken = activeCategories
+    .map((cat) =>
+      cat.score === null
+        ? `${cat.name}: belum ada data`
+        : `${cat.name}: skor ${Math.round(cat.score)}, ${cat.answered_count} dari ${cat.total_count} item terjawab`
+    )
+    .join(". ");
+  const problemsSpoken =
+    data.problem_items.length === 0
+      ? "Tidak ada hambatan yang dilaporkan."
+      : `Yang perlu diperhatikan: ${data.problem_items
+          .map(
+            (item) =>
+              `${item.label}, status ${
+                item.severity === "no" ? "tidak tersedia" : "tersedia sebagian"
+              }`
+          )
+          .join("; ")}.`;
+
+  const fullSpokenReport =
+    activeScore === null
+      ? `${data.place.name}, kategori ${data.place.category.name}${
+          data.place.address ? `, beralamat di ${data.place.address}` : ""
+        }. Untuk profil ${activeProfileName.toLowerCase()}, data penilaian belum tersedia. Skor AksesKu berasal dari penilaian kontributor dan bukan sertifikasi resmi.`
+      : `${data.place.name}, kategori ${data.place.category.name}${
+          data.place.address ? `, beralamat di ${data.place.address}` : ""
+        }. Untuk profil ${activeProfileName.toLowerCase()}, skor ${Math.round(
+          activeScore
+        )} dari 100, ${token.label}. Berdasarkan ${
+          data.score.contributor_count
+        } kontributor dan ${completenessPercent} persen item terisi.${
+          data.score.data_limited ? " Perhatian, data masih terbatas." : ""
+        } Rincian per kategori: ${categorySpoken}. ${problemsSpoken} Skor ini bukan sertifikasi resmi.`;
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:py-8">
@@ -127,6 +163,12 @@ export function PlaceDetailClient({ data }: { data: PlaceDetailData }) {
               completeness={data.score.completeness}
               lastUpdated={data.score.last_updated}
               dataLimited={data.score.data_limited}
+            />
+
+            <ReadAloudButton
+              text={fullSpokenReport}
+              label={`Bacakan rincian (${activeProfileName})`}
+              className="w-full"
             />
 
             <p className="border-t border-line pt-3 text-[13px] leading-relaxed text-ink-muted">

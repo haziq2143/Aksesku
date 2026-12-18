@@ -1,0 +1,298 @@
+"use client";
+
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { usePathname } from "next/navigation";
+
+type VoiceGuideContextValue = {
+  supported: boolean;
+  enabled: boolean;
+  speaking: boolean;
+  toggleEnabled: () => void;
+  speak: (text: string, options?: { force?: boolean }) => void;
+  stop: () => void;
+};
+
+const STORAGE_KEY = "aksesku_voice_guide_enabled";
+
+const VoiceGuideContext = createContext<VoiceGuideContextValue>({
+  supported: false,
+  enabled: false,
+  speaking: false,
+  toggleEnabled: () => undefined,
+  speak: () => undefined,
+  stop: () => undefined,
+});
+
+function pickIndonesianVoice(
+  synth: SpeechSynthesis
+): SpeechSynthesisVoice | null {
+  const voices = synth.getVoices();
+  if (voices.length === 0) return null;
+
+  const exactId = voices.find((v) =>
+    v.lang.toLowerCase().startsWith("id")
+  );
+  if (exactId) return exactId;
+
+  const malayFallback = voices.find((v) =>
+    v.lang.toLowerCase().startsWith("ms")
+  );
+  return malayFallback ?? null;
+}
+
+function getAccessibleLabel(el: HTMLElement): string {
+  const ariaLabel = el.getAttribute("aria-label")?.trim();
+  if (ariaLabel) return ariaLabel;
+
+  const labelledBy = el.getAttribute("aria-labelledby");
+  if (labelledBy) {
+    const parts = labelledBy
+      .split(/\s+/)
+      .map((id) => document.getElementById(id)?.textContent?.trim())
+      .filter(Boolean);
+    if (parts.length > 0) return parts.join(" ");
+  }
+
+  if (
+    el instanceof HTMLInputElement ||
+    el instanceof HTMLTextAreaElement ||
+    el instanceof HTMLSelectElement
+  ) {
+    if (el.id) {
+      const associated = document.querySelector<HTMLLabelElement>(
+        `label[for="${CSS.escape(el.id)}"]`
+      );
+      if (associated?.textContent?.trim()) {
+        return associated.textContent.trim();
+      }
+    }
+    const parentLabel = el.closest("label");
+    if (parentLabel?.textContent?.trim()) {
+      return parentLabel.textContent.trim();
+    }
+    if ("placeholder" in el && el.placeholder) {
+      return el.placeholder;
+    }
+  }
+
+  return (el.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 140);
+}
+
+function describeFocusedElement(el: HTMLElement): string | null {
+  if (el.getAttribute("aria-hidden") === "true") return null;
+
+  const tag = el.tagName.toLowerCase();
+  const role = el.getAttribute("role");
+  const label = getAccessibleLabel(el);
+  if (!label) return null;
+
+  if (role === "radio" || (tag === "input" && (el as HTMLInputElement).type === "radio")) {
+    const checked =
+      el.getAttribute("aria-checked") === "true" ||
+      (el instanceof HTMLInputElement && el.checked);
+    return `Pilihan ${label}${checked ? ", sedang dipilih" : ""}`;
+  }
+
+  if (role === "tab") {
+    const selected = el.getAttribute("aria-selected") === "true";
+    return `Tab ${label}${selected ? ", aktif" : ""}`;
+  }
+
+  if (tag === "a") {
+    return `Tautan ${label}`;
+  }
+
+  if (tag === "button" || role === "button") {
+    const pressed = el.getAttribute("aria-pressed");
+    return `Tombol ${label}${pressed === "true" ? ", aktif" : ""}`;
+  }
+
+  if (tag === "select") {
+    const select = el as HTMLSelectElement;
+    const current = select.options[select.selectedIndex]?.text ?? "";
+    return `Pilihan ${label}${current ? `, saat ini ${current}` : ""}`;
+  }
+
+  if (tag === "input" || tag === "textarea") {
+    return `Kolom isian ${label}`;
+  }
+
+  return label;
+}
+
+export function VoiceGuideProvider({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  const [supported, setSupported] = useState(false);
+  const [enabled, setEnabled] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
+  const enabledRef = useRef(false);
+
+  // Deteksi dukungan Web Speech API + muat preferensi tersimpan di browser
+  useEffect(() => {
+    const hasSpeech =
+      typeof window !== "undefined" &&
+      "speechSynthesis" in window &&
+      typeof SpeechSynthesisUtterance !== "undefined";
+
+    const timer = window.setTimeout(() => {
+      setSupported(hasSpeech);
+      if (hasSpeech) {
+        try {
+          const saved = window.localStorage.getItem(STORAGE_KEY) === "1";
+          enabledRef.current = saved;
+          setEnabled(saved);
+        } catch {
+          // Abaikan bila localStorage tidak tersedia
+        }
+        // Pancing pemuatan daftar suara browser (Chrome memuat voices secara async)
+        window.speechSynthesis.getVoices();
+      }
+    }, 0);
+
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  const stop = useCallback(() => {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    window.speechSynthesis.cancel();
+    setSpeaking(false);
+  }, []);
+
+  const speak = useCallback(
+    (text: string, options?: { force?: boolean }) => {
+      if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+        return;
+      }
+      if (!options?.force && !enabledRef.current) {
+        return;
+      }
+
+      const cleaned = text.replace(/\s+/g, " ").trim();
+      if (!cleaned) return;
+
+      const synth = window.speechSynthesis;
+      synth.cancel();
+
+      const utterance = new SpeechSynthesisUtterance(cleaned);
+      utterance.lang = "id-ID";
+      utterance.rate = 0.98;
+      utterance.pitch = 1;
+
+      const voice = pickIndonesianVoice(synth);
+      if (voice) {
+        utterance.voice = voice;
+      }
+
+      utterance.onstart = () => setSpeaking(true);
+      utterance.onend = () => setSpeaking(false);
+      utterance.onerror = () => setSpeaking(false);
+
+      synth.speak(utterance);
+    },
+    []
+  );
+
+  const toggleEnabled = useCallback(() => {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+      return;
+    }
+
+    const next = !enabledRef.current;
+    enabledRef.current = next;
+    setEnabled(next);
+
+    try {
+      window.localStorage.setItem(STORAGE_KEY, next ? "1" : "0");
+    } catch {
+      // Abaikan bila localStorage tidak tersedia
+    }
+
+    if (next) {
+      speak(
+        "Mode suara AksesKu aktif. Gunakan tombol Tab untuk mendengar setiap menu dan tombol, atau tekan tombol Bacakan ringkasan pada halaman tempat. Tekan Control kapan saja untuk menghentikan suara.",
+        { force: true }
+      );
+    } else {
+      stop();
+    }
+  }, [speak, stop]);
+
+  // Pintasan keyboard global: Alt+S (toggle Mode Suara) & Control (hentikan suara)
+  useEffect(() => {
+    if (!supported) return;
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.altKey && event.key.toLowerCase() === "s") {
+        event.preventDefault();
+        toggleEnabled();
+        return;
+      }
+      if (event.key === "Control") {
+        stop();
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [supported, toggleEnabled, stop]);
+
+  // Saat Mode Suara aktif: bacakan judul halaman baru saat berpindah route
+  useEffect(() => {
+    if (!supported || !enabled) return;
+
+    const timer = window.setTimeout(() => {
+      const h1 = document.querySelector("h1")?.textContent?.trim();
+      if (h1) {
+        speak(`Halaman ${h1}`, { force: true });
+      }
+    }, 180);
+
+    return () => window.clearTimeout(timer);
+  }, [pathname, supported, enabled, speak]);
+
+  // Saat Mode Suara aktif: bacakan elemen interaktif yang difokuskan lewat keyboard/touch
+  useEffect(() => {
+    if (!supported || !enabled) return;
+
+    function handleFocusIn(event: FocusEvent) {
+      const target = event.target;
+      if (!(target instanceof HTMLElement)) return;
+      if (target.dataset.voiceSkip === "true") return;
+
+      const text = describeFocusedElement(target);
+      if (text) {
+        speak(text);
+      }
+    }
+
+    document.addEventListener("focusin", handleFocusIn);
+    return () => document.removeEventListener("focusin", handleFocusIn);
+  }, [supported, enabled, speak]);
+
+  return (
+    <VoiceGuideContext.Provider
+      value={{
+        supported,
+        enabled,
+        speaking,
+        toggleEnabled,
+        speak,
+        stop,
+      }}
+    >
+      {children}
+    </VoiceGuideContext.Provider>
+  );
+}
+
+export function useVoiceGuide() {
+  return useContext(VoiceGuideContext);
+}

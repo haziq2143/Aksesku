@@ -16,6 +16,7 @@ import {
   ScoreShapeIcon,
   XIcon,
 } from "@/components/ui";
+import { ReadAloudButton } from "@/components/a11y/ReadAloudButton";
 import type { MapPlaceMarker } from "./LeafletMapCanvas";
 
 const SOLID_BG: Record<ScoreLabelKey, string> = {
@@ -45,6 +46,11 @@ export function FloatingPlaceInspector({
   const rounded = place.score === null ? null : Math.round(roundScore(place.score));
   const profileName =
     PROFILES.find((p) => p.apiCode === profile)?.name ?? "Kursi roda";
+
+  const spokenSummary =
+    rounded === null
+      ? `${place.name}, kategori ${place.category.name}. Untuk profil ${profileName.toLowerCase()}, data penilaian belum tersedia. Klik tombol Nilai tempat untuk menjadi kontributor pertama.`
+      : `${place.name}, kategori ${place.category.name}. Untuk profil ${profileName.toLowerCase()}, skor ${rounded} dari 100, kategori ${token.label}. Berdasarkan ${place.contributor_count} kontributor terverifikasi.${place.data_limited ? " Perhatian, data masih terbatas." : ""} Buka tombol Lihat rincian untuk informasi lengkap.`;
 
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
@@ -105,19 +111,26 @@ export function FloatingPlaceInspector({
           </div>
         </div>
 
-        <div className="mt-3.5 grid grid-cols-2 gap-2">
-          <Link
-            href={`/places/${place.id}?profile=${profile}`}
-            className="inline-flex min-h-11 items-center justify-center rounded-control bg-primary px-3 text-sm font-bold text-white hover:bg-primary-hover"
-          >
-            Lihat rincian
-          </Link>
-          <Link
-            href={`/places/${place.id}/contribute`}
-            className="inline-flex min-h-11 items-center justify-center rounded-control border-2 border-primary bg-surface px-3 text-sm font-bold text-primary hover:bg-primary-tint"
-          >
-            Nilai tempat
-          </Link>
+        <div className="mt-3.5 space-y-2">
+          <ReadAloudButton
+            text={spokenSummary}
+            label="Bacakan ringkasan"
+            className="w-full"
+          />
+          <div className="grid grid-cols-2 gap-2">
+            <Link
+              href={`/places/${place.id}?profile=${profile}`}
+              className="inline-flex min-h-11 items-center justify-center rounded-control bg-primary px-3 text-sm font-bold text-white hover:bg-primary-hover"
+            >
+              Lihat rincian
+            </Link>
+            <Link
+              href={`/places/${place.id}/contribute`}
+              className="inline-flex min-h-11 items-center justify-center rounded-control border-2 border-primary bg-surface px-3 text-sm font-bold text-primary hover:bg-primary-tint"
+            >
+              Nilai tempat
+            </Link>
+          </div>
         </div>
       </div>
 

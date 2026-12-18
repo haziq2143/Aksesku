@@ -15,6 +15,7 @@ import {
   TextareaField,
   ToastAlert,
 } from "@/components/ui";
+import { ReadAloudButton } from "@/components/a11y/ReadAloudButton";
 
 type ChecklistFormProps = {
   placeId: string;
@@ -186,9 +187,15 @@ export function ChecklistForm({ placeId }: ChecklistFormProps) {
 
       {/* Panduan konsistensi pilihan jawaban (Ya / Sebagian / Tidak / Tidak tahu) */}
       <div className="rounded-card border border-line bg-surface p-4 text-sm">
-        <p className="mb-2 font-display font-bold text-ink">
-          Panduan memilih jawaban
-        </p>
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <p className="font-display font-bold text-ink">
+            Panduan memilih jawaban
+          </p>
+          <ReadAloudButton
+            label="Bacakan panduan"
+            text={`Panduan memilih jawaban checklist. Saat ini ${answeredCount} dari ${totalCount} item sudah terisi. Pilih Ya jika tersedia lengkap dan dapat dipakai mandiri dengan aman. Pilih Sebagian jika ada tetapi kurang memadai atau hanya di sebagian area. Pilih Tidak jika tidak tersedia atau terhalang. Pilih Tidak tahu jika tidak sempat diperiksa. Minimal satu item harus dijawab selain Tidak tahu.`}
+          />
+        </div>
         <dl className="grid gap-2 sm:grid-cols-2">
           <div>
             <dt className="font-bold text-ink">Ya</dt>

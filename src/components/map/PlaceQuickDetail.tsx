@@ -17,6 +17,7 @@ import {
   ScoreShapeIcon,
   XIcon,
 } from "@/components/ui";
+import { ReadAloudButton } from "@/components/a11y/ReadAloudButton";
 import type { MapPlaceMarker } from "./LeafletMapCanvas";
 
 type PlaceQuickDetailProps = {
@@ -62,6 +63,11 @@ export function PlaceQuickDetail({
 
   const roundedScore =
     place.score === null ? null : Math.round(roundScore(place.score));
+
+  const spokenSummary =
+    roundedScore === null
+      ? `${place.name}, kategori ${place.category.name}. Untuk profil ${profileLabel.toLowerCase()}, data penilaian belum tersedia.`
+      : `${place.name}, kategori ${place.category.name}. Untuk profil ${profileLabel.toLowerCase()}, skor ${roundedScore} dari 100, ${token.label}, dari ${place.contributor_count} kontributor.${place.data_limited ? " Data masih terbatas." : ""}`;
 
   return (
     <div
@@ -175,6 +181,11 @@ export function PlaceQuickDetail({
 
       {/* Aksi bawah sticky */}
       <div className="flex flex-col gap-2.5 border-t border-line bg-surface p-4">
+        <ReadAloudButton
+          text={spokenSummary}
+          label="Bacakan ringkasan"
+          className="w-full"
+        />
         <Link
           href={`/places/${place.id}?profile=${profile}`}
           className="inline-flex min-h-12 w-full items-center justify-center rounded-control bg-primary px-5 text-base font-bold text-white hover:bg-primary-hover"

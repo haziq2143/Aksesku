@@ -11,6 +11,7 @@ import {
   type ProfileApiCode,
 } from "@/config/scoring";
 import { ScoreShapeIcon } from "@/components/ui";
+import { VoiceToggleButton } from "@/components/a11y/VoiceToggleButton";
 import type { MapPlaceMarker } from "@/components/map/LeafletMapCanvas";
 
 const LeafletMapCanvas = dynamic(
@@ -184,6 +185,7 @@ export function CinematicLanding() {
               </Link>
             </div>
             <div className="flex items-center gap-2">
+              <VoiceToggleButton compact />
               <Link href="/login" className="hidden min-h-11 items-center rounded-control px-3 text-sm font-bold text-ink sm:inline-flex">
                 Masuk
               </Link>

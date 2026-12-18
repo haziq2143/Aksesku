@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { VoiceToggleButton } from "@/components/a11y/VoiceToggleButton";
 
 export type HeaderUser = {
   id: string;
@@ -117,8 +118,9 @@ export function SiteHeader({ user }: SiteHeaderProps) {
           </nav>
         </div>
 
-        {/* Aksi akun + tombol menu ponsel */}
+        {/* Aksi akun + tombol Mode Suara + tombol menu ponsel */}
         <div className="flex items-center gap-2">
+          <VoiceToggleButton compact />
           {user ? (
             <div className="hidden items-center gap-2.5 md:flex">
               <div className="flex items-center gap-2 rounded-pill border border-line bg-canvas py-1 pl-1.5 pr-3">

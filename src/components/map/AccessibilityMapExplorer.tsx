@@ -22,6 +22,8 @@ import {
   XIcon,
 } from "@/components/ui";
 import type { HeaderUser } from "@/components/layout/SiteHeader";
+import { useVoiceGuide } from "@/components/a11y/VoiceGuideProvider";
+import { VoiceToggleButton } from "@/components/a11y/VoiceToggleButton";
 import type { MapPlaceMarker } from "./LeafletMapCanvas";
 import { FloatingPlaceInspector } from "./FloatingPlaceInspector";
 import { MapLegend } from "./MapLegend";
@@ -81,6 +83,7 @@ export function AccessibilityMapExplorer({
   const [reloadTick, setReloadTick] = useState(0);
   const [profileAnnouncement, setProfileAnnouncement] = useState("");
   const [selectionAnnouncement, setSelectionAnnouncement] = useState("");
+  const { speak } = useVoiceGuide();
   const searchInputRef = useRef<HTMLInputElement>(null);
   const desktopListRef = useRef<HTMLDivElement>(null);
   const mobileListRef = useRef<HTMLDivElement>(null);
@@ -198,7 +201,9 @@ export function AccessibilityMapExplorer({
 
   function handleSelectProfile(nextProfile: ProfileApiCode, name: string) {
     setProfile(nextProfile);
-    setProfileAnnouncement(`Menampilkan skor untuk ${name.toLowerCase()}.`);
+    const msg = `Menampilkan skor untuk ${name.toLowerCase()}.`;
+    setProfileAnnouncement(msg);
+    speak(msg);
   }
 
   function handleSelectPlace(id: string) {
@@ -210,9 +215,9 @@ export function AccessibilityMapExplorer({
         found.score === null
           ? "data belum tersedia"
           : `skor ${Math.round(found.score)} dari 100, ${found.label}`;
-      setSelectionAnnouncement(
-        `Memilih ${found.name}, kategori ${found.category.name}, ${scoreText}. Gunakan tombol Rincian untuk halaman detail lengkap atau tekan Escape untuk menutup ringkasan.`
-      );
+      const msg = `Memilih ${found.name}, kategori ${found.category.name}, ${scoreText}. Gunakan tombol Rincian untuk halaman detail lengkap atau tekan Escape untuk menutup ringkasan.`;
+      setSelectionAnnouncement(msg);
+      speak(msg);
     }
   }
 
@@ -318,6 +323,8 @@ export function AccessibilityMapExplorer({
           </div>
 
           {/* Pemilih Profil Kebutuhan */}
+          <VoiceToggleButton fullWidth />
+
           <div className="space-y-1.5">
             <p
               id="rail-profile-label"
