@@ -8,7 +8,7 @@ import {
   ISSUE_SEVERITIES,
   type IssueCategoryApiCode,
   type IssueSeverityApiCode,
-} from "@/config/scoring";
+} from "@/config/issues";
 import {
   Button,
   SelectField,
