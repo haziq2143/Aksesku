@@ -1,5 +1,23 @@
 import type { Metadata } from "next";
+import { Atkinson_Hyperlegible, Bricolage_Grotesque } from "next/font/google";
+import { getCurrentUser } from "@/server/auth";
+import { SiteHeader, type HeaderUser } from "@/components/layout/SiteHeader";
+import { SiteFooter } from "@/components/layout/SiteFooter";
 import "./globals.css";
+
+const atkinson = Atkinson_Hyperlegible({
+  subsets: ["latin"],
+  weight: ["400", "700"],
+  variable: "--font-atkinson",
+  display: "swap",
+});
+
+const bricolage = Bricolage_Grotesque({
+  subsets: ["latin"],
+  weight: ["600", "700"],
+  variable: "--font-bricolage",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "AksesKu — Peta Aksesibilitas Fasilitas Publik",
@@ -7,14 +25,40 @@ export const metadata: Metadata = {
     "Platform peta aksesibilitas fasilitas publik berbasis checklist terstandar untuk pengguna kursi roda, tunanetra, tuli, dan lansia.",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  let user: HeaderUser = null;
+  try {
+    const current = await getCurrentUser();
+    if (current) {
+      user = {
+        id: current.id,
+        name: current.name,
+        role: current.role,
+      };
+    }
+  } catch {
+    user = null;
+  }
+
   return (
-    <html lang="id" className="h-full antialiased">
-      <body className="min-h-full bg-[#F5F8F9] text-[#10222B]">{children}</body>
+    <html
+      lang="id"
+      className={`${atkinson.variable} ${bricolage.variable} h-full antialiased`}
+    >
+      <body className="flex min-h-full flex-col bg-canvas text-ink">
+        <a href="#main-content" className="skip-link">
+          Lewati ke konten
+        </a>
+        <SiteHeader user={user} />
+        <main id="main-content" className="flex flex-1 flex-col">
+          {children}
+        </main>
+        <SiteFooter isDev={process.env.NODE_ENV === "development"} />
+      </body>
     </html>
   );
 }

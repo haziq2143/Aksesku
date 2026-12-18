@@ -1,0 +1,169 @@
+"use client";
+
+import Link from "next/link";
+import {
+  getScoreLabel,
+  roundScore,
+  type ProfileApiCode,
+  type ScoreLabelKey,
+} from "@/config/scoring";
+import {
+  ChevronRightIcon,
+  MapPinIcon,
+  ScoreShapeIcon,
+} from "@/components/ui";
+import type { MapPlaceMarker } from "./LeafletMapCanvas";
+
+const PILL_CLASS: Record<ScoreLabelKey, string> = {
+  very_accessible: "bg-score-very-tint text-ink border-score-very",
+  fairly_accessible: "bg-score-fair-tint text-ink border-score-fair",
+  limited: "bg-score-limited-tint text-ink border-score-limited",
+  hard_to_access: "bg-score-hard-tint text-ink border-score-hard",
+  unavailable: "bg-score-unavailable-tint text-ink border-score-unavailable border-dashed",
+};
+
+const ICON_COLOR: Record<ScoreLabelKey, string> = {
+  very_accessible: "text-score-very",
+  fairly_accessible: "text-score-fair",
+  limited: "text-score-limited",
+  hard_to_access: "text-score-hard",
+  unavailable: "text-score-unavailable",
+};
+
+const TRACK_FILL: Record<ScoreLabelKey, string> = {
+  very_accessible: "bg-score-very",
+  fairly_accessible: "bg-score-fair",
+  limited: "bg-score-limited",
+  hard_to_access: "bg-score-hard",
+  unavailable: "bg-line-strong",
+};
+
+const SHORT_LABEL: Record<ScoreLabelKey, string> = {
+  very_accessible: "Sangat aksesibel",
+  fairly_accessible: "Cukup aksesibel",
+  limited: "Terbatas",
+  hard_to_access: "Sulit diakses",
+  unavailable: "Belum ada",
+};
+
+type MapPlaceCardProps = {
+  place: MapPlaceMarker;
+  profile: ProfileApiCode;
+  selected: boolean;
+  onSelect: (id: string) => void;
+};
+
+/**
+ * Kartu fasilitas individual di kolom tengah `/map` (terinspirasi dari referensi
+ * feed kartu bersih dengan progress track & border tegas saat terpilih).
+ */
+export function MapPlaceCard({
+  place,
+  profile,
+  selected,
+  onSelect,
+}: MapPlaceCardProps) {
+  const token = getScoreLabel(place.score);
+  const rounded = place.score === null ? null : Math.round(roundScore(place.score));
+  const fillPercent = rounded === null ? 0 : Math.max(4, Math.min(100, rounded));
+
+  return (
+    <article
+      className={`rounded-card bg-surface transition-all ${
+        selected
+          ? "border-2 border-primary ring-4 ring-primary-tint"
+          : "border border-line hover:border-line-strong"
+      }`}
+    >
+      {/* Area klik utama memilih & memusatkan peta */}
+      <button
+        type="button"
+        onClick={() => onSelect(place.id)}
+        aria-pressed={selected}
+        className="block w-full rounded-t-card p-3.5 text-left"
+      >
+        {/* Baris atas: Nama + Pill status */}
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-control bg-canvas text-primary">
+              <MapPinIcon size={15} />
+            </span>
+            <h3 className="truncate font-display text-[15px] font-bold leading-snug text-ink">
+              {place.name}
+            </h3>
+          </div>
+
+          <span
+            className={`inline-flex shrink-0 items-center gap-1 rounded-pill border px-2 py-0.5 text-[12px] font-bold ${PILL_CLASS[token.label_key]}`}
+          >
+            <ScoreShapeIcon
+              icon={token.icon}
+              size={12}
+              className={ICON_COLOR[token.label_key]}
+            />
+            <span>{SHORT_LABEL[token.label_key]}</span>
+          </span>
+        </div>
+
+        {/* Baris tengah: Progress bar skor aksesibilitas */}
+        <div className="mt-3 space-y-1.5">
+          <div className="flex items-center gap-2">
+            <span
+              aria-hidden="true"
+              className={`h-2 w-2 shrink-0 rounded-full ${TRACK_FILL[token.label_key]}`}
+            />
+            <div className="h-2 flex-1 overflow-hidden rounded-pill bg-canvas ring-1 ring-line">
+              <div
+                className={`h-full rounded-pill transition-[width] duration-200 ${TRACK_FILL[token.label_key]}`}
+                style={{ width: `${fillPercent}%` }}
+              />
+            </div>
+            <span className="shrink-0 font-display text-sm font-bold text-ink tabular-nums">
+              {rounded === null ? "—" : `${rounded}/100`}
+            </span>
+          </div>
+
+          <div className="flex items-center justify-between gap-2 text-[12px] text-ink-muted">
+            <span className="truncate">{place.category.name}</span>
+            <span className="shrink-0">
+              {place.score === null
+                ? "Belum ada checklist"
+                : `${place.contributor_count} kontributor`}
+            </span>
+          </div>
+        </div>
+      </button>
+
+      {/* Baris bawah: Metadata kualitas data + aksi cepat */}
+      <div className="flex items-center justify-between gap-2 border-t border-line px-3.5 py-2">
+        <div className="min-w-0">
+          {place.score !== null && place.data_limited ? (
+            <span className="inline-flex items-center rounded-pill border border-dashed border-ink-muted bg-canvas px-2 py-0.5 text-[11px] font-bold text-ink">
+              Data terbatas
+            </span>
+          ) : (
+            <span className="text-[12px] text-ink-muted">
+              {place.score === null ? "Jadilah penilai pertama" : "Data terverifikasi"}
+            </span>
+          )}
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          <Link
+            href={`/places/${place.id}/contribute`}
+            className="inline-flex min-h-9 items-center rounded-control border border-line bg-canvas px-2.5 text-[12px] font-bold text-ink hover:border-primary hover:bg-primary-tint hover:text-primary"
+          >
+            Nilai
+          </Link>
+          <Link
+            href={`/places/${place.id}?profile=${profile}`}
+            className="inline-flex min-h-9 items-center gap-0.5 rounded-control border border-line bg-surface px-2.5 text-[12px] font-bold text-primary hover:bg-primary-tint"
+          >
+            <span>Rincian</span>
+            <ChevronRightIcon size={14} />
+          </Link>
+        </div>
+      </div>
+    </article>
+  );
+}

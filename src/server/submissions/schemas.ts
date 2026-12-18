@@ -1,0 +1,109 @@
+import { z } from "zod";
+import { CRITERIA, type AnswerApiValue, type AnswerValue } from "@/config/scoring";
+
+const VALID_CRITERION_CODES = new Set<string>(CRITERIA.map((c) => c.code));
+
+export const ANSWER_API_TO_PRISMA: Record<AnswerApiValue, AnswerValue> = {
+  yes: "YES",
+  partial: "PARTIAL",
+  no: "NO",
+  unknown: "UNKNOWN",
+};
+
+export const registerUserSchema = z.object({
+  name: z
+    .string({ message: "Nama lengkap wajib diisi." })
+    .trim()
+    .min(2, "Nama minimal 2 karakter.")
+    .max(80, "Nama maksimal 80 karakter."),
+  email: z
+    .string({ message: "Email wajib diisi." })
+    .trim()
+    .toLowerCase()
+    .email("Format email tidak valid.")
+    .max(160, "Email maksimal 160 karakter."),
+  password: z
+    .string({ message: "Kata sandi wajib diisi." })
+    .min(8, "Kata sandi minimal 8 karakter.")
+    .max(128, "Kata sandi maksimal 128 karakter."),
+});
+
+export type RegisterUserInput = z.infer<typeof registerUserSchema>;
+
+const answerApiValueSchema = z.enum(["yes", "partial", "no", "unknown"], {
+  message: "Jawaban harus salah satu dari: Ya, Sebagian, Tidak, atau Tidak tahu.",
+});
+
+export const submitChecklistSchema = z
+  .object({
+    placeId: z
+      .string({ message: "ID lokasi wajib diisi." })
+      .trim()
+      .min(1, "ID lokasi tidak valid."),
+    answers: z.record(z.string(), answerApiValueSchema, {
+      message: "Daftar jawaban checklist wajib diisi.",
+    }),
+    notes: z
+      .string()
+      .trim()
+      .max(1000, "Catatan maksimal 1000 karakter.")
+      .optional()
+      .transform((val) => (val && val.length > 0 ? val : null)),
+  })
+  .superRefine((data, ctx) => {
+    const entries = Object.entries(data.answers);
+
+    for (const [code] of entries) {
+      if (!VALID_CRITERION_CODES.has(code)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["answers", code],
+          message: `Kode kriteria '${code}' tidak dikenal.`,
+        });
+      }
+    }
+
+    const hasNonUnknown = entries.some(([, value]) => value !== "unknown");
+    if (!hasNonUnknown) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["answers"],
+        message:
+          "Minimal satu item checklist harus dijawab selain 'Tidak tahu'.",
+      });
+    }
+  });
+
+export type SubmitChecklistInput = z.input<typeof submitChecklistSchema>;
+export type ParsedSubmitChecklist = z.output<typeof submitChecklistSchema>;
+
+export const proposePlaceSchema = z.object({
+  name: z
+    .string({ message: "Nama tempat wajib diisi." })
+    .trim()
+    .min(1, "Nama tempat wajib diisi.")
+    .max(150, "Nama tempat maksimal 150 karakter."),
+  categoryId: z
+    .string({ message: "Kategori wajib dipilih." })
+    .trim()
+    .min(1, "Kategori wajib dipilih."),
+  address: z
+    .string()
+    .trim()
+    .max(255, "Alamat maksimal 255 karakter.")
+    .optional()
+    .transform((val) => (val && val.length > 0 ? val : null)),
+  lat: z.coerce
+    .number({ message: "Koordinat lintang (lat) tidak valid." })
+    .refine((v) => Number.isFinite(v) && v >= -90 && v <= 90, {
+      message: "Lintang (lat) harus di antara -90 dan 90.",
+    }),
+  lng: z.coerce
+    .number({ message: "Koordinat bujur (lng) tidak valid." })
+    .refine((v) => Number.isFinite(v) && v >= -180 && v <= 180, {
+      message: "Bujur (lng) harus di antara -180 dan 180.",
+    }),
+});
+
+export type ProposePlaceInput = z.input<typeof proposePlaceSchema>;
+export type ParsedProposePlace = z.output<typeof proposePlaceSchema>;

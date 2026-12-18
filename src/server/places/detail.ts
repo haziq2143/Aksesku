@@ -1,0 +1,105 @@
+import { SubmissionStatus } from "@prisma/client";
+import { prisma } from "@/lib/prisma";
+import { getCurrentUser } from "@/server/auth";
+import type { ScoringSubmissionInput } from "@/server/score/ScoreService";
+import {
+  buildPlaceDetailData,
+  canViewPlace,
+  type PlaceDetailData,
+} from "./detail-mapper";
+
+export type { CategoryScoreDto, PlaceDetailData } from "./detail-mapper";
+
+/**
+ * Mengambil detail fasilitas publik dari PostgreSQL beserta skor per profil,
+ * skor per kategori A–F (dengan answered_count/total_count), item bermasalah,
+ * jumlah kontributor, kelengkapan, dan tanggal pembaruan terakhir.
+ *
+ * Mengembalikan null bila lokasi tidak ada atau berstatus non-APPROVED
+ * bagi pengunjung selain pembuat lokasi / ADMIN.
+ */
+export async function getPlaceDetail(
+  placeId: string,
+  rawProfile?: string | null
+): Promise<PlaceDetailData | null> {
+  if (!placeId || placeId.trim().length === 0) {
+    return null;
+  }
+
+  const [place, viewer] = await Promise.all([
+    prisma.place.findUnique({
+      where: { id: placeId },
+      select: {
+        id: true,
+        name: true,
+        address: true,
+        latitude: true,
+        longitude: true,
+        source: true,
+        status: true,
+        createdById: true,
+        category: {
+          select: {
+            slug: true,
+            name: true,
+          },
+        },
+        submissions: {
+          where: {
+            status: SubmissionStatus.APPROVED,
+          },
+          select: {
+            id: true,
+            userId: true,
+            status: true,
+            createdAt: true,
+            updatedAt: true,
+            user: {
+              select: {
+                role: true,
+                trustLevel: true,
+              },
+            },
+            answers: {
+              select: {
+                value: true,
+                criterion: {
+                  select: {
+                    code: true,
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    }),
+    getCurrentUser().catch(() => null),
+  ]);
+
+  if (!place) {
+    return null;
+  }
+
+  if (!canViewPlace(place, viewer)) {
+    return null;
+  }
+
+  const approvedSubmissions: ScoringSubmissionInput[] = place.submissions.map(
+    (sub) => ({
+      id: sub.id,
+      userId: sub.userId,
+      status: sub.status,
+      createdAt: sub.createdAt,
+      updatedAt: sub.updatedAt,
+      userRole: sub.user.role,
+      userTrustLevel: sub.user.trustLevel,
+      answers: sub.answers.map((ans) => ({
+        criterionCode: ans.criterion.code,
+        value: ans.value,
+      })),
+    })
+  );
+
+  return buildPlaceDetailData(place, approvedSubmissions, rawProfile);
+}
