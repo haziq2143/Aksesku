@@ -10,7 +10,7 @@ type LocationPickerMapProps = {
   onPick: (coords: { lat: number; lng: number }) => void;
 };
 
-const DEFAULT_CENTER: [number, number] = [-6.3274, 108.3258];
+const DEFAULT_CENTER: [number, number] = [-6.0174, 106.0538];
 
 const PICKER_ICON = L.divIcon({
   className: "aksesku-pin-wrapper",

@@ -1,4 +1,21 @@
 name,category,address,lat,lng,source
-"[CONTOH FIKTIF] Puskesmas Contoh A",rumah-sakit,"Jl. Contoh Utama No. 1 (Hapus baris ini sebelum impor produksi)",-6.327400,108.324900,SEED
-"[CONTOH FIKTIF] Stasiun Contoh B",stasiun,"Jl. Contoh Stasiun No. 2 (Hapus baris ini sebelum impor produksi)",-6.321800,108.332100,OSM
-"[CONTOH FIKTIF] Perpustakaan Contoh C",perpustakaan,"Jl. Contoh Baca No. 3 (Hapus baris ini sebelum impor produksi)",-6.324800,108.320600,FIELD
+RS KURNIA CILEGON,rumah-sakit,"JL JOMBANG MASJID NO 4 CILEGON, Jl. Jombang Masjid No.4, Jombang Wetan, Kec. Jombang, Cilegon",-6.017530,106.052101,OSM
+Cilegon,stasiun,"Cilegon, Banten",-6.019731,106.053105,OSM
+Ramayana Mall,pusat-belanja,"Cilegon, Banten",-6.017347,106.047256,OSM
+LP3I,kampus,"Cilegon, Banten",-6.011417,106.050125,OSM
+Pasar Kelapa,pusat-belanja,"Cilegon, Banten",-6.024391,106.050938,OSM
+Ramayana Cilegon,pusat-belanja,"Cilegon, Banten",-6.020802,106.063646,OSM
+Pos Lalu Lintas Simpang Tiga Cilegon,kantor-layanan,"Cilegon, Banten",-6.011534,106.043630,OSM
+STIE AL KHAIRIAH,kampus,"JL R SUPRAPTO, Cilegon, Banten",-6.011931,106.042580,OSM
+POLRES CILEGON,kantor-layanan,"JL JENDRAL SUDIRMAN, Cilegon, Banten",-6.010504,106.043080,OSM
+STIKOM AL KHAIRIYAH,kampus,"JL MASJID AGUNG CITANGKIL, Cilegon, Banten",-6.017017,106.040208,OSM
+RSUD Panggungrawi Cilegon,rumah-sakit,"Cilegon, Banten",-6.001512,106.066649,OSM
+Polsek Cibeber,kantor-layanan,"Cilegon, Banten",-6.035378,106.067086,OSM
+Terminal Seruni,stasiun,"Cilegon, Banten",-6.021872,106.083998,OSM
+Krenceng,stasiun,"Cilegon, Banten",-6.009824,106.023117,OSM
+Bethsaida Hospital,rumah-sakit,"Cilegon, Banten",-6.046702,106.069870,OSM
+TAMAN BACAAN AL INSYIROH,perpustakaan,"JL. PABEAN LINGKUNGAN CIPUTAT RT 10 RW 04, Cilegon, Banten",-5.971105,106.052497,OSM
+PERPUSTAKAAN SDN PECINAN,perpustakaan,"JL. PABEAN LINGKUNGAN PABEAN RT 01 RW 01, Cilegon, Banten",-5.968864,106.052211,OSM
+Taman Nurul Ikhlas,taman,"Cilegon, Banten",-6.018032,106.053670,OSM
+Alun Alun Cilegon,taman,"Cilegon, Banten",-6.009871,106.039983,OSM
+Krakatau Junction Park,taman,"Cilegon, Banten",-5.997617,106.038961,OSM

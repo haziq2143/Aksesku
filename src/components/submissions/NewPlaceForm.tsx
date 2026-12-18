@@ -41,8 +41,8 @@ export function NewPlaceForm() {
   const [name, setName] = useState("");
   const [categoryId, setCategoryId] = useState("");
   const [address, setAddress] = useState("");
-  const [latText, setLatText] = useState("-6.327400");
-  const [lngText, setLngText] = useState("108.325800");
+  const [latText, setLatText] = useState("-6.017400");
+  const [lngText, setLngText] = useState("106.053800");
   const [locating, setLocating] = useState(false);
   const [geoStatus, setGeoStatus] = useState<string | null>(null);
 

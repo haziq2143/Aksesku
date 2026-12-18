@@ -15,7 +15,8 @@
     "db:seed": "prisma db seed",
     "db:seed:demo": "tsx prisma/seed-demo-places.ts",
     "data:validate": "tsx scripts/validate-seed-locations.ts",
-    "data:import": "tsx scripts/import-seed-locations.ts"
+    "data:import": "tsx scripts/import-seed-locations.ts",
+    "data:fetch-osm": "tsx scripts/fetch-osm-locations.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

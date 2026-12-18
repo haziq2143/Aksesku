@@ -31,8 +31,8 @@ type LeafletMapCanvasProps = {
   showFloatingZoom?: boolean;
 };
 
-const DEFAULT_CENTER: [number, number] = [-6.3274, 108.3258];
-const DEFAULT_ZOOM = 15;
+const DEFAULT_CENTER: [number, number] = [-6.0174, 106.0538];
+const DEFAULT_ZOOM = 13;
 
 /**
  * Menghasilkan SVG marker geometris unik per label skor (docs/DESIGN.md §2.2 & §4).
