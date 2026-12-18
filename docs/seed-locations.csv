@@ -1,0 +1,4 @@
+name,category,address,lat,lng,source
+"[CONTOH FIKTIF] Puskesmas Contoh A",rumah-sakit,"Jl. Contoh Utama No. 1 (Hapus baris ini sebelum impor produksi)",-6.327400,108.324900,SEED
+"[CONTOH FIKTIF] Stasiun Contoh B",stasiun,"Jl. Contoh Stasiun No. 2 (Hapus baris ini sebelum impor produksi)",-6.321800,108.332100,OSM
+"[CONTOH FIKTIF] Perpustakaan Contoh C",perpustakaan,"Jl. Contoh Baca No. 3 (Hapus baris ini sebelum impor produksi)",-6.324800,108.320600,FIELD

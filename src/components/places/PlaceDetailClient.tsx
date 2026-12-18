@@ -176,14 +176,25 @@ export function PlaceDetailClient({ data }: { data: PlaceDetailData }) {
               bukan sertifikasi resmi.
             </p>
 
-            {data.place.status === "approved" && (
-              <Link
-                href={`/places/${data.place.id}/contribute`}
-                className="inline-flex min-h-12 w-full items-center justify-center rounded-control bg-primary px-5 text-base font-bold text-white hover:bg-primary-hover"
+            <div className="space-y-2.5">
+              {data.place.status === "approved" && (
+                <Link
+                  href={`/places/${data.place.id}/contribute`}
+                  className="inline-flex min-h-12 w-full items-center justify-center rounded-control bg-primary px-5 text-base font-bold text-white hover:bg-primary-hover"
+                >
+                  Tambah penilaian
+                </Link>
+              )}
+
+              <a
+                href={`https://www.google.com/maps/dir/?api=1&destination=${data.place.lat},${data.place.lng}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-12 w-full items-center justify-center rounded-control border-2 border-primary bg-surface px-5 text-base font-bold text-primary hover:bg-primary-tint"
               >
-                Tambah penilaian
-              </Link>
-            )}
+                Buka arah di Google Maps
+              </a>
+            </div>
           </div>
         </aside>
 

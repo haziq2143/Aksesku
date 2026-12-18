@@ -13,7 +13,9 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:seed": "prisma db seed",
-    "db:seed:demo": "tsx prisma/seed-demo-places.ts"
+    "db:seed:demo": "tsx prisma/seed-demo-places.ts",
+    "data:validate": "tsx scripts/validate-seed-locations.ts",
+    "data:import": "tsx scripts/import-seed-locations.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
