@@ -4,7 +4,7 @@ Dokumen ini adalah sumber kebenaran bentuk data, enum, endpoint JSON, Server Act
 
 **Aturan perubahan:** ubah kontrak terlebih dahulu melalui PR kecil berlabel `kontrak`, ditinjau BE dan FE, baru implementasikan di kode. Jangan mengubah bentuk data secara sepihak.
 
-> **Cakupan aktif:** MVP P0 (Next.js App Router, TypeScript, Prisma, PostgreSQL, Zod, Auth.js v5 + `bcryptjs`, Leaflet + OSM). Fitur P1 (`SubmissionPhoto`, `IssueReport`) dan P2 (sensori, rute, ekspor) ditunda dan tidak diimplementasikan sebelum alur P0 end-to-end stabil.
+> **Cakupan aktif:** MVP P0 + fitur P1 `IssueReport` (Laporan Hambatan & Fasilitas Rusak) di Next.js App Router, TypeScript, Prisma, PostgreSQL, Zod, Auth.js v5 + `bcryptjs`, Leaflet + OSM. Fitur P1 lain (`SubmissionPhoto`, klaster >50 marker) dan P2 (sensori, rute, ekspor) tetap ditunda.
 
 ---
 
@@ -319,6 +319,8 @@ export type ActionResult<T = void> =
 | `rejectSubmission(input)` | `ADMIN` | `{ submissionId: string }` | `{ submissionId: string, status: "rejected", placeId: string }` | Tolak jika `SUPERSEDED` (`CONFLICT`). Idempotent bila sudah `REJECTED`. Ubah ke `REJECTED`; jika sebelumnya `APPROVED`, jalankan `recalculatePlace(placeId, tx)` dalam transaksi sama (jika sebelumnya `PENDING`, skor tidak berubah). |
 | `approvePlace(input)` | `ADMIN` | `{ placeId: string }` | `{ placeId: string, status: "approved" }` | Idempotent bila sudah `APPROVED`. Ubah `Place.status` ke `APPROVED` tanpa membuat skor palsu (tampil "Data belum tersedia"). |
 | `rejectPlace(input)` | `ADMIN` | `{ placeId: string }` | `{ placeId: string, status: "rejected" }` | Idempotent bila sudah `REJECTED`. Ubah `Place.status` ke `REJECTED` (bukan hard delete). |
+| `createIssueReport(input)` | `CONTRIBUTOR`, `ADMIN` | `{ placeId, category, severity, title (5..120), description (10..800) }` | `{ issueId: string, status: "pending", placeId: string }` | `Place` wajib `APPROVED`; `status = PENDING`; `userId` dari session. Rate limit: maks 10/hari/user. |
+| `approveIssueReport(input)` / `rejectIssueReport` / `resolveIssueReport` | `ADMIN` | `{ issueId: string }` | `{ issueId: string, status, placeId: string }` | Moderasi laporan hambatan (`PENDING -> APPROVED/REJECTED`, `APPROVED -> RESOLVED`). Hanya `APPROVED` yang tampil publik & dibacakan Mode Suara. |
 
 ### 5.3 Format Error Route Handler (`/api/*`)
 
@@ -429,3 +431,4 @@ completeness = 3 / 17 ≈ 0.1765 (< 0.40) -> data_limited: true
 | 2026-12-18 | Penyelarasan kontrak final Hari 1: palet & ikon WCAG AA dari `docs/DESIGN.md`, ID CUID, Auth.js v5 + `bcryptjs`, enum `PlaceStatus.REJECTED` & `PlaceSource (SEED/OSM/FIELD)`, tanda tangan Server Actions, dan aturan override multiplier `B2`/`D1`/`D3` dikunci. | Disepakati (INT) |
 | 2026-12-18 | Pemisahan route halaman utama: `/` sebagai landing page interaktif publik dan `/map` (mendukung `?profile=`) sebagai peta interaktif layar penuh. | Disepakati |
 | 2026-12-18 | Perbaikan hasil audit dokumen: FR-09 supersede hanya menimpa `PENDING` saat submit dan menimpa `APPROVED` lama saat `approveSubmission` (anti skor yatim), pembulatan tunggal bilangan bulat (`Math.round`), `answered_count/total_count` per kategori, idempotensi moderasi eksplisit, unique constraints, dan status `/dev/components` (dev-only). | Disepakati |
+| 2026-12-18 | Penambahan fitur P1 `IssueReport` (Laporan Hambatan & Fasilitas Rusak): schema + migrasi `IssueReport`, `createIssueReport` & moderasi admin (`approve`/`reject`/`resolve`), tampilan `Peringatan hambatan aktif` di `/places/[id]`, dan pembacaan otomatis oleh Mode Suara. | Disepakati |

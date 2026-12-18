@@ -1,4 +1,10 @@
-import { PlaceStatus, SubmissionStatus } from "@prisma/client";
+import { IssueStatus, PlaceStatus, SubmissionStatus } from "@prisma/client";
+import {
+  ISSUE_CATEGORY_BY_CODE,
+  ISSUE_SEVERITY_BY_CODE,
+  type IssueCategoryApiCode,
+  type IssueSeverityApiCode,
+} from "@/config/scoring";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/server/auth";
 import {
@@ -50,14 +56,39 @@ export type ModerationPlaceItem = {
   }>;
 };
 
+export type ModerationIssueItem = {
+  id: string;
+  category: IssueCategoryApiCode;
+  category_label: string;
+  severity: IssueSeverityApiCode;
+  severity_label: string;
+  title: string;
+  description: string;
+  status: "pending" | "approved";
+  created_at: string;
+  place: {
+    id: string;
+    name: string;
+    category_name: string;
+  };
+  user: {
+    id: string;
+    name: string;
+  };
+};
+
 export type ModerationQueueData = {
   stats: {
     places_approved: number;
     places_pending: number;
     submissions_pending: number;
+    issues_pending: number;
+    issues_active: number;
   };
   submissions: ModerationSubmissionItem[];
   places: ModerationPlaceItem[];
+  issues: ModerationIssueItem[];
+  active_issues: ModerationIssueItem[];
 };
 
 /**
@@ -67,7 +98,13 @@ export type ModerationQueueData = {
 export async function getModerationQueue(): Promise<ModerationQueueData> {
   await requireRole("ADMIN");
 
-  const [approvedPlaces, pendingPlaces, pendingSubmissions] = await Promise.all([
+  const [
+    approvedPlaces,
+    pendingPlaces,
+    pendingSubmissions,
+    pendingIssues,
+    activeIssues,
+  ] = await Promise.all([
     prisma.place.findMany({
       where: { status: PlaceStatus.APPROVED },
       select: {
@@ -129,6 +166,58 @@ export async function getModerationQueue(): Promise<ModerationQueueData> {
         },
       },
     }),
+    prisma.issueReport.findMany({
+      where: { status: IssueStatus.PENDING },
+      orderBy: { createdAt: "asc" },
+      select: {
+        id: true,
+        category: true,
+        severity: true,
+        title: true,
+        description: true,
+        status: true,
+        createdAt: true,
+        place: {
+          select: {
+            id: true,
+            name: true,
+            category: { select: { name: true } },
+          },
+        },
+        user: {
+          select: {
+            id: true,
+            name: true,
+          },
+        },
+      },
+    }),
+    prisma.issueReport.findMany({
+      where: { status: IssueStatus.APPROVED },
+      orderBy: { createdAt: "desc" },
+      select: {
+        id: true,
+        category: true,
+        severity: true,
+        title: true,
+        description: true,
+        status: true,
+        createdAt: true,
+        place: {
+          select: {
+            id: true,
+            name: true,
+            category: { select: { name: true } },
+          },
+        },
+        user: {
+          select: {
+            id: true,
+            name: true,
+          },
+        },
+      },
+    }),
   ]);
 
   // Ambil kontribusi APPROVED eksisting untuk lokasi-lokasi di antrean agar admin
@@ -185,11 +274,40 @@ export async function getModerationQueue(): Promise<ModerationQueueData> {
     }
   }
 
+  const mapIssueItem = (
+    item: (typeof pendingIssues)[number]
+  ): ModerationIssueItem => {
+    const catMeta = ISSUE_CATEGORY_BY_CODE[item.category];
+    const sevMeta = ISSUE_SEVERITY_BY_CODE[item.severity];
+    return {
+      id: item.id,
+      category: catMeta.apiCode,
+      category_label: catMeta.label,
+      severity: sevMeta.apiCode,
+      severity_label: sevMeta.label,
+      title: item.title,
+      description: item.description,
+      status: item.status === IssueStatus.APPROVED ? "approved" : "pending",
+      created_at: item.createdAt.toISOString(),
+      place: {
+        id: item.place.id,
+        name: item.place.name,
+        category_name: item.place.category.name,
+      },
+      user: {
+        id: item.user.id,
+        name: item.user.name,
+      },
+    };
+  };
+
   return {
     stats: {
       places_approved: approvedPlaces.length,
       places_pending: pendingPlaces.length,
       submissions_pending: pendingSubmissions.length,
+      issues_pending: pendingIssues.length,
+      issues_active: activeIssues.length,
     },
     submissions: pendingSubmissions.map((sub) => {
       const currentConsensusMap = consensusByPlaceId.get(sub.placeId) ?? {};
@@ -252,5 +370,7 @@ export async function getModerationQueue(): Promise<ModerationQueueData> {
         nearby_approved_places: nearby,
       };
     }),
+    issues: pendingIssues.map(mapIssueItem),
+    active_issues: activeIssues.map(mapIssueItem),
   };
 }

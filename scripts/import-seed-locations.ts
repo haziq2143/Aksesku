@@ -9,6 +9,7 @@ import { validateSeedLocationsCsv } from "./validate-seed-locations";
  * Pemakaian:
  *   npm run data:import                     (mengimpor baris nyata saja, melewati [CONTOH])
  *   npm run data:import -- --include-examples (ikut mengimpor baris [CONTOH] untuk uji lokal)
+ *   npm run data:import -- --prune-demo     (hapus lokasi fiktif "Tempat Contoh" / "[CONTOH]" lama)
  */
 
 try {
@@ -22,6 +23,7 @@ const prisma = new PrismaClient();
 async function main() {
   const args = process.argv.slice(2);
   const includeExamples = args.includes("--include-examples");
+  const pruneDemo = args.includes("--prune-demo");
   const customFile = args.find((a) => !a.startsWith("--"));
   const csvPath = path.resolve(
     process.cwd(),
@@ -66,15 +68,25 @@ async function main() {
       );
     }
 
-    const existing = await prisma.place.findFirst({
-      where: { name: row.name },
-      select: { id: true },
-    });
+    const existing =
+      (await prisma.place.findFirst({
+        where: { name: row.name },
+        select: { id: true },
+      })) ??
+      (await prisma.place.findFirst({
+        where: {
+          source: row.source as PlaceSource,
+          latitude: { gte: row.lat - 0.00001, lte: row.lat + 0.00001 },
+          longitude: { gte: row.lng - 0.00001, lte: row.lng + 0.00001 },
+        },
+        select: { id: true },
+      }));
 
     if (existing) {
       await prisma.place.update({
         where: { id: existing.id },
         data: {
+          name: row.name,
           categoryId,
           address: row.address,
           latitude: row.lat,
@@ -98,6 +110,21 @@ async function main() {
       });
       created += 1;
     }
+  }
+
+  if (pruneDemo) {
+    const deleted = await prisma.place.deleteMany({
+      where: {
+        source: PlaceSource.SEED,
+        OR: [
+          { name: { startsWith: "Tempat Contoh" } },
+          { name: { contains: "[CONTOH]" } },
+        ],
+      },
+    });
+    console.log(
+      `✔ Lokasi fiktif lama dibersihkan: ${deleted.count} lokasi demo dihapus.`
+    );
   }
 
   console.log(

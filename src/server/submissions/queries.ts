@@ -1,3 +1,8 @@
+import {
+  ISSUE_CATEGORY_BY_CODE,
+  ISSUE_SEVERITY_BY_CODE,
+  type IssueSeverityApiCode,
+} from "@/config/scoring";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/server/auth";
 
@@ -23,17 +28,32 @@ export type MyProposedPlaceItem = {
   created_at: string;
 };
 
+export type MyIssueReportItem = {
+  id: string;
+  title: string;
+  category_label: string;
+  severity: IssueSeverityApiCode;
+  severity_label: string;
+  status: "pending" | "approved" | "rejected" | "resolved";
+  created_at: string;
+  place: {
+    id: string;
+    name: string;
+  };
+};
+
 /**
- * Mengambil riwayat kontribusi checklist dan pengajuan lokasi milik user yang sedang login.
+ * Mengambil riwayat kontribusi checklist, pengajuan lokasi, dan laporan hambatan milik user yang sedang login.
  * IDOR-safe: userId diambil mutlak dari requireUser(), tidak pernah dari input klien.
  */
 export async function getMySubmissions(): Promise<{
   submissions: MySubmissionItem[];
   proposedPlaces: MyProposedPlaceItem[];
+  issueReports: MyIssueReportItem[];
 }> {
   const user = await requireUser();
 
-  const [submissions, places] = await Promise.all([
+  const [submissions, places, issueReports] = await Promise.all([
     prisma.submission.findMany({
       where: { userId: user.id },
       orderBy: { createdAt: "desc" },
@@ -70,6 +90,24 @@ export async function getMySubmissions(): Promise<{
         },
       },
     }),
+    prisma.issueReport.findMany({
+      where: { userId: user.id },
+      orderBy: { createdAt: "desc" },
+      select: {
+        id: true,
+        title: true,
+        category: true,
+        severity: true,
+        status: true,
+        createdAt: true,
+        place: {
+          select: {
+            id: true,
+            name: true,
+          },
+        },
+      },
+    }),
   ]);
 
   return {
@@ -92,6 +130,19 @@ export async function getMySubmissions(): Promise<{
       address: place.address,
       status: place.status.toLowerCase() as MyProposedPlaceItem["status"],
       created_at: place.createdAt.toISOString(),
+    })),
+    issueReports: issueReports.map((issue) => ({
+      id: issue.id,
+      title: issue.title,
+      category_label: ISSUE_CATEGORY_BY_CODE[issue.category].label,
+      severity: ISSUE_SEVERITY_BY_CODE[issue.severity].apiCode,
+      severity_label: ISSUE_SEVERITY_BY_CODE[issue.severity].label,
+      status: issue.status.toLowerCase() as MyIssueReportItem["status"],
+      created_at: issue.createdAt.toISOString(),
+      place: {
+        id: issue.place.id,
+        name: issue.place.name,
+      },
     })),
   };
 }

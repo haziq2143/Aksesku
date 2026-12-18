@@ -1,14 +1,19 @@
-import { SubmissionStatus } from "@prisma/client";
+import { IssueStatus, SubmissionStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/server/auth";
 import type { ScoringSubmissionInput } from "@/server/score/ScoreService";
 import {
   buildPlaceDetailData,
   canViewPlace,
+  type ApprovedIssueRecord,
   type PlaceDetailData,
 } from "./detail-mapper";
 
-export type { CategoryScoreDto, PlaceDetailData } from "./detail-mapper";
+export type {
+  ActiveIssueDto,
+  CategoryScoreDto,
+  PlaceDetailData,
+} from "./detail-mapper";
 
 /**
  * Mengambil detail fasilitas publik dari PostgreSQL beserta skor per profil,
@@ -60,20 +65,34 @@ export async function getPlaceDetail(
                 trustLevel: true,
               },
             },
-            answers: {
-              select: {
-                value: true,
-                criterion: {
-                  select: {
-                    code: true,
+              answers: {
+                select: {
+                  value: true,
+                  criterion: {
+                    select: {
+                      code: true,
+                    },
                   },
                 },
               },
             },
           },
+          issueReports: {
+            where: {
+              status: IssueStatus.APPROVED,
+            },
+            orderBy: { createdAt: "desc" },
+            select: {
+              id: true,
+              category: true,
+              severity: true,
+              title: true,
+              description: true,
+              createdAt: true,
+            },
+          },
         },
-      },
-    }),
+      }),
     getCurrentUser().catch(() => null),
   ]);
 
@@ -101,5 +120,21 @@ export async function getPlaceDetail(
     })
   );
 
-  return buildPlaceDetailData(place, approvedSubmissions, rawProfile);
+  const approvedIssues: ApprovedIssueRecord[] = place.issueReports.map(
+    (issue) => ({
+      id: issue.id,
+      category: issue.category,
+      severity: issue.severity,
+      title: issue.title,
+      description: issue.description,
+      createdAt: issue.createdAt,
+    })
+  );
+
+  return buildPlaceDetailData(
+    place,
+    approvedSubmissions,
+    rawProfile,
+    approvedIssues
+  );
 }

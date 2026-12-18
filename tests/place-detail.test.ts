@@ -111,5 +111,37 @@ describe("buildPlaceDetailData contract shape", () => {
     expect(detail.score.completeness).toBe(0);
     expect(detail.score.last_updated).toBeNull();
     expect(detail.problem_items).toEqual([]);
+    expect(detail.active_issues).toEqual([]);
+  });
+
+  it("includes approved active_issues sorted CRITICAL first without leaking reporter identity", () => {
+    const detail = buildPlaceDetailData(BASE_PLACE, [], "blind", [
+      {
+        id: "iss_mod",
+        category: "TOILET",
+        severity: "MODERATE",
+        title: "Toilet disabilitas sedang dibersihkan",
+        description: "Sementara dialihkan ke toilet lantai 2.",
+        createdAt: "2026-12-18T08:00:00.000Z",
+      },
+      {
+        id: "iss_crit",
+        category: "GUIDING_BLOCK",
+        severity: "CRITICAL",
+        title: "Guiding block terputus di gerbang utama",
+        description: "Ada proyek galian tepat di ujung jalur pemandu tunanetra.",
+        createdAt: "2026-12-17T08:00:00.000Z",
+      },
+    ]);
+
+    expect(detail.active_issues.map((i) => i.id)).toEqual([
+      "iss_crit",
+      "iss_mod",
+    ]);
+    expect(detail.active_issues[0]).toMatchObject({
+      category: "guiding_block",
+      severity: "critical",
+      severity_label: "Bahaya / tidak dapat dilalui",
+    });
   });
 });

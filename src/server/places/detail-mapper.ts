@@ -1,8 +1,14 @@
 import {
   DEFAULT_PROFILE_API,
+  ISSUE_CATEGORY_BY_CODE,
+  ISSUE_SEVERITY_BY_CODE,
   PROFILES,
   PROFILE_API_TO_CODE,
   type CategoryCode,
+  type IssueCategoryApiCode,
+  type IssueCategoryCode,
+  type IssueSeverityApiCode,
+  type IssueSeverityCode,
   type ProfileApiCode,
   type ScoreLabelKey,
   type ScoreLabelToken,
@@ -70,6 +76,27 @@ export type PlaceDetailData = {
     consensus_value: number;
     severity: "no" | "partial";
   }>;
+  active_issues: ActiveIssueDto[];
+};
+
+export type ActiveIssueDto = {
+  id: string;
+  category: IssueCategoryApiCode;
+  category_label: string;
+  severity: IssueSeverityApiCode;
+  severity_label: string;
+  title: string;
+  description: string;
+  created_at: string;
+};
+
+export type ApprovedIssueRecord = {
+  id: string;
+  category: IssueCategoryCode;
+  severity: IssueSeverityCode;
+  title: string;
+  description: string;
+  createdAt: Date | string;
 };
 
 export type PlaceRecordForDetail = {
@@ -131,7 +158,8 @@ export function canViewPlace(
 export function buildPlaceDetailData(
   place: PlaceRecordForDetail,
   approvedSubmissions: readonly ScoringSubmissionInput[],
-  rawProfile?: string | null
+  rawProfile?: string | null,
+  approvedIssues: readonly ApprovedIssueRecord[] = []
 ): PlaceDetailData {
   const profileApi = normalizeProfileApi(rawProfile);
   const profileCode = PROFILE_API_TO_CODE[profileApi];
@@ -203,5 +231,31 @@ export function buildPlaceDetailData(
       consensus_value: item.consensusValue,
       severity: item.severity,
     })),
+    active_issues: [...approvedIssues]
+      .sort((a, b) => {
+        if (a.severity !== b.severity) {
+          return a.severity === "CRITICAL" ? -1 : 1;
+        }
+        return (
+          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+        );
+      })
+      .map((issue) => {
+        const catMeta = ISSUE_CATEGORY_BY_CODE[issue.category];
+        const sevMeta = ISSUE_SEVERITY_BY_CODE[issue.severity];
+        return {
+          id: issue.id,
+          category: catMeta.apiCode,
+          category_label: catMeta.label,
+          severity: sevMeta.apiCode,
+          severity_label: sevMeta.label,
+          title: issue.title,
+          description: issue.description,
+          created_at:
+            issue.createdAt instanceof Date
+              ? issue.createdAt.toISOString()
+              : new Date(issue.createdAt).toISOString(),
+        };
+      }),
   };
 }

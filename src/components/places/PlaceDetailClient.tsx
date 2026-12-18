@@ -20,6 +20,7 @@ import {
   StatusPill,
 } from "@/components/ui";
 import { ReadAloudButton } from "@/components/a11y/ReadAloudButton";
+import { IssueReportForm } from "./IssueReportForm";
 
 const HERO_TINT_BY_KEY: Record<ScoreLabelKey, string> = {
   very_accessible: "bg-score-very-tint border-score-very",
@@ -37,7 +38,13 @@ const HERO_BADGE_BG: Record<ScoreLabelKey, string> = {
   unavailable: "bg-score-unavailable",
 };
 
-export function PlaceDetailClient({ data }: { data: PlaceDetailData }) {
+export function PlaceDetailClient({
+  data,
+  isSignedIn = false,
+}: {
+  data: PlaceDetailData;
+  isSignedIn?: boolean;
+}) {
   const [profile, setProfile] = useState<ProfileApiCode>(data.profile);
 
   const activeAllScore = data.all_scores.find((s) => s.profile === profile);
@@ -68,11 +75,21 @@ export function PlaceDetailClient({ data }: { data: PlaceDetailData }) {
           )
           .join("; ")}.`;
 
+  const activeIssuesSpoken =
+    data.active_issues.length === 0
+      ? ""
+      : ` Peringatan hambatan aktif terverifikasi admin (${data.active_issues.length} laporan): ${data.active_issues
+          .map(
+            (issue) =>
+              `${issue.severity_label}, ${issue.category_label}: ${issue.title}. ${issue.description}`
+          )
+          .join(" ")}`;
+
   const fullSpokenReport =
     activeScore === null
       ? `${data.place.name}, kategori ${data.place.category.name}${
           data.place.address ? `, beralamat di ${data.place.address}` : ""
-        }. Untuk profil ${activeProfileName.toLowerCase()}, data penilaian belum tersedia. Skor AksesKu berasal dari penilaian kontributor dan bukan sertifikasi resmi.`
+        }. Untuk profil ${activeProfileName.toLowerCase()}, data penilaian belum tersedia.${activeIssuesSpoken} Skor AksesKu berasal dari penilaian kontributor dan bukan sertifikasi resmi.`
       : `${data.place.name}, kategori ${data.place.category.name}${
           data.place.address ? `, beralamat di ${data.place.address}` : ""
         }. Untuk profil ${activeProfileName.toLowerCase()}, skor ${Math.round(
@@ -81,7 +98,7 @@ export function PlaceDetailClient({ data }: { data: PlaceDetailData }) {
           data.score.contributor_count
         } kontributor dan ${completenessPercent} persen item terisi.${
           data.score.data_limited ? " Perhatian, data masih terbatas." : ""
-        } Rincian per kategori: ${categorySpoken}. ${problemsSpoken} Skor ini bukan sertifikasi resmi.`;
+        }${activeIssuesSpoken} Rincian per kategori: ${categorySpoken}. ${problemsSpoken} Skor ini bukan sertifikasi resmi.`;
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:py-8">
@@ -236,6 +253,89 @@ export function PlaceDetailClient({ data }: { data: PlaceDetailData }) {
                 })}
               </div>
             </div>
+          </section>
+
+          {/* Peringatan hambatan aktif & laporan fasilitas rusak (P1) */}
+          <section
+            aria-labelledby="heading-active-issues"
+            className="space-y-4 rounded-card border border-line bg-surface p-5"
+          >
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div className="space-y-1">
+                <h2
+                  id="heading-active-issues"
+                  className="font-display text-xl font-bold text-ink"
+                >
+                  Peringatan hambatan aktif ({data.active_issues.length})
+                </h2>
+                <p className="text-sm text-ink-muted">
+                  Laporan fasilitas rusak atau jalur berbahaya yang sudah
+                  diverifikasi admin dan ikut dibacakan oleh Mode Suara.
+                </p>
+              </div>
+            </div>
+
+            {data.active_issues.length === 0 ? (
+              <p className="rounded-card border border-line bg-canvas p-4 text-sm text-ink-muted">
+                Tidak ada laporan hambatan aktif saat ini.
+              </p>
+            ) : (
+              <ul className="space-y-3">
+                {data.active_issues.map((issue) => {
+                  const isCritical = issue.severity === "critical";
+                  return (
+                    <li
+                      key={issue.id}
+                      className={`rounded-card border-2 p-4 ${
+                        isCritical
+                          ? "border-score-hard bg-score-hard-tint"
+                          : "border-score-limited bg-score-limited-tint"
+                      }`}
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span
+                          className={`inline-flex items-center gap-1.5 rounded-pill px-2.5 py-0.5 text-xs font-bold text-white ${
+                            isCritical ? "bg-score-hard" : "bg-score-limited"
+                          }`}
+                        >
+                          <ScoreShapeIcon
+                            icon={isCritical ? "square-x" : "triangle-alert"}
+                            size={13}
+                          />
+                          <span>{issue.severity_label}</span>
+                        </span>
+                        <span className="text-xs font-bold text-ink-muted">
+                          {issue.category_label}
+                        </span>
+                      </div>
+
+                      <h3 className="mt-2 font-display text-base font-bold text-ink">
+                        {issue.title}
+                      </h3>
+                      <p className="mt-1 max-w-prose text-sm leading-relaxed text-ink">
+                        {issue.description}
+                      </p>
+                      <p className="mt-2 text-xs text-ink-muted">
+                        Dilaporkan:{" "}
+                        {new Intl.DateTimeFormat("id-ID", {
+                          day: "numeric",
+                          month: "short",
+                          year: "numeric",
+                        }).format(new Date(issue.created_at))}
+                      </p>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+
+            {data.place.status === "approved" && (
+              <IssueReportForm
+                placeId={data.place.id}
+                placeName={data.place.name}
+                isSignedIn={isSignedIn}
+              />
+            )}
           </section>
 
           {/* Skor per kategori A-F dengan kelengkapan per kategori */}
