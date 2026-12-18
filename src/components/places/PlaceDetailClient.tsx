@@ -8,6 +8,7 @@ import {
   type ProfileApiCode,
   type ScoreLabelKey,
 } from "@/config/scoring";
+import type { PlaceDetailData } from "@/server/places/detail-mapper";
 import {
   CategoryBar,
   ChevronLeftIcon,
@@ -16,34 +17,8 @@ import {
   ProfileSwitcher,
   ScoreBadge,
   ScoreShapeIcon,
+  StatusPill,
 } from "@/components/ui";
-
-type CategoryScoreItem = {
-  code: "A" | "B" | "C" | "D" | "E" | "F";
-  name: string;
-  score: number | null;
-};
-
-type ProblemItem = {
-  code: string;
-  label: string;
-  severity: "no" | "partial";
-};
-
-export type PlaceDetailPreviewData = {
-  id: string;
-  name: string;
-  categoryName: string;
-  address: string;
-  contributorCount: number;
-  completeness: number;
-  lastUpdated: string | null;
-  dataLimited: boolean;
-  isMock: boolean;
-  scoresByProfile: Record<ProfileApiCode, number | null>;
-  categoriesByProfile: Record<ProfileApiCode, CategoryScoreItem[]>;
-  problemItems: ProblemItem[];
-};
 
 const HERO_TINT_BY_KEY: Record<ScoreLabelKey, string> = {
   very_accessible: "bg-score-very-tint border-score-very",
@@ -61,17 +36,14 @@ const HERO_BADGE_BG: Record<ScoreLabelKey, string> = {
   unavailable: "bg-score-unavailable",
 };
 
-export function PlaceDetailClient({
-  data,
-  initialProfile,
-}: {
-  data: PlaceDetailPreviewData;
-  initialProfile: ProfileApiCode;
-}) {
-  const [profile, setProfile] = useState<ProfileApiCode>(initialProfile);
-  const activeScore = data.scoresByProfile[profile];
+export function PlaceDetailClient({ data }: { data: PlaceDetailData }) {
+  const [profile, setProfile] = useState<ProfileApiCode>(data.profile);
+
+  const activeAllScore = data.all_scores.find((s) => s.profile === profile);
+  const activeScore = activeAllScore?.total ?? null;
   const token = getScoreLabel(activeScore);
-  const activeCategories = data.categoriesByProfile[profile];
+  const activeCategories =
+    data.category_scores_by_profile[profile] ?? data.category_scores;
   const activeProfileName =
     PROFILES.find((p) => p.apiCode === profile)?.name ?? "Kursi roda";
 
@@ -87,14 +59,17 @@ export function PlaceDetailClient({
           <span>Kembali ke peta</span>
         </Link>
 
-        {data.isMock && (
-          <span className="rounded-pill border border-line bg-surface px-3 py-1 text-[13px] font-bold text-primary">
-            Pratinjau data contoh — menunggu integrasi getPlaceDetail
-          </span>
+        {data.place.status !== "approved" && (
+          <div className="flex items-center gap-2">
+            <StatusPill status={data.place.status} />
+            <span className="text-sm text-ink-muted">
+              Lokasi ini belum tampil di peta publik.
+            </span>
+          </div>
         )}
       </div>
 
-      {/* Layout 2 kolom desktop (340px sticky kiri + rincian kanan) */}
+      {/* Layout 2 kolom desktop (360px sticky kiri + rincian kanan) */}
       <div className="grid gap-6 lg:grid-cols-[360px_1fr] lg:items-start">
         {/* KOLOM KIRI: Ringkasan & Skor Profil */}
         <aside className="space-y-4 lg:sticky lg:top-24">
@@ -102,16 +77,23 @@ export function PlaceDetailClient({
             <div className="space-y-1.5">
               <span className="inline-flex items-center gap-1.5 rounded-pill border border-line bg-canvas px-2.5 py-0.5 text-[13px] font-bold text-ink-muted">
                 <MapPinIcon size={13} className="text-primary" />
-                <span>{data.categoryName}</span>
+                <span>{data.place.category.name}</span>
               </span>
               <h1 className="font-display text-[26px] font-bold leading-tight text-ink">
-                {data.name}
+                {data.place.name}
               </h1>
-              <p className="text-sm text-ink-muted">{data.address}</p>
+              {data.place.address && (
+                <p className="text-sm text-ink-muted">{data.place.address}</p>
+              )}
+              <p className="text-[12px] text-ink-muted tabular-nums">
+                Koordinat: {data.place.lat.toFixed(5)},{" "}
+                {data.place.lng.toFixed(5)}
+              </p>
             </div>
 
             {/* Skor profil aktif */}
             <div
+              aria-live="polite"
               className={`rounded-card border-2 p-4 ${HERO_TINT_BY_KEY[token.label_key]}`}
             >
               <p className="mb-2 text-[13px] font-bold text-ink">
@@ -141,10 +123,10 @@ export function PlaceDetailClient({
 
             <DataQualityNote
               scoreAvailable={activeScore !== null}
-              contributorCount={data.contributorCount}
-              completeness={data.completeness}
-              lastUpdated={data.lastUpdated}
-              dataLimited={data.dataLimited}
+              contributorCount={data.score.contributor_count}
+              completeness={data.score.completeness}
+              lastUpdated={data.score.last_updated}
+              dataLimited={data.score.data_limited}
             />
 
             <p className="border-t border-line pt-3 text-[13px] leading-relaxed text-ink-muted">
@@ -152,12 +134,14 @@ export function PlaceDetailClient({
               bukan sertifikasi resmi.
             </p>
 
-            <Link
-              href={`/places/${data.id}/contribute`}
-              className="inline-flex min-h-12 w-full items-center justify-center rounded-control bg-primary px-5 text-base font-bold text-white hover:bg-primary-hover"
-            >
-              Tambah penilaian
-            </Link>
+            {data.place.status === "approved" && (
+              <Link
+                href={`/places/${data.place.id}/contribute`}
+                className="inline-flex min-h-12 w-full items-center justify-center rounded-control bg-primary px-5 text-base font-bold text-white hover:bg-primary-hover"
+              >
+                Tambah penilaian
+              </Link>
+            )}
           </div>
         </aside>
 
@@ -172,14 +156,13 @@ export function PlaceDetailClient({
                 Perbandingan skor semua profil
               </h2>
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                {PROFILES.map((item) => {
-                  const s = data.scoresByProfile[item.apiCode];
-                  const selected = item.apiCode === profile;
+                {data.all_scores.map((item) => {
+                  const selected = item.profile === profile;
                   return (
                     <button
-                      key={item.apiCode}
+                      key={item.profile}
                       type="button"
-                      onClick={() => setProfile(item.apiCode)}
+                      onClick={() => setProfile(item.profile)}
                       className={`flex flex-col items-start gap-2 rounded-card border-2 p-3 text-left transition-colors ${
                         selected
                           ? "border-primary bg-primary-tint"
@@ -187,10 +170,10 @@ export function PlaceDetailClient({
                       }`}
                     >
                       <span className="text-sm font-bold text-ink">
-                        {item.name}
+                        {item.profile_name}
                       </span>
                       <ScoreBadge
-                        score={s}
+                        score={item.total}
                         variant="tint"
                         size="sm"
                         showNumber={true}
@@ -202,14 +185,15 @@ export function PlaceDetailClient({
             </div>
           </section>
 
-          {/* Skor per kategori A-F */}
+          {/* Skor per kategori A-F dengan kelengkapan per kategori */}
           <section className="space-y-4 rounded-card border border-line bg-surface p-5">
             <div className="space-y-1">
               <h2 className="font-display text-xl font-bold text-ink">
                 Skor per kategori (A–F)
               </h2>
               <p className="text-sm text-ink-muted">
-                Menampilkan rincian 6 aspek aksesibilitas untuk profil{" "}
+                Rincian 6 aspek aksesibilitas beserta jumlah item yang sudah
+                terjawab pada tiap kategori untuk profil{" "}
                 <strong className="text-ink">
                   {activeProfileName.toLowerCase()}
                 </strong>
@@ -223,6 +207,8 @@ export function PlaceDetailClient({
                   code={cat.code}
                   name={cat.name}
                   score={cat.score}
+                  answeredCount={cat.answered_count}
+                  totalCount={cat.total_count}
                 />
               ))}
             </div>
@@ -237,16 +223,20 @@ export function PlaceDetailClient({
               <p className="text-sm text-ink-muted">
                 Item checklist yang berdasarkan konsensus kontributor belum
                 terpenuhi penuh.
+                {data.score.data_limited &&
+                  " Perhatikan bahwa data lokasi ini masih terbatas."}
               </p>
             </div>
 
-            {data.problemItems.length === 0 ? (
+            {data.problem_items.length === 0 ? (
               <p className="rounded-card border border-line bg-canvas p-4 text-sm text-ink-muted">
-                Belum ada catatan hambatan yang dilaporkan.
+                {activeScore === null
+                  ? "Belum ada data checklist yang disetujui untuk lokasi ini."
+                  : "Tidak ada hambatan yang dilaporkan dari item yang sudah dinilai."}
               </p>
             ) : (
               <ul className="divide-y divide-line overflow-hidden rounded-card border border-line">
-                {data.problemItems.map((item) => {
+                {data.problem_items.map((item) => {
                   const isNo = item.severity === "no";
                   return (
                     <li

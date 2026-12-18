@@ -7,7 +7,6 @@ import {
   DEFAULT_PROFILE_API,
   INITIAL_PLACE_CATEGORIES,
   PROFILES,
-  getScoreLabel,
   type ProfileApiCode,
 } from "@/config/scoring";
 import {
@@ -47,46 +46,14 @@ const LeafletMapCanvas = dynamic(
   }
 );
 
-// Konstanta sumber data tunggal (docs/PROMPTS.md Hari 2 FE):
-// Ubah ke "api" setelah ScoreService & data kontribusi nyata aktif (Hari 5).
-const DATA_SOURCE: "mock" | "api" = "mock";
-const MOCK_PLACES_URL = "/mock/places.json";
 const API_PLACES_URL = "/api/places";
+const API_CATEGORIES_URL = "/api/categories";
 
-// Variasi skor per profil khusus mode mock agar pemilih profil langsung terasa hidup
-// TODO: hapus saat beralih ke DATA_SOURCE = "api" (Hari 5)
-const MOCK_PROFILE_OFFSETS: Record<string, Record<ProfileApiCode, number>> = {
-  "contoh-1": { wheelchair: 0, blind: -19, deaf: -10, elderly: -4 },
-  "contoh-2": { wheelchair: 0, blind: 15, deaf: 12, elderly: 6 },
-  "contoh-3": { wheelchair: 0, blind: -12, deaf: 28, elderly: 5 },
-  "contoh-4": { wheelchair: 0, blind: 24, deaf: 32, elderly: 16 },
-  "contoh-5": { wheelchair: 0, blind: 6, deaf: -18, elderly: 4 },
-  "contoh-6": { wheelchair: 0, blind: -26, deaf: 18, elderly: 14 },
-  "contoh-7": { wheelchair: 0, blind: -16, deaf: -8, elderly: 12 },
+type CategoryOption = {
+  id: string;
+  slug: string;
+  name: string;
 };
-
-function applyMockProfileTransform(
-  places: MapPlaceMarker[],
-  profile: ProfileApiCode
-): MapPlaceMarker[] {
-  return places.map((place) => {
-    if (place.score === null) return place;
-    const offset = MOCK_PROFILE_OFFSETS[place.id]?.[profile] ?? 0;
-    const adjusted = Math.max(
-      5,
-      Math.min(98, Math.round((place.score + offset) * 10) / 10)
-    );
-    const token = getScoreLabel(adjusted);
-    return {
-      ...place,
-      score: adjusted,
-      label_key: token.label_key,
-      label: token.label,
-      color: token.color,
-      icon: token.icon,
-    };
-  });
-}
 
 type SheetState = "collapsed" | "half" | "full";
 
@@ -99,9 +66,13 @@ export function AccessibilityMapExplorer({
 }) {
   const [profile, setProfile] = useState<ProfileApiCode>(initialProfile);
   const [query, setQuery] = useState("");
+  const [debouncedQuery, setDebouncedQuery] = useState("");
   const [category, setCategory] = useState("");
+  const [categories, setCategories] = useState<CategoryOption[]>(() =>
+    INITIAL_PLACE_CATEGORIES.map((c) => ({ id: c.slug, slug: c.slug, name: c.name }))
+  );
   const [places, setPlaces] = useState<MapPlaceMarker[]>([]);
-  const [selectedId, setSelectedId] = useState<string | null>("contoh-1");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [sheetState, setSheetState] = useState<SheetState>("collapsed");
@@ -114,6 +85,14 @@ export function AccessibilityMapExplorer({
     setError(null);
     setReloadTick((t) => t + 1);
   }, []);
+
+  // Debounce pencarian agar tidak membanjiri GET /api/places saat mengetik
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedQuery(query.trim());
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [query]);
 
   // Pintasan keyboard "/" untuk langsung fokus ke kolom cari (desktop)
   useEffect(() => {
@@ -132,21 +111,33 @@ export function AccessibilityMapExplorer({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
+  // Muat kategori aktif dari GET /api/categories
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch(API_CATEGORIES_URL, { signal: controller.signal })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json: { data?: CategoryOption[] } | null) => {
+        if (!controller.signal.aborted && json?.data && json.data.length > 0) {
+          setCategories(json.data);
+        }
+      })
+      .catch(() => {
+        // Tetap gunakan daftar kategori awal dari config
+      });
+    return () => controller.abort();
+  }, []);
+
+  // Muat lokasi nyata dari GET /api/places?profile=...&q=...&category=...
   useEffect(() => {
     const controller = new AbortController();
 
     async function fetchPlaces() {
       try {
-        const url =
-          DATA_SOURCE === "mock"
-            ? MOCK_PLACES_URL
-            : `${API_PLACES_URL}?${new URLSearchParams({
-                profile,
-                ...(query.trim() ? { q: query.trim() } : {}),
-                ...(category ? { category } : {}),
-              }).toString()}`;
+        const params = new URLSearchParams({ profile });
+        if (debouncedQuery) params.set("q", debouncedQuery);
+        if (category) params.set("category", category);
 
-        const res = await fetch(url, {
+        const res = await fetch(`${API_PLACES_URL}?${params.toString()}`, {
           cache: "no-store",
           signal: controller.signal,
         });
@@ -157,13 +148,14 @@ export function AccessibilityMapExplorer({
         const json = (await res.json()) as { data?: MapPlaceMarker[] };
         if (controller.signal.aborted) return;
 
-        const rawPlaces = json.data ?? [];
-        const nextPlaces =
-          DATA_SOURCE === "mock"
-            ? applyMockProfileTransform(rawPlaces, profile)
-            : rawPlaces;
-
+        const nextPlaces = json.data ?? [];
         setPlaces(nextPlaces);
+        setSelectedId((prev) => {
+          if (prev && nextPlaces.some((p) => p.id === prev)) {
+            return prev;
+          }
+          return nextPlaces[0]?.id ?? null;
+        });
         setError(null);
       } catch (err) {
         if (controller.signal.aborted) return;
@@ -178,27 +170,10 @@ export function AccessibilityMapExplorer({
 
     void fetchPlaces();
     return () => controller.abort();
-  }, [profile, query, category, reloadTick]);
+  }, [profile, debouncedQuery, category, reloadTick]);
 
   const visiblePlaces = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const filtered = places.filter((p) => {
-      if (DATA_SOURCE === "mock") {
-        if (
-          q &&
-          !p.name.toLowerCase().includes(q) &&
-          !p.category.name.toLowerCase().includes(q)
-        ) {
-          return false;
-        }
-        if (category && p.category.slug !== category) {
-          return false;
-        }
-      }
-      return true;
-    });
-
-    return [...filtered].sort((a, b) => {
+    return [...places].sort((a, b) => {
       if (a.score === null && b.score === null) {
         return a.name.localeCompare(b.name);
       }
@@ -206,7 +181,7 @@ export function AccessibilityMapExplorer({
       if (b.score === null) return -1;
       return b.score - a.score;
     });
-  }, [places, query, category]);
+  }, [places]);
 
   const selectedPlace = useMemo(
     () => visiblePlaces.find((p) => p.id === selectedId) ?? null,
@@ -228,6 +203,7 @@ export function AccessibilityMapExplorer({
 
   function handleClearFilters() {
     setQuery("");
+    setDebouncedQuery("");
     setCategory("");
   }
 
@@ -314,7 +290,7 @@ export function AccessibilityMapExplorer({
             )}
           </div>
 
-          {/* Pemilih Profil Kebutuhan (radiogroup vertikal ala rail aktif) */}
+          {/* Pemilih Profil Kebutuhan */}
           <div className="space-y-1.5">
             <p
               id="rail-profile-label"
@@ -361,7 +337,10 @@ export function AccessibilityMapExplorer({
           </div>
 
           {/* Menu navigasi halaman */}
-          <nav aria-label="Menu utama" className="space-y-1 border-t border-line pt-3">
+          <nav
+            aria-label="Menu utama"
+            className="space-y-1 border-t border-line pt-3"
+          >
             <p className="px-2 pb-1 text-[12px] font-bold text-ink-muted">
               Menu
             </p>
@@ -411,7 +390,7 @@ export function AccessibilityMapExplorer({
           </nav>
         </div>
 
-        {/* Kartu ajakan kontribusi di bawah rail (mirip kartu tint kiri bawah referensi) */}
+        {/* Kartu ajakan kontribusi di bawah rail */}
         <div className="mt-3 rounded-card border border-line bg-primary-tint p-3.5">
           <div className="flex items-center justify-between text-[12px] font-bold text-ink">
             <span>Kontribusi publik</span>
@@ -443,21 +422,12 @@ export function AccessibilityMapExplorer({
               <h1 className="font-display text-lg font-bold leading-tight text-ink">
                 Fasilitas Publik
               </h1>
-              <p
-                aria-live="polite"
-                className="text-[13px] text-ink-muted"
-              >
+              <p aria-live="polite" className="text-[13px] text-ink-muted">
                 {loading
                   ? "Memuat lokasi…"
                   : `${visiblePlaces.length} tempat · ${activeProfileName}`}
               </p>
             </div>
-
-            {DATA_SOURCE === "mock" && (
-              <span className="rounded-pill border border-line bg-canvas px-2.5 py-0.5 text-[11px] font-bold text-primary">
-                Data contoh
-              </span>
-            )}
           </div>
 
           <div className="flex items-center gap-2">
@@ -471,7 +441,7 @@ export function AccessibilityMapExplorer({
               className="min-h-11 flex-1 rounded-control border border-line-strong bg-surface px-3 text-sm font-bold text-ink"
             >
               <option value="">Semua kategori</option>
-              {INITIAL_PLACE_CATEGORIES.map((cat) => (
+              {categories.map((cat) => (
                 <option key={cat.slug} value={cat.slug}>
                   {cat.name}
                 </option>
@@ -512,7 +482,7 @@ export function AccessibilityMapExplorer({
           ) : visiblePlaces.length === 0 ? (
             <EmptyState
               title="Tidak ada tempat ditemukan"
-              description="Coba ganti profil kebutuhan atau hapus kata kunci pencarian."
+              description="Tidak ada tempat untuk pencarian ini. Coba ganti profil kebutuhan atau hapus kata kunci."
               action={
                 <Button variant="secondary" onClick={handleClearFilters}>
                   Hapus filter

@@ -11,7 +11,7 @@ import {
 } from "@/config/scoring";
 import {
   ChevronRightIcon,
-  DataQualityNote,
+  HourglassIcon,
   MapPinIcon,
   ScoreShapeIcon,
   XIcon,
@@ -26,37 +26,6 @@ const SOLID_BG: Record<ScoreLabelKey, string> = {
   unavailable: "bg-score-unavailable",
 };
 
-type TimelineItem = {
-  code: string;
-  title: string;
-  status: "yes" | "partial" | "no";
-  detail: string;
-};
-
-// Cuplikan item checklist per profil untuk pratinjau kartu inspector (TODO: ganti dari getPlaceDetail)
-const INSPECTOR_ITEMS: Record<ProfileApiCode, TimelineItem[]> = {
-  wheelchair: [
-    { code: "A1", title: "Jalur tanpa tangga / ramp", status: "yes", detail: "Ramp landai di pintu utama" },
-    { code: "B1", title: "Lift / layanan lantai dasar", status: "yes", detail: "Akses datar ke ruang layanan" },
-    { code: "C1", title: "Toilet aksesibel & ruang putar", status: "partial", detail: "Tersedia, ruang putar agak sempit" },
-  ],
-  blind: [
-    { code: "D1", title: "Guiding block menerus", status: "no", detail: "Belum tersedia dari area luar" },
-    { code: "B2", title: "Tombol lift taktil / suara", status: "partial", detail: "Huruf timbul ada, tanpa suara" },
-    { code: "F1", title: "Petugas siap membantu", status: "yes", detail: "Petugas di meja depan aktif" },
-  ],
-  deaf: [
-    { code: "D3", title: "Informasi visual layanan", status: "partial", detail: "Layar antrean ada di loket utama" },
-    { code: "D2", title: "Penanda jelas & kontras", status: "yes", detail: "Papan arah mudah dibaca" },
-    { code: "F1", title: "Dukungan komunikasi petugas", status: "yes", detail: "Tersedia bantuan tertulis" },
-  ],
-  elderly: [
-    { code: "A3", title: "Permukaan jalur rata & aman", status: "yes", detail: "Lantai tidak licin" },
-    { code: "C3", title: "Pegangan / handrail toilet", status: "yes", detail: "Handrail terpasang kokoh" },
-    { code: "F2", title: "Kursi tunggu & kursi roda", status: "yes", detail: "Kursi tunggu memadai" },
-  ],
-};
-
 type FloatingPlaceInspectorProps = {
   place: MapPlaceMarker;
   profile: ProfileApiCode;
@@ -64,8 +33,8 @@ type FloatingPlaceInspectorProps = {
 };
 
 /**
- * 2 kartu mengambang di kanan atas kanvas peta (desktop), meniru pola kartu
- * ringkasan + kartu rincian bertombol `esc` & `×` dari referensi workspace.
+ * 2 kartu mengambang di kanan atas kanvas peta (desktop).
+ * Menampilkan data nyata dari marker GET /api/places tanpa mengarang isi checklist.
  */
 export function FloatingPlaceInspector({
   place,
@@ -76,7 +45,6 @@ export function FloatingPlaceInspector({
   const rounded = place.score === null ? null : Math.round(roundScore(place.score));
   const profileName =
     PROFILES.find((p) => p.apiCode === profile)?.name ?? "Kursi roda";
-  const checklistPreview = INSPECTOR_ITEMS[profile];
 
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
@@ -126,14 +94,15 @@ export function FloatingPlaceInspector({
             </span>
           </div>
 
-          <DataQualityNote
-            scoreAvailable={place.score !== null}
-            contributorCount={place.contributor_count}
-            completeness={place.score === null ? 0 : place.data_limited ? 0.35 : 0.88}
-            lastUpdated={place.score === null ? null : "2026-12-16T09:00:00+07:00"}
-            dataLimited={place.data_limited}
-            showExplanation={false}
-          />
+          <div className="flex flex-wrap items-center gap-2 text-[13px] text-ink-muted">
+            <span>{place.contributor_count} kontributor terverifikasi</span>
+            {place.data_limited && (
+              <span className="inline-flex items-center gap-1 rounded-pill border border-dashed border-ink-muted bg-canvas px-2 py-0.5 text-[12px] font-bold text-ink">
+                <HourglassIcon size={12} />
+                <span>Data terbatas</span>
+              </span>
+            )}
+          </div>
         </div>
 
         <div className="mt-3.5 grid grid-cols-2 gap-2">
@@ -152,15 +121,15 @@ export function FloatingPlaceInspector({
         </div>
       </div>
 
-      {/* KARTU BAWAH: Rincian checklist profil (dengan tombol esc & x) */}
+      {/* KARTU BAWAH: Status data & akses cepat rincian 17 kriteria */}
       <div className="rounded-card border border-line bg-surface p-4 shadow-float">
-        <div className="mb-3 flex items-center justify-between gap-2">
+        <div className="mb-2.5 flex items-center justify-between gap-2">
           <div>
             <h3 className="font-display text-base font-bold text-ink">
-              Sorotan checklist
+              Status penilaian
             </h3>
             <p className="text-[12px] text-ink-muted">
-              Prioritas profil {profileName.toLowerCase()}
+              Profil aktif: {profileName}
             </p>
           </div>
 
@@ -182,48 +151,27 @@ export function FloatingPlaceInspector({
         {place.score === null ? (
           <div className="rounded-control border border-dashed border-line-strong bg-canvas p-3 text-sm text-ink-muted">
             Belum ada penilaian disetujui untuk lokasi ini. Klik{" "}
-            <strong className="text-ink">Nilai tempat</strong> untuk menjadi
-            kontributor pertama.
+            <strong className="text-ink">Nilai tempat</strong> untuk mengirim
+            checklist 17 kriteria pertama.
           </div>
         ) : (
-          <ol className="relative ml-2 space-y-3 border-l-2 border-line pl-4">
-            {checklistPreview.map((item) => {
-              const dotClass =
-                item.status === "yes"
-                  ? "bg-score-very"
-                  : item.status === "partial"
-                    ? "bg-score-limited"
-                    : "bg-score-hard";
-              const statusText =
-                item.status === "yes"
-                  ? "Tersedia"
-                  : item.status === "partial"
-                    ? "Sebagian"
-                    : "Tidak ada";
-
-              return (
-                <li key={item.code} className="relative">
-                  <span
-                    aria-hidden="true"
-                    className={`absolute -left-[22px] top-1 h-2.5 w-2.5 rounded-full ring-2 ring-surface ${dotClass}`}
-                  />
-                  <div className="flex items-baseline justify-between gap-2">
-                    <p className="text-sm font-bold leading-snug text-ink">
-                      <span className="mr-1 text-primary">{item.code}</span>
-                      {item.title}
-                    </p>
-                    <span className="shrink-0 text-[12px] font-bold text-ink-muted">
-                      {statusText}
-                    </span>
-                  </div>
-                  <p className="text-[12px] text-ink-muted">{item.detail}</p>
-                </li>
-              );
-            })}
-          </ol>
+          <div className="space-y-2 rounded-control border border-line bg-canvas p-3 text-sm text-ink-muted">
+            <p className="text-ink">
+              Skor profil <strong className="font-bold">{profileName}</strong>:{" "}
+              <strong className="font-display tabular-nums">
+                {rounded}/100
+              </strong>{" "}
+              ({token.label}).
+            </p>
+            <p>
+              Buka halaman rincian untuk memeriksa skor per kategori A–F,
+              kelengkapan tiap kategori, dan daftar item yang perlu
+              diperhatikan.
+            </p>
+          </div>
         )}
 
-        <div className="mt-3.5 flex items-center justify-between border-t border-line pt-3">
+        <div className="mt-3 flex items-center justify-between border-t border-line pt-3">
           <span className="text-[11px] text-ink-muted">
             Bukan sertifikasi resmi
           </span>
@@ -231,7 +179,7 @@ export function FloatingPlaceInspector({
             href={`/places/${place.id}?profile=${profile}`}
             className="inline-flex items-center gap-0.5 text-[13px] font-bold text-primary hover:underline"
           >
-            <span>Semua 17 item</span>
+            <span>Rincian 17 kriteria</span>
             <ChevronRightIcon size={14} />
           </Link>
         </div>

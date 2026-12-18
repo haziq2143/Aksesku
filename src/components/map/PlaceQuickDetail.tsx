@@ -138,14 +138,28 @@ export function PlaceQuickDetail({
           </div>
         </div>
 
-        {/* Indikator kualitas data */}
-        <DataQualityNote
-          scoreAvailable={place.score !== null}
-          contributorCount={place.contributor_count}
-          completeness={place.score === null ? 0 : place.data_limited ? 0.35 : 0.82}
-          lastUpdated={place.score === null ? null : "2026-12-16T09:00:00+07:00"}
-          dataLimited={place.data_limited}
-        />
+        {/* Indikator kualitas data jujur sesuai field marker GET /api/places */}
+        {place.score === null ? (
+          <DataQualityNote
+            scoreAvailable={false}
+            contributorCount={0}
+            completeness={0}
+            lastUpdated={null}
+            dataLimited={true}
+          />
+        ) : (
+          <div className="space-y-2 rounded-card border border-line bg-canvas p-3.5 text-sm text-ink-muted">
+            <p className="font-bold text-ink">
+              {place.contributor_count} kontributor terverifikasi
+            </p>
+            {place.data_limited && (
+              <p>
+                <strong className="text-ink">Data terbatas:</strong> skor masih
+                bisa berubah setelah ada penilaian tambahan.
+              </p>
+            )}
+          </div>
+        )}
 
         <div className="rounded-card border border-line bg-canvas p-3.5 text-sm text-ink-muted">
           <div className="mb-2 flex items-center justify-between">

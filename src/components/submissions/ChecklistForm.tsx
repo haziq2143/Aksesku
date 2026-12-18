@@ -184,6 +184,39 @@ export function ChecklistForm({ placeId }: ChecklistFormProps) {
         </ToastAlert>
       )}
 
+      {/* Panduan konsistensi pilihan jawaban (Ya / Sebagian / Tidak / Tidak tahu) */}
+      <div className="rounded-card border border-line bg-surface p-4 text-sm">
+        <p className="mb-2 font-display font-bold text-ink">
+          Panduan memilih jawaban
+        </p>
+        <dl className="grid gap-2 sm:grid-cols-2">
+          <div>
+            <dt className="font-bold text-ink">Ya</dt>
+            <dd className="text-ink-muted">
+              Tersedia lengkap dan dapat dipakai mandiri dengan aman.
+            </dd>
+          </div>
+          <div>
+            <dt className="font-bold text-ink">Sebagian</dt>
+            <dd className="text-ink-muted">
+              Ada, tetapi kurang memadai atau hanya di sebagian area/pintu.
+            </dd>
+          </div>
+          <div>
+            <dt className="font-bold text-ink">Tidak</dt>
+            <dd className="text-ink-muted">
+              Tidak tersedia atau terhalang sehingga tidak dapat digunakan.
+            </dd>
+          </div>
+          <div>
+            <dt className="font-bold text-ink">Tidak tahu</dt>
+            <dd className="text-ink-muted">
+              Tidak sempat diperiksa (dikeluarkan dari perhitungan skor).
+            </dd>
+          </div>
+        </dl>
+      </div>
+
       {/* 6 kategori A-F: setiap kategori satu <fieldset> + <legend> */}
       <div className="space-y-8">
         {groupedCriteria.map((category) => (
