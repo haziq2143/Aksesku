@@ -15,6 +15,8 @@ type VoiceGuideContextValue = {
   supported: boolean;
   enabled: boolean;
   speaking: boolean;
+  hasIndonesianVoice: boolean;
+  activeVoiceName: string | null;
   toggleEnabled: () => void;
   speak: (text: string, options?: { force?: boolean }) => void;
   stop: () => void;
@@ -26,25 +28,53 @@ const VoiceGuideContext = createContext<VoiceGuideContextValue>({
   supported: false,
   enabled: false,
   speaking: false,
+  hasIndonesianVoice: false,
+  activeVoiceName: null,
   toggleEnabled: () => undefined,
   speak: () => undefined,
   stop: () => undefined,
 });
 
+function isIndonesianVoice(v: SpeechSynthesisVoice): boolean {
+  const lang = v.lang.toLowerCase().replace("_", "-");
+  const name = v.name.toLowerCase();
+  return (
+    lang === "id" ||
+    lang.startsWith("id-") ||
+    name.includes("indones") ||
+    name.includes("gadis") ||
+    name.includes("ardi") ||
+    name.includes("andika") ||
+    name.includes("damayanti")
+  );
+}
+
 function pickIndonesianVoice(
-  synth: SpeechSynthesis
+  voices: SpeechSynthesisVoice[]
 ): SpeechSynthesisVoice | null {
-  const voices = synth.getVoices();
   if (voices.length === 0) return null;
 
-  const exactId = voices.find((v) =>
-    v.lang.toLowerCase().startsWith("id")
-  );
-  if (exactId) return exactId;
+  const indonesianVoices = voices.filter(isIndonesianVoice);
+  if (indonesianVoices.length > 0) {
+    // Prioritaskan suara natural/Google/Microsoft Online Bahasa Indonesia
+    const preferred = indonesianVoices.find((v) => {
+      const name = v.name.toLowerCase();
+      return (
+        name.includes("google") ||
+        name.includes("natural") ||
+        name.includes("gadis") ||
+        name.includes("ardi") ||
+        name.includes("online")
+      );
+    });
+    return preferred ?? indonesianVoices[0];
+  }
 
-  const malayFallback = voices.find((v) =>
-    v.lang.toLowerCase().startsWith("ms")
-  );
+  // Fallback terdekat: Bahasa Melayu jika paket suara Indonesia belum terpasang di OS
+  const malayFallback = voices.find((v) => {
+    const lang = v.lang.toLowerCase().replace("_", "-");
+    return lang === "ms" || lang.startsWith("ms-") || v.name.toLowerCase().includes("malay");
+  });
   return malayFallback ?? null;
 }
 
@@ -133,14 +163,26 @@ export function VoiceGuideProvider({ children }: { children: ReactNode }) {
   const [supported, setSupported] = useState(false);
   const [enabled, setEnabled] = useState(false);
   const [speaking, setSpeaking] = useState(false);
+  const [hasIndonesianVoice, setHasIndonesianVoice] = useState(false);
+  const [activeVoiceName, setActiveVoiceName] = useState<string | null>(null);
   const enabledRef = useRef(false);
+  const voicesRef = useRef<SpeechSynthesisVoice[]>([]);
 
-  // Deteksi dukungan Web Speech API + muat preferensi tersimpan di browser
+  // Deteksi dukungan Web Speech API, dengarkan voiceschanged, dan muat preferensi tersimpan
   useEffect(() => {
     const hasSpeech =
       typeof window !== "undefined" &&
       "speechSynthesis" in window &&
       typeof SpeechSynthesisUtterance !== "undefined";
+
+    function syncVoices() {
+      if (!hasSpeech) return;
+      const list = window.speechSynthesis.getVoices();
+      voicesRef.current = list;
+      const picked = pickIndonesianVoice(list);
+      setHasIndonesianVoice(picked !== null && isIndonesianVoice(picked));
+      setActiveVoiceName(picked?.name ?? null);
+    }
 
     const timer = window.setTimeout(() => {
       setSupported(hasSpeech);
@@ -152,12 +194,20 @@ export function VoiceGuideProvider({ children }: { children: ReactNode }) {
         } catch {
           // Abaikan bila localStorage tidak tersedia
         }
-        // Pancing pemuatan daftar suara browser (Chrome memuat voices secara async)
-        window.speechSynthesis.getVoices();
+        syncVoices();
       }
     }, 0);
 
-    return () => window.clearTimeout(timer);
+    if (hasSpeech) {
+      window.speechSynthesis.addEventListener("voiceschanged", syncVoices);
+    }
+
+    return () => {
+      window.clearTimeout(timer);
+      if (hasSpeech) {
+        window.speechSynthesis.removeEventListener("voiceschanged", syncVoices);
+      }
+    };
   }, []);
 
   const stop = useCallback(() => {
@@ -181,15 +231,21 @@ export function VoiceGuideProvider({ children }: { children: ReactNode }) {
       const synth = window.speechSynthesis;
       synth.cancel();
 
-      const utterance = new SpeechSynthesisUtterance(cleaned);
-      utterance.lang = "id-ID";
-      utterance.rate = 0.98;
-      utterance.pitch = 1;
+      const freshVoices = synth.getVoices();
+      if (freshVoices.length > 0) {
+        voicesRef.current = freshVoices;
+      }
+      const voice = pickIndonesianVoice(voicesRef.current);
 
-      const voice = pickIndonesianVoice(synth);
+      const utterance = new SpeechSynthesisUtterance(cleaned);
       if (voice) {
         utterance.voice = voice;
+        utterance.lang = voice.lang;
+      } else {
+        utterance.lang = "id-ID";
       }
+      utterance.rate = 0.96;
+      utterance.pitch = 1;
 
       utterance.onstart = () => setSpeaking(true);
       utterance.onend = () => setSpeaking(false);
@@ -283,6 +339,8 @@ export function VoiceGuideProvider({ children }: { children: ReactNode }) {
         supported,
         enabled,
         speaking,
+        hasIndonesianVoice,
+        activeVoiceName,
         toggleEnabled,
         speak,
         stop,
