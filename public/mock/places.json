@@ -1,0 +1,144 @@
+{
+  "data": [
+    {
+      "id": "contoh-1",
+      "name": "Tempat Contoh 1 — Layanan Kesehatan",
+      "category": {
+        "slug": "rumah-sakit",
+        "name": "Rumah sakit dan puskesmas"
+      },
+      "lat": -6.3274,
+      "lng": 108.3249,
+      "score": 86.0,
+      "label_key": "very_accessible",
+      "label": "Sangat aksesibel",
+      "color": "#0B7A62",
+      "icon": "circle-check",
+      "data_limited": false,
+      "contributor_count": 5
+    },
+    {
+      "id": "contoh-2",
+      "name": "Tempat Contoh 2 — Kampus Publik",
+      "category": {
+        "slug": "kampus",
+        "name": "Kampus dan sekolah"
+      },
+      "lat": -6.3324,
+      "lng": 108.3178,
+      "score": 68.5,
+      "label_key": "fairly_accessible",
+      "label": "Cukup aksesibel",
+      "color": "#6E6200",
+      "icon": "triangle-alert",
+      "data_limited": false,
+      "contributor_count": 3
+    },
+    {
+      "id": "contoh-3",
+      "name": "Tempat Contoh 3 — Stasiun Utama",
+      "category": {
+        "slug": "stasiun",
+        "name": "Stasiun, terminal, dan halte"
+      },
+      "lat": -6.3218,
+      "lng": 108.3321,
+      "score": 47.0,
+      "label_key": "limited",
+      "label": "Aksesibilitas terbatas",
+      "color": "#B33A08",
+      "icon": "diamond-minus",
+      "data_limited": true,
+      "contributor_count": 1
+    },
+    {
+      "id": "contoh-4",
+      "name": "Tempat Contoh 4 — Kantor Layanan",
+      "category": {
+        "slug": "kantor-layanan",
+        "name": "Kantor layanan publik"
+      },
+      "lat": -6.3298,
+      "lng": 108.3292,
+      "score": 31.0,
+      "label_key": "hard_to_access",
+      "label": "Sulit diakses",
+      "color": "#7C2D6B",
+      "icon": "square-x",
+      "data_limited": false,
+      "contributor_count": 2
+    },
+    {
+      "id": "contoh-5",
+      "name": "Tempat Contoh 5 — Perpustakaan Daerah",
+      "category": {
+        "slug": "perpustakaan",
+        "name": "Perpustakaan dan ruang baca"
+      },
+      "lat": -6.3248,
+      "lng": 108.3206,
+      "score": 81.5,
+      "label_key": "very_accessible",
+      "label": "Sangat aksesibel",
+      "color": "#0B7A62",
+      "icon": "circle-check",
+      "data_limited": false,
+      "contributor_count": 4
+    },
+    {
+      "id": "contoh-6",
+      "name": "Tempat Contoh 6 — Taman Kota",
+      "category": {
+        "slug": "taman",
+        "name": "Taman dan ruang terbuka"
+      },
+      "lat": -6.3352,
+      "lng": 108.3264,
+      "score": 63.0,
+      "label_key": "fairly_accessible",
+      "label": "Cukup aksesibel",
+      "color": "#6E6200",
+      "icon": "triangle-alert",
+      "data_limited": true,
+      "contributor_count": 1
+    },
+    {
+      "id": "contoh-7",
+      "name": "Tempat Contoh 7 — Pusat Belanja",
+      "category": {
+        "slug": "pusat-belanja",
+        "name": "Pasar dan pusat perbelanjaan"
+      },
+      "lat": -6.3204,
+      "lng": 108.3242,
+      "score": 52.0,
+      "label_key": "limited",
+      "label": "Aksesibilitas terbatas",
+      "color": "#B33A08",
+      "icon": "diamond-minus",
+      "data_limited": false,
+      "contributor_count": 3
+    },
+    {
+      "id": "contoh-8",
+      "name": "Tempat Contoh 8 — Ruang Publik Baru",
+      "category": {
+        "slug": "tempat-ibadah",
+        "name": "Tempat ibadah"
+      },
+      "lat": -6.3282,
+      "lng": 108.3348,
+      "score": null,
+      "label_key": "unavailable",
+      "label": "Data belum tersedia",
+      "color": "#455A64",
+      "icon": "circle-help",
+      "data_limited": true,
+      "contributor_count": 0
+    }
+  ],
+  "meta": {
+    "profile": "wheelchair",
+    "count": 8
+  }
+}

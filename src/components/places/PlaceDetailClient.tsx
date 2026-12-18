@@ -1,0 +1,289 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import {
+  PROFILES,
+  getScoreLabel,
+  type ProfileApiCode,
+  type ScoreLabelKey,
+} from "@/config/scoring";
+import {
+  CategoryBar,
+  ChevronLeftIcon,
+  DataQualityNote,
+  MapPinIcon,
+  ProfileSwitcher,
+  ScoreBadge,
+  ScoreShapeIcon,
+} from "@/components/ui";
+
+type CategoryScoreItem = {
+  code: "A" | "B" | "C" | "D" | "E" | "F";
+  name: string;
+  score: number | null;
+};
+
+type ProblemItem = {
+  code: string;
+  label: string;
+  severity: "no" | "partial";
+};
+
+export type PlaceDetailPreviewData = {
+  id: string;
+  name: string;
+  categoryName: string;
+  address: string;
+  contributorCount: number;
+  completeness: number;
+  lastUpdated: string | null;
+  dataLimited: boolean;
+  isMock: boolean;
+  scoresByProfile: Record<ProfileApiCode, number | null>;
+  categoriesByProfile: Record<ProfileApiCode, CategoryScoreItem[]>;
+  problemItems: ProblemItem[];
+};
+
+const HERO_TINT_BY_KEY: Record<ScoreLabelKey, string> = {
+  very_accessible: "bg-score-very-tint border-score-very",
+  fairly_accessible: "bg-score-fair-tint border-score-fair",
+  limited: "bg-score-limited-tint border-score-limited",
+  hard_to_access: "bg-score-hard-tint border-score-hard",
+  unavailable: "bg-score-unavailable-tint border-score-unavailable border-dashed",
+};
+
+const HERO_BADGE_BG: Record<ScoreLabelKey, string> = {
+  very_accessible: "bg-score-very",
+  fairly_accessible: "bg-score-fair",
+  limited: "bg-score-limited",
+  hard_to_access: "bg-score-hard",
+  unavailable: "bg-score-unavailable",
+};
+
+export function PlaceDetailClient({
+  data,
+  initialProfile,
+}: {
+  data: PlaceDetailPreviewData;
+  initialProfile: ProfileApiCode;
+}) {
+  const [profile, setProfile] = useState<ProfileApiCode>(initialProfile);
+  const activeScore = data.scoresByProfile[profile];
+  const token = getScoreLabel(activeScore);
+  const activeCategories = data.categoriesByProfile[profile];
+  const activeProfileName =
+    PROFILES.find((p) => p.apiCode === profile)?.name ?? "Kursi roda";
+
+  return (
+    <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:py-8">
+      {/* Bar navigasi kembali */}
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <Link
+          href={`/map?profile=${profile}`}
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-control px-2.5 text-base font-bold text-primary hover:bg-primary-tint"
+        >
+          <ChevronLeftIcon size={18} />
+          <span>Kembali ke peta</span>
+        </Link>
+
+        {data.isMock && (
+          <span className="rounded-pill border border-line bg-surface px-3 py-1 text-[13px] font-bold text-primary">
+            Pratinjau data contoh — menunggu integrasi getPlaceDetail
+          </span>
+        )}
+      </div>
+
+      {/* Layout 2 kolom desktop (340px sticky kiri + rincian kanan) */}
+      <div className="grid gap-6 lg:grid-cols-[360px_1fr] lg:items-start">
+        {/* KOLOM KIRI: Ringkasan & Skor Profil */}
+        <aside className="space-y-4 lg:sticky lg:top-24">
+          <div className="space-y-4 rounded-card border border-line bg-surface p-5">
+            <div className="space-y-1.5">
+              <span className="inline-flex items-center gap-1.5 rounded-pill border border-line bg-canvas px-2.5 py-0.5 text-[13px] font-bold text-ink-muted">
+                <MapPinIcon size={13} className="text-primary" />
+                <span>{data.categoryName}</span>
+              </span>
+              <h1 className="font-display text-[26px] font-bold leading-tight text-ink">
+                {data.name}
+              </h1>
+              <p className="text-sm text-ink-muted">{data.address}</p>
+            </div>
+
+            {/* Skor profil aktif */}
+            <div
+              className={`rounded-card border-2 p-4 ${HERO_TINT_BY_KEY[token.label_key]}`}
+            >
+              <p className="mb-2 text-[13px] font-bold text-ink">
+                Profil: {activeProfileName}
+              </p>
+              <div className="flex items-center gap-4">
+                <div
+                  className={`flex h-20 w-20 shrink-0 flex-col items-center justify-center rounded-card text-white ${HERO_BADGE_BG[token.label_key]}`}
+                >
+                  <ScoreShapeIcon icon={token.icon} size={22} />
+                  <span className="mt-0.5 font-display text-[32px] font-bold leading-none tabular-nums">
+                    {activeScore === null ? "—" : Math.round(activeScore)}
+                  </span>
+                </div>
+                <div className="min-w-0 space-y-1">
+                  <p className="font-display text-xl font-bold leading-tight text-ink">
+                    {token.label}
+                  </p>
+                  <p className="text-sm text-ink">
+                    {activeScore === null
+                      ? "Belum ada checklist disetujui"
+                      : `Dari skala 100 untuk ${activeProfileName.toLowerCase()}`}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <DataQualityNote
+              scoreAvailable={activeScore !== null}
+              contributorCount={data.contributorCount}
+              completeness={data.completeness}
+              lastUpdated={data.lastUpdated}
+              dataLimited={data.dataLimited}
+            />
+
+            <p className="border-t border-line pt-3 text-[13px] leading-relaxed text-ink-muted">
+              Skor ini dari penilaian kontributor dan sudah dimoderasi. Ini
+              bukan sertifikasi resmi.
+            </p>
+
+            <Link
+              href={`/places/${data.id}/contribute`}
+              className="inline-flex min-h-12 w-full items-center justify-center rounded-control bg-primary px-5 text-base font-bold text-white hover:bg-primary-hover"
+            >
+              Tambah penilaian
+            </Link>
+          </div>
+        </aside>
+
+        {/* KOLOM KANAN: Pemilih Profil, Skor 4 Profil, Batang A–F, & Item Bermasalah */}
+        <div className="space-y-6">
+          {/* Pemilih profil + ringkasan 4 profil */}
+          <section className="space-y-4 rounded-card border border-line bg-surface p-5">
+            <ProfileSwitcher value={profile} onChange={setProfile} />
+
+            <div className="border-t border-line pt-4">
+              <h2 className="mb-3 font-display text-lg font-bold text-ink">
+                Perbandingan skor semua profil
+              </h2>
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                {PROFILES.map((item) => {
+                  const s = data.scoresByProfile[item.apiCode];
+                  const selected = item.apiCode === profile;
+                  return (
+                    <button
+                      key={item.apiCode}
+                      type="button"
+                      onClick={() => setProfile(item.apiCode)}
+                      className={`flex flex-col items-start gap-2 rounded-card border-2 p-3 text-left transition-colors ${
+                        selected
+                          ? "border-primary bg-primary-tint"
+                          : "border-line bg-canvas hover:bg-surface"
+                      }`}
+                    >
+                      <span className="text-sm font-bold text-ink">
+                        {item.name}
+                      </span>
+                      <ScoreBadge
+                        score={s}
+                        variant="tint"
+                        size="sm"
+                        showNumber={true}
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+
+          {/* Skor per kategori A-F */}
+          <section className="space-y-4 rounded-card border border-line bg-surface p-5">
+            <div className="space-y-1">
+              <h2 className="font-display text-xl font-bold text-ink">
+                Skor per kategori (A–F)
+              </h2>
+              <p className="text-sm text-ink-muted">
+                Menampilkan rincian 6 aspek aksesibilitas untuk profil{" "}
+                <strong className="text-ink">
+                  {activeProfileName.toLowerCase()}
+                </strong>
+                .
+              </p>
+            </div>
+            <div className="space-y-4">
+              {activeCategories.map((cat) => (
+                <CategoryBar
+                  key={cat.code}
+                  code={cat.code}
+                  name={cat.name}
+                  score={cat.score}
+                />
+              ))}
+            </div>
+          </section>
+
+          {/* Yang perlu diperhatikan */}
+          <section className="space-y-4 rounded-card border border-line bg-surface p-5">
+            <div className="space-y-1">
+              <h2 className="font-display text-xl font-bold text-ink">
+                Yang perlu diperhatikan
+              </h2>
+              <p className="text-sm text-ink-muted">
+                Item checklist yang berdasarkan konsensus kontributor belum
+                terpenuhi penuh.
+              </p>
+            </div>
+
+            {data.problemItems.length === 0 ? (
+              <p className="rounded-card border border-line bg-canvas p-4 text-sm text-ink-muted">
+                Belum ada catatan hambatan yang dilaporkan.
+              </p>
+            ) : (
+              <ul className="divide-y divide-line overflow-hidden rounded-card border border-line">
+                {data.problemItems.map((item) => {
+                  const isNo = item.severity === "no";
+                  return (
+                    <li
+                      key={item.code}
+                      className="flex items-start gap-3 bg-surface p-4"
+                    >
+                      <span
+                        className={`mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-control text-white ${
+                          isNo ? "bg-score-hard" : "bg-score-limited"
+                        }`}
+                      >
+                        <ScoreShapeIcon
+                          icon={isNo ? "square-x" : "diamond-minus"}
+                          size={15}
+                        />
+                      </span>
+                      <div className="min-w-0 flex-1 space-y-0.5">
+                        <p className="text-base font-bold text-ink">
+                          <span className="mr-1.5 text-primary">
+                            {item.code}
+                          </span>
+                          {item.label}
+                        </p>
+                        <p className="text-sm font-bold text-ink-muted">
+                          {isNo
+                            ? "Tidak tersedia"
+                            : "Tersedia sebagian / perlu perhatian"}
+                        </p>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,37 @@
+import { DEFAULT_PROFILE_API, type ProfileApiCode } from "@/config/scoring";
+import { getCurrentUser } from "@/server/auth";
+import type { HeaderUser } from "@/components/layout/SiteHeader";
+import { AccessibilityMapExplorer } from "@/components/map/AccessibilityMapExplorer";
+
+type MapPageProps = {
+  searchParams: Promise<{ profile?: string }>;
+};
+
+const VALID_PROFILES = new Set<ProfileApiCode>([
+  "wheelchair",
+  "blind",
+  "deaf",
+  "elderly",
+]);
+
+export default async function MapPage({ searchParams }: MapPageProps) {
+  const { profile: rawProfile } = await searchParams;
+  const initialProfile: ProfileApiCode =
+    rawProfile && VALID_PROFILES.has(rawProfile as ProfileApiCode)
+      ? (rawProfile as ProfileApiCode)
+      : DEFAULT_PROFILE_API;
+
+  let user: HeaderUser = null;
+  try {
+    const current = await getCurrentUser();
+    if (current) {
+      user = { id: current.id, name: current.name, role: current.role };
+    }
+  } catch {
+    user = null;
+  }
+
+  return (
+    <AccessibilityMapExplorer initialProfile={initialProfile} user={user} />
+  );
+}

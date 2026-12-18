@@ -167,7 +167,8 @@ Daftar kategori resmi (PRD §8):
 
 | Route | Halaman | Akses | Sumber data utama |
 |---|---|---|---|
-| `/` | Peta interaktif + daftar alternatif | Publik | `categories`, `profiles`, `GET /api/places` |
+| `/` | Landing page interaktif + simulator 4 profil + preview peta | Publik | `profiles`, ringkasan fitur, tautan ke `/map?profile=` |
+| `/map` | Peta interaktif layar penuh + daftar alternatif | Publik | `categories`, `profiles`, `GET /api/places` |
 | `/places/[id]` | Detail fasilitas | Publik (non-APPROVED hanya admin/pembuat) | `getPlaceDetail(id, profile)` |
 | `/places/new` | Pengajuan lokasi baru | `CONTRIBUTOR`, `ADMIN` | `categories` + `proposePlace` |
 | `/places/[id]/contribute` | Form checklist 17 item | `CONTRIBUTOR`, `ADMIN` | `place`, `criteria`, `mySubmission` + `submitChecklist` |
@@ -410,3 +411,4 @@ completeness = 3 / 17 ≈ 0.1765 (< 0.40) -> data_limited: true
 |---|---|---|
 | 2026-12-18 | Kontrak awal Next.js + Prisma dibuat, fitur sensori ditunda dari MVP | Draft |
 | 2026-12-18 | Penyelarasan kontrak final Hari 1: palet & ikon WCAG AA dari `docs/DESIGN.md`, ID CUID, Auth.js v5 + `bcryptjs`, enum `PlaceStatus.REJECTED` & `PlaceSource (SEED/OSM/FIELD)`, tanda tangan Server Actions, dan aturan override multiplier `B2`/`D1`/`D3` dikunci. | Disepakati (INT) |
+| 2026-12-18 | Pemisahan route halaman utama: `/` sebagai landing page interaktif publik dan `/map` (mendukung `?profile=`) sebagai peta interaktif layar penuh. | Disepakati |

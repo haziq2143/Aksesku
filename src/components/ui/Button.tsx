@@ -1,0 +1,44 @@
+import type { ButtonHTMLAttributes, ReactNode } from "react";
+
+export type ButtonVariant = "primary" | "secondary" | "danger-outline";
+
+export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
+  variant?: ButtonVariant;
+  loading?: boolean;
+  loadingLabel?: string;
+  children: ReactNode;
+};
+
+const VARIANT_CLASSES: Record<ButtonVariant, string> = {
+  primary:
+    "bg-primary text-white border border-primary hover:bg-primary-hover disabled:bg-ink-muted disabled:border-ink-muted",
+  secondary:
+    "bg-surface text-primary border-2 border-primary hover:bg-primary-tint disabled:text-ink-muted disabled:border-line-strong disabled:bg-canvas",
+  "danger-outline":
+    "bg-surface text-score-limited border-2 border-score-limited hover:bg-score-limited-tint disabled:text-ink-muted disabled:border-line-strong disabled:bg-canvas",
+};
+
+export function Button({
+  variant = "primary",
+  loading = false,
+  loadingLabel = "Memproses...",
+  disabled,
+  className = "",
+  type = "button",
+  children,
+  ...rest
+}: ButtonProps) {
+  const isDisabled = disabled || loading;
+
+  return (
+    <button
+      type={type}
+      disabled={isDisabled}
+      aria-busy={loading || undefined}
+      className={`inline-flex min-h-12 min-w-11 items-center justify-center gap-2 rounded-control px-5 text-base font-bold transition-colors disabled:cursor-not-allowed ${VARIANT_CLASSES[variant]} ${className}`}
+      {...rest}
+    >
+      {loading ? loadingLabel : children}
+    </button>
+  );
+}
