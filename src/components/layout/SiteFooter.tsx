@@ -7,7 +7,12 @@ export function SiteFooter({ isDev }: { isDev: boolean }) {
   const pathname = usePathname();
 
   // Di halaman peta layar penuh (/map), peta mengisi viewport; footer ditampilkan di landing & halaman lain
-  if (pathname === "/" || pathname === "/map") {
+  if (
+    pathname === "/" ||
+    pathname === "/map" ||
+    pathname === "/login" ||
+    pathname === "/register"
+  ) {
     return null;
   }
 

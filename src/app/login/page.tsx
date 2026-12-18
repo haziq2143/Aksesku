@@ -1,62 +1,72 @@
+import { redirect } from "next/navigation";
+import { getCurrentUser } from "@/server/auth";
+import { LoginForm } from "@/components/auth/LoginForm";
+import { AuthVisual } from "@/components/auth/AuthVisual";
 import Link from "next/link";
-import { Button, TextField } from "@/components/ui";
 
-export default function LoginPage() {
+type LoginPageProps = {
+  searchParams: Promise<{ callbackUrl?: string; registered?: string }>;
+};
+
+function sanitizeCallbackUrl(raw?: string): string {
+  if (!raw || !raw.startsWith("/") || raw.startsWith("//")) return "/map";
+  return raw;
+}
+
+export default async function LoginPage({ searchParams }: LoginPageProps) {
+  const params = await searchParams;
+  const callbackUrl = sanitizeCallbackUrl(params.callbackUrl);
+  const justRegistered = params.registered === "1";
+
+  const user = await getCurrentUser().catch(() => null);
+  if (user) redirect(callbackUrl);
+
   return (
-    <div className="grid flex-1 lg:grid-cols-[0.85fr_1.15fr]">
-      <aside className="hidden bg-[#17352c] px-12 py-16 text-white lg:flex lg:flex-col lg:justify-between">
-        <div>
-          <p className="text-sm font-bold uppercase tracking-[0.18em] text-[#a9d3c1]">
-            AksesKu
-          </p>
-          <h2 className="mt-5 max-w-md font-display text-5xl font-bold leading-[1.02] tracking-tight">
-            Informasi akses yang bisa dipercaya.
-          </h2>
-        </div>
-        <p className="max-w-sm text-sm leading-6 text-white/70">
-          Masuk untuk mengisi penilaian, mengajukan lokasi, dan memantau kontribusi
-          kamu.
-        </p>
-      </aside>
-      <div className="flex items-center justify-center px-5 py-12 sm:px-8">
-        <div className="w-full max-w-md">
-          <p className="text-sm font-bold uppercase tracking-[0.16em] text-primary">
-            Akun kontributor
-          </p>
-          <h1 className="mt-3 font-display text-4xl font-bold tracking-tight text-ink">
-            Masuk ke AksesKu
-          </h1>
-          <p className="mt-3 text-base leading-7 text-ink-muted">
-            Lanjutkan dari kontribusi dan penilaian kamu terakhir.
-          </p>
-          <form className="mt-8 space-y-5" aria-label="Form masuk">
-            <TextField
-              id="login-email"
-              name="email"
-              type="email"
-              label="Email"
-              autoComplete="email"
-              placeholder="nama@contoh.id"
-              required
-            />
-            <TextField
-              id="login-password"
-              name="password"
-              type="password"
-              label="Kata sandi"
-              autoComplete="current-password"
-              required
-            />
-            <Button type="submit" disabled className="w-full">
-              Masuk (terhubung setelah form auth aktif)
-            </Button>
-          </form>
-          <p className="mt-6 border-t border-line pt-5 text-sm text-ink-muted">
-            Belum punya akun?{" "}
-            <Link href="/register" className="font-bold text-primary underline underline-offset-4">
-              Daftar sebagai kontributor
-            </Link>
-          </p>
+    <div className="flex flex-1 items-center justify-center bg-canvas px-4 py-8 sm:px-6 sm:py-12">
+      <div className="auth-shell grid w-full max-w-[1040px] overflow-hidden rounded-[24px] border border-line bg-surface p-3 shadow-float lg:grid-cols-[0.92fr_1.08fr] lg:p-4">
+        <AuthVisual
+          eyebrow="AksesKu kontributor"
+          title="Rencanakan kunjungan dengan informasi yang lebih jelas."
+          description="Masuk untuk menilai fasilitas, mengajukan lokasi, dan memantau kontribusi yang sudah dikirim."
+          profile="wheelchair"
+        />
+
+        <div className="auth-form-side flex items-center px-5 py-10 sm:px-12 lg:px-16">
+          <div className="w-full">
+            <div className="mb-8 flex items-center justify-between gap-3">
+              <Link
+                href="/"
+                className="inline-flex min-h-11 items-center gap-2 rounded-control px-1 text-sm font-bold text-ink-muted hover:text-primary"
+                aria-label="Kembali ke beranda"
+              >
+                <span aria-hidden="true" className="text-lg leading-none">
+                  ←
+                </span>
+                Kembali
+              </Link>
+              <Link
+                href="/"
+                className="inline-flex min-h-11 items-center gap-2 font-display text-base font-bold text-primary"
+              >
+                <span className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] bg-primary text-sm text-white">
+                  A
+                </span>
+                AksesKu
+              </Link>
+            </div>
+            <h1 className="font-display text-4xl font-bold tracking-tight text-ink">
+              Selamat datang kembali
+            </h1>
+            <p className="mt-2 text-sm text-ink-muted">
+              Masuk untuk melanjutkan kontribusi kamu.
+            </p>
+            <div className="mt-8">
+              <LoginForm
+                callbackUrl={callbackUrl}
+                justRegistered={justRegistered}
+              />
+            </div>
+          </div>
         </div>
       </div>
     </div>

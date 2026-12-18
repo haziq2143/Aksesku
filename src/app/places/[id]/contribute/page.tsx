@@ -1,5 +1,8 @@
 import Link from "next/link";
-import { ChevronLeftIcon, EmptyState } from "@/components/ui";
+import { redirect } from "next/navigation";
+import { getCurrentUser } from "@/server/auth";
+import { ChevronLeftIcon } from "@/components/ui";
+import { ChecklistForm } from "@/components/submissions/ChecklistForm";
 
 type PageProps = {
   params: Promise<{ id: string }>;
@@ -7,6 +10,11 @@ type PageProps = {
 
 export default async function ContributePage({ params }: PageProps) {
   const { id } = await params;
+
+  const user = await getCurrentUser().catch(() => null);
+  if (!user) {
+    redirect(`/login?callbackUrl=${encodeURIComponent(`/places/${id}/contribute`)}`);
+  }
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6 px-4 py-6 sm:px-6 lg:py-8">
@@ -18,30 +26,17 @@ export default async function ContributePage({ params }: PageProps) {
         <span>Kembali ke detail tempat</span>
       </Link>
 
-      <div className="space-y-3 rounded-card border border-line bg-surface p-5">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h1 className="font-display text-[26px] font-bold leading-tight text-ink">
-            Nilai aksesibilitas fasilitas
-          </h1>
-          <span className="rounded-pill bg-primary-tint px-3 py-1 text-sm font-bold text-primary">
-            0 dari 17 terisi
-          </span>
-        </div>
-        <div className="h-2.5 w-full overflow-hidden rounded-pill bg-canvas ring-1 ring-line">
-          <div className="h-full w-0 rounded-pill bg-primary" />
-        </div>
-        <p className="max-w-prose text-sm text-ink-muted">
-          Target waktu pengisian sekitar 3 menit. Pilih{" "}
-          <strong className="text-ink">Tidak tahu</strong> bila kamu tidak
-          sempat memeriksa suatu bagian — mengosongkan lebih baik daripada
-          menebak.
+      <div className="space-y-1.5">
+        <h1 className="font-display text-[28px] font-bold leading-tight text-ink">
+          Nilai aksesibilitas fasilitas
+        </h1>
+        <p className="max-w-prose text-base text-ink-muted">
+          Isi checklist berdasarkan pengamatan langsung di lokasi. Jawabanmu
+          akan membantu pengguna kursi roda, tunanetra, tuli, dan lansia.
         </p>
       </div>
 
-      <EmptyState
-        title="Form checklist 17 item siap dihubungkan"
-        description={`Form checklist kategori A–F untuk lokasi ${id} akan membaca kriteria dari /api/criteria dan mengirim lewat Server Action submitChecklist pada branch form kontribusi.`}
-      />
+      <ChecklistForm placeId={id} />
     </div>
   );
 }
