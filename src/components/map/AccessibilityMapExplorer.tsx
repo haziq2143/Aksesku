@@ -59,15 +59,17 @@ type SheetState = "collapsed" | "half" | "full";
 
 export function AccessibilityMapExplorer({
   initialProfile = DEFAULT_PROFILE_API,
+  initialCategory = "",
   user = null,
 }: {
   initialProfile?: ProfileApiCode;
+  initialCategory?: string;
   user?: HeaderUser;
 }) {
   const [profile, setProfile] = useState<ProfileApiCode>(initialProfile);
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
-  const [category, setCategory] = useState("");
+  const [category, setCategory] = useState(initialCategory);
   const [categories, setCategories] = useState<CategoryOption[]>(() =>
     INITIAL_PLACE_CATEGORIES.map((c) => ({ id: c.slug, slug: c.slug, name: c.name }))
   );
@@ -78,7 +80,10 @@ export function AccessibilityMapExplorer({
   const [sheetState, setSheetState] = useState<SheetState>("collapsed");
   const [reloadTick, setReloadTick] = useState(0);
   const [profileAnnouncement, setProfileAnnouncement] = useState("");
+  const [selectionAnnouncement, setSelectionAnnouncement] = useState("");
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const desktopListRef = useRef<HTMLDivElement>(null);
+  const mobileListRef = useRef<HTMLDivElement>(null);
 
   const handleRetry = useCallback(() => {
     setLoading(true);
@@ -199,6 +204,28 @@ export function AccessibilityMapExplorer({
   function handleSelectPlace(id: string) {
     setSelectedId(id);
     setSheetState("half");
+    const found = visiblePlaces.find((p) => p.id === id);
+    if (found) {
+      const scoreText =
+        found.score === null
+          ? "data belum tersedia"
+          : `skor ${Math.round(found.score)} dari 100, ${found.label}`;
+      setSelectionAnnouncement(
+        `Memilih ${found.name}, kategori ${found.category.name}, ${scoreText}. Gunakan tombol Rincian untuk halaman detail lengkap atau tekan Escape untuk menutup ringkasan.`
+      );
+    }
+  }
+
+  function handleSkipToPlacesList() {
+    if (typeof window !== "undefined" && window.innerWidth >= 1024) {
+      desktopListRef.current?.focus();
+    } else {
+      setSelectedId(null);
+      setSheetState("full");
+      window.setTimeout(() => {
+        mobileListRef.current?.focus();
+      }, 60);
+    }
   }
 
   function handleClearFilters() {
@@ -460,7 +487,13 @@ export function AccessibilityMapExplorer({
         </div>
 
         {/* Daftar kartu individual yang bisa di-scroll */}
-        <div className="flex-1 space-y-3 overflow-y-auto bg-canvas/55 p-3.5">
+        <div
+          id="desktop-places-list"
+          ref={desktopListRef}
+          tabIndex={-1}
+          aria-label="Daftar teks fasilitas publik"
+          className="flex-1 space-y-3 overflow-y-auto bg-canvas/55 p-3.5"
+        >
           {error ? (
             <ToastAlert tone="error" title="Gagal memuat lokasi">
               <p>{error}</p>
@@ -511,35 +544,58 @@ export function AccessibilityMapExplorer({
         className="relative flex-1 bg-canvas lg:p-3"
       >
         <div className="relative h-full w-full overflow-hidden lg:rounded-card lg:border lg:border-line">
+          {/* Tautan skip khusus keyboard & screen reader agar tidak terjebak di marker peta */}
+          <button
+            type="button"
+            onClick={handleSkipToPlacesList}
+            className="skip-link"
+          >
+            Lewati peta ke daftar tempat
+          </button>
+
+          {/* Pengumuman aria-live saat tempat dipilih */}
+          <p role="status" aria-live="polite" className="sr-only">
+            {selectionAnnouncement}
+          </p>
+
           {/* Kontrol mengambang khusus ponsel */}
           <div className="pointer-events-none absolute inset-x-0 top-0 z-20 p-3 lg:hidden">
             <div className="pointer-events-auto space-y-2 rounded-card border border-line bg-surface/95 p-2.5 shadow-float backdrop-blur-xs">
-              <div className="relative">
-                <label htmlFor="mobile-search" className="sr-only">
-                  Cari nama tempat
-                </label>
-                <SearchIcon
-                  size={18}
-                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted"
-                />
-                <input
-                  id="mobile-search"
-                  type="search"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Cari nama tempat"
-                  className="min-h-11 w-full rounded-control border border-line-strong bg-surface pl-9 pr-9 text-base text-ink placeholder:text-ink-muted"
-                />
-                {query && (
-                  <button
-                    type="button"
-                    onClick={() => setQuery("")}
-                    aria-label="Hapus pencarian"
-                    className="absolute right-0.5 top-1/2 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center text-ink-muted"
-                  >
-                    <XIcon size={16} />
-                  </button>
-                )}
+              <div className="flex items-center gap-2">
+                <div className="relative flex-1">
+                  <label htmlFor="mobile-search" className="sr-only">
+                    Cari nama tempat
+                  </label>
+                  <SearchIcon
+                    size={18}
+                    className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted"
+                  />
+                  <input
+                    id="mobile-search"
+                    type="search"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder="Cari nama tempat"
+                    className="min-h-11 w-full rounded-control border border-line-strong bg-surface pl-9 pr-9 text-base text-ink placeholder:text-ink-muted"
+                  />
+                  {query && (
+                    <button
+                      type="button"
+                      onClick={() => setQuery("")}
+                      aria-label="Hapus pencarian"
+                      className="absolute right-0.5 top-1/2 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center text-ink-muted"
+                    >
+                      <XIcon size={16} />
+                    </button>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={handleSkipToPlacesList}
+                  className="inline-flex min-h-11 shrink-0 items-center rounded-control border border-primary bg-primary-tint px-3 text-sm font-bold text-primary"
+                >
+                  Daftar ({visiblePlaces.length})
+                </button>
               </div>
 
               <ProfileSwitcher
@@ -623,7 +679,13 @@ export function AccessibilityMapExplorer({
               </button>
 
               {sheetState !== "collapsed" && (
-                <div className="flex-1 overflow-y-auto border-t border-line">
+                <div
+                  id="mobile-places-list"
+                  ref={mobileListRef}
+                  tabIndex={-1}
+                  aria-label="Daftar teks fasilitas publik"
+                  className="flex-1 overflow-y-auto border-t border-line"
+                >
                   {visiblePlaces.length === 0 ? (
                     <div className="p-4">
                       <EmptyState

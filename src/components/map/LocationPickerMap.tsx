@@ -1,7 +1,8 @@
 "use client";
 
+import { useEffect } from "react";
 import L from "leaflet";
-import { MapContainer, Marker, TileLayer, useMapEvents } from "react-leaflet";
+import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from "react-leaflet";
 
 type LocationPickerMapProps = {
   lat: number | null;
@@ -25,11 +26,22 @@ const PICKER_ICON = L.divIcon({
   iconAnchor: [22, 22],
 });
 
-function ClickHandler({
+function MapInteraction({
+  lat,
+  lng,
   onPick,
 }: {
+  lat: number | null;
+  lng: number | null;
   onPick: (coords: { lat: number; lng: number }) => void;
 }) {
+  const map = useMap();
+
+  useEffect(() => {
+    if (lat === null || lng === null) return;
+    map.setView([lat, lng], Math.max(map.getZoom(), 15));
+  }, [map, lat, lng]);
+
   useMapEvents({
     click(event) {
       onPick({
@@ -61,7 +73,7 @@ export function LocationPickerMap({
         url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
         maxZoom={19}
       />
-      <ClickHandler onPick={onPick} />
+      <MapInteraction lat={lat} lng={lng} onPick={onPick} />
       {lat !== null && lng !== null && (
         <Marker position={[lat, lng]} icon={PICKER_ICON} />
       )}

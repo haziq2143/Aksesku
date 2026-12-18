@@ -5,10 +5,12 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import {
   DEFAULT_PROFILE_API,
+  INITIAL_PLACE_CATEGORIES,
   getScoreLabel,
   PROFILES,
   type ProfileApiCode,
 } from "@/config/scoring";
+import { ScoreShapeIcon } from "@/components/ui";
 import type { MapPlaceMarker } from "@/components/map/LeafletMapCanvas";
 
 const LeafletMapCanvas = dynamic(
@@ -46,20 +48,44 @@ const profileLabels: Record<ProfileApiCode, string> = {
 export function CinematicLanding() {
   const [profile, setProfile] =
     useState<ProfileApiCode>(DEFAULT_PROFILE_API);
+  const [selectedCategory, setSelectedCategory] = useState("");
   const [rawPlaces, setRawPlaces] = useState<MapPlaceMarker[]>([]);
-  const [selectedId, setSelectedId] = useState<string | null>("contoh-1");
+  const [usingRealApi, setUsingRealApi] = useState(false);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [scrollProgress, setScrollProgress] = useState(0);
+  const [profileAnnouncement, setProfileAnnouncement] = useState("");
 
   useEffect(() => {
     const controller = new AbortController();
-    fetch("/mock/places.json", { signal: controller.signal })
-      .then((response) => response.json())
-      .then((json: { data?: MapPlaceMarker[] }) => {
-        if (!controller.signal.aborted) setRawPlaces(json.data ?? []);
+    fetch(`/api/places?profile=${profile}`, { signal: controller.signal })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((json: { data?: MapPlaceMarker[] } | null) => {
+        if (controller.signal.aborted) return;
+        const apiPlaces = json?.data ?? [];
+        if (apiPlaces.length > 0) {
+          setUsingRealApi(true);
+          setRawPlaces(apiPlaces);
+          setSelectedId((prev) =>
+            prev && apiPlaces.some((p) => p.id === prev)
+              ? prev
+              : (apiPlaces[0]?.id ?? null)
+          );
+          return;
+        }
+        return fetch("/mock/places.json", { signal: controller.signal })
+          .then((res) => res.json())
+          .then((mockJson: { data?: MapPlaceMarker[] }) => {
+            if (!controller.signal.aborted) {
+              setUsingRealApi(false);
+              const list = mockJson.data ?? [];
+              setRawPlaces(list);
+              setSelectedId((prev) => prev ?? list[0]?.id ?? null);
+            }
+          });
       })
       .catch(() => undefined);
     return () => controller.abort();
-  }, []);
+  }, [profile]);
 
   useEffect(() => {
     const update = () => {
@@ -91,6 +117,7 @@ export function CinematicLanding() {
   }, []);
 
   const places = useMemo(() => {
+    if (usingRealApi) return rawPlaces;
     return rawPlaces.map((place) => {
       if (place.score === null) return place;
       const adjusted = Math.max(
@@ -107,7 +134,20 @@ export function CinematicLanding() {
         icon: token.icon,
       };
     });
-  }, [rawPlaces, profile]);
+  }, [rawPlaces, profile, usingRealApi]);
+
+  function handleProfileChange(next: ProfileApiCode) {
+    setProfile(next);
+    setProfileAnnouncement(
+      `Menampilkan pratinjau untuk profil ${profileLabels[next].toLowerCase()}.`
+    );
+  }
+
+  const mapSearchParams = new URLSearchParams({ profile });
+  if (selectedCategory) {
+    mapSearchParams.set("category", selectedCategory);
+  }
+  const mapExploreHref = `/map?${mapSearchParams.toString()}`;
 
   const selectedPlace =
     places.find((place) => place.id === selectedId) ?? places[0] ?? null;
@@ -120,7 +160,7 @@ export function CinematicLanding() {
         style={{ width: `${scrollProgress}%` }}
       />
           <nav
-            aria-label="Navigasi utama"
+            aria-label="Navigasi cepat beranda"
             className="relative z-30 mx-auto mt-4 flex w-[calc(100%-24px)] max-w-[1180px] items-center justify-between rounded-pill border border-line bg-surface/95 px-3 py-2 shadow-float backdrop-blur"
           >
             <Link
@@ -176,9 +216,9 @@ export function CinematicLanding() {
                 <select
                   value={profile}
                   onChange={(event) =>
-                    setProfile(event.target.value as ProfileApiCode)
+                    handleProfileChange(event.target.value as ProfileApiCode)
                   }
-                  className="w-full bg-transparent text-sm font-bold text-ink outline-none"
+                  className="min-h-11 w-full rounded-control bg-transparent text-base font-bold text-ink"
                 >
                   {PROFILES.map((item) => (
                     <option key={item.apiCode} value={item.apiCode}>
@@ -190,18 +230,21 @@ export function CinematicLanding() {
               <label className="flex min-h-12 flex-1 items-center border-b border-line px-3 text-left sm:border-b-0 sm:border-r">
                 <span className="sr-only">Jenis fasilitas</span>
                 <select
-                  defaultValue=""
-                  className="w-full bg-transparent text-sm text-ink outline-none"
+                  value={selectedCategory}
+                  onChange={(event) => setSelectedCategory(event.target.value)}
+                  className="min-h-11 w-full rounded-control bg-transparent text-base text-ink"
                 >
-                  <option value="">Semua fasilitas</option>
-                  <option value="health">Kesehatan</option>
-                  <option value="education">Pendidikan</option>
-                  <option value="public">Layanan publik</option>
+                  <option value="">Semua kategori fasilitas</option>
+                  {INITIAL_PLACE_CATEGORIES.map((cat) => (
+                    <option key={cat.slug} value={cat.slug}>
+                      {cat.name}
+                    </option>
+                  ))}
                 </select>
               </label>
               <Link
-                href={`/map?profile=${profile}`}
-                className="inline-flex min-h-12 items-center justify-center rounded-[8px] bg-primary px-5 text-sm font-bold text-white hover:bg-primary-hover sm:min-w-32"
+                href={mapExploreHref}
+                className="inline-flex min-h-12 items-center justify-center rounded-[8px] bg-primary px-5 text-base font-bold text-white hover:bg-primary-hover sm:min-w-36"
               >
                 Cari lokasi
               </Link>
@@ -243,38 +286,66 @@ export function CinematicLanding() {
                           {selectedPlace.category.name}
                         </p>
                       </div>
-                      {selectedPlace.score !== null && (
-                        <span className="rounded-pill bg-primary px-2 py-1 text-xs font-bold text-white">
-                          {Math.round(selectedPlace.score)}
+                      <span
+                        className="inline-flex shrink-0 items-center gap-1 rounded-pill px-2.5 py-1 text-xs font-bold text-white"
+                        style={{ backgroundColor: selectedPlace.color }}
+                      >
+                        <ScoreShapeIcon
+                          icon={getScoreLabel(selectedPlace.score).icon}
+                          size={13}
+                        />
+                        <span>
+                          {selectedPlace.score !== null
+                            ? Math.round(selectedPlace.score)
+                            : "Belum ada"}
                         </span>
-                      )}
+                      </span>
                     </div>
+                    <p className="mt-1 text-xs font-bold text-ink">
+                      {selectedPlace.label}
+                    </p>
                     <Link
-                      href={`/places/${selectedPlace.id}?profile=${profile}`}
+                      href={
+                        usingRealApi
+                          ? `/places/${selectedPlace.id}?profile=${profile}`
+                          : `/map?profile=${profile}`
+                      }
                       className="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-[6px] bg-ink text-sm font-bold text-white"
                     >
-                      Lihat detail
+                      {usingRealApi ? "Lihat detail" : "Buka di peta"}
                     </Link>
                   </div>
                 </article>
               )}
 
-              <div className="absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 gap-1.5 rounded-pill border border-line bg-surface p-1.5 shadow-float">
-                {PROFILES.map((item) => (
-                  <button
-                    key={item.apiCode}
-                    type="button"
-                    onClick={() => setProfile(item.apiCode)}
-                    className={`min-h-9 rounded-pill px-3 text-xs font-bold ${
-                      profile === item.apiCode
-                        ? "bg-primary text-white"
-                        : "text-ink-muted hover:bg-canvas"
-                    }`}
-                  >
-                    {profileLabels[item.apiCode]}
-                  </button>
-                ))}
+              <div
+                role="radiogroup"
+                aria-label="Pilih profil pratinjau peta"
+                className="absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 gap-1.5 rounded-pill border border-line bg-surface p-1.5 shadow-float"
+              >
+                {PROFILES.map((item) => {
+                  const isActive = profile === item.apiCode;
+                  return (
+                    <button
+                      key={item.apiCode}
+                      type="button"
+                      role="radio"
+                      aria-checked={isActive}
+                      onClick={() => handleProfileChange(item.apiCode)}
+                      className={`min-h-11 rounded-pill px-3.5 text-sm font-bold ${
+                        isActive
+                          ? "bg-primary text-white"
+                          : "text-ink hover:bg-canvas"
+                      }`}
+                    >
+                      {profileLabels[item.apiCode]}
+                    </button>
+                  );
+                })}
               </div>
+              <p role="status" aria-live="polite" className="sr-only">
+                {profileAnnouncement}
+              </p>
             </div>
             </div>
           </section>

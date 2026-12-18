@@ -43,6 +43,8 @@ export function NewPlaceForm() {
   const [address, setAddress] = useState("");
   const [latText, setLatText] = useState("-6.327400");
   const [lngText, setLngText] = useState("108.325800");
+  const [locating, setLocating] = useState(false);
+  const [geoStatus, setGeoStatus] = useState<string | null>(null);
 
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -90,6 +92,9 @@ export function NewPlaceForm() {
   function handleMapPick(coords: { lat: number; lng: number }) {
     setLatText(coords.lat.toFixed(6));
     setLngText(coords.lng.toFixed(6));
+    setGeoStatus(
+      `Titik peta diperbarui ke ${coords.lat.toFixed(5)}, ${coords.lng.toFixed(5)}.`
+    );
     if (fieldErrors.lat || fieldErrors.lng) {
       setFieldErrors((prev) => {
         const next = { ...prev };
@@ -98,6 +103,40 @@ export function NewPlaceForm() {
         return next;
       });
     }
+  }
+
+  function handleUseMyLocation() {
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      setGeoStatus(
+        "Browser ini tidak mendukung deteksi lokasi GPS. Silakan klik peta atau isi koordinat manual."
+      );
+      return;
+    }
+
+    setLocating(true);
+    setGeoStatus("Mencari lokasi GPS kamu…");
+
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const nextLat = Number(position.coords.latitude.toFixed(6));
+        const nextLng = Number(position.coords.longitude.toFixed(6));
+        setLatText(nextLat.toFixed(6));
+        setLngText(nextLng.toFixed(6));
+        setGeoStatus(
+          `Lokasi ditemukan: ${nextLat.toFixed(5)}, ${nextLng.toFixed(5)}.`
+        );
+        setLocating(false);
+      },
+      (err) => {
+        const msg =
+          err.code === err.PERMISSION_DENIED
+            ? "Izin lokasi ditolak. Aktifkan izin lokasi browser atau pilih titik langsung di peta."
+            : "Gagal mendeteksi lokasi GPS. Silakan klik peta atau ketik koordinat manual.";
+        setGeoStatus(msg);
+        setLocating(false);
+      },
+      { enableHighAccuracy: true, timeout: 10_000, maximumAge: 30_000 }
+    );
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -223,15 +262,37 @@ export function NewPlaceForm() {
 
       {/* Pemilih titik peta Leaflet */}
       <div className="space-y-2.5">
-        <div>
-          <p className="text-base font-bold text-ink">
-            Pilih titik lokasi di peta
-          </p>
-          <p className="text-sm text-ink-muted">
-            Klik di atas peta untuk menempatkan pin; koordinat lintang dan bujur
-            terisi otomatis (atau ketik manual di bawah).
-          </p>
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <p className="text-base font-bold text-ink">
+              Pilih titik lokasi di peta
+            </p>
+            <p className="text-sm text-ink-muted">
+              Klik peta, pakai tombol GPS saat berada di lokasi, atau ketik
+              koordinat manual di bawah.
+            </p>
+          </div>
+          <Button
+            type="button"
+            variant="secondary"
+            loading={locating}
+            loadingLabel="Mencari GPS..."
+            disabled={submitting}
+            onClick={handleUseMyLocation}
+          >
+            Gunakan lokasi saya
+          </Button>
         </div>
+
+        {geoStatus && (
+          <p
+            role="status"
+            aria-live="polite"
+            className="rounded-control border border-line bg-canvas px-3 py-2 text-sm text-ink"
+          >
+            {geoStatus}
+          </p>
+        )}
 
         <div className="h-[300px] w-full overflow-hidden rounded-card border border-line-strong">
           <LocationPickerMap
