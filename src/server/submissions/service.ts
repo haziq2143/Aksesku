@@ -116,16 +116,16 @@ export function createPrismaSubmissionRepos(db: PrismaClient): {
         notes,
         answers,
       }) => {
-        // FR-09: 1 kontributor = 1 kontribusi aktif per lokasi dalam 1 transaksi Prisma.
-        // Riwayat kontribusi lama tetap tersimpan sebagai SUPERSEDED (tidak dihapus).
+        // FR-09 (anti skor yatim): saat revisi baru (PENDING) dikirim, HANYA
+        // submission PENDING sebelumnya milik user+place sama yang menjadi SUPERSEDED.
+        // Submission APPROVED lama tetap aktif sampai revisi baru disetujui admin
+        // di approveSubmission (yang atomik dengan recalculatePlace).
         return db.$transaction(async (tx) => {
           const superseded = await tx.submission.updateMany({
             where: {
               userId,
               placeId,
-              status: {
-                in: [SubmissionStatus.PENDING, SubmissionStatus.APPROVED],
-              },
+              status: SubmissionStatus.PENDING,
             },
             data: {
               status: SubmissionStatus.SUPERSEDED,

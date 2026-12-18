@@ -136,7 +136,7 @@ describe("PlaceMarker FR-11 response shape", () => {
       },
     });
 
-    expect(fullMarker.score).toBe(82.46);
+    expect(fullMarker.score).toBe(82);
     expect(fullMarker.label_key).toBe("very_accessible");
     expect(fullMarker.color).toBe("#0B7A62");
     expect(fullMarker.icon).toBe("circle-check");

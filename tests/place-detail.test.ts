@@ -76,7 +76,7 @@ describe("buildPlaceDetailData contract shape", () => {
     );
 
     expect(detail.profile).toBe("wheelchair");
-    expect(detail.score.total).toBe(46.43);
+    expect(detail.score.total).toBe(46);
     expect(detail.score.label_key).toBe("limited");
     expect(detail.score.data_limited).toBe(true);
     expect(detail.score.contributor_count).toBe(1);
@@ -86,7 +86,7 @@ describe("buildPlaceDetailData contract shape", () => {
 
     const catA = detail.category_scores.find((c) => c.code === "A");
     expect(catA).toMatchObject({
-      score: 81.25,
+      score: 81,
       answered_count: 2,
       total_count: 4,
     });

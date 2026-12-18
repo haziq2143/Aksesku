@@ -105,7 +105,7 @@ export const CRITERIA: readonly CriterionDefinition[] = [
     label: "Jalur tanpa tangga atau ramp landai",
     baseWeight: 10,
     helpText:
-      "Tersedia jalur masuk tanpa anak tangga atau ramp landai yang aman dilalui kursi roda.",
+      "Ya: jalur masuk tanpa tangga atau ramp landai aman dilalui kursi roda. Sebagian: ada ramp tetapi agak curam/hanya di pintu samping. Tidak: hanya ada tangga.",
     sortOrder: 1,
   },
   {
@@ -147,7 +147,7 @@ export const CRITERIA: readonly CriterionDefinition[] = [
     label: "Lift atau layanan di lantai dasar",
     baseWeight: 10,
     helpText:
-      "Seluruh layanan utama berada di lantai dasar atau tersedia lift yang berfungsi untuk menuju lantai layanan.",
+      "Ya: semua layanan utama di lantai dasar ATAU tersedia lift berfungsi ke lantai layanan. Sebagian: sebagian layanan di lantai atas tanpa lift/lift sering rusak. Tidak: layanan utama bertingkat tanpa lift.",
     sortOrder: 5,
   },
   {
@@ -179,7 +179,7 @@ export const CRITERIA: readonly CriterionDefinition[] = [
     label: "Toilet aksesibel",
     baseWeight: 12,
     helpText:
-      "Tersedia toilet ramah disabilitas/lansia dengan kloset duduk dan akses masuk tanpa tangga.",
+      "Ya: tersedia toilet aksesibel khusus (kloset duduk, tanpa tangga, siap dipakai). Sebagian: tersedia tetapi terkunci/dipakai gudang/kurang terawat. Tidak: tidak ada toilet aksesibel.",
     sortOrder: 8,
   },
   {
@@ -211,7 +211,7 @@ export const CRITERIA: readonly CriterionDefinition[] = [
     label: "Guiding block menerus",
     baseWeight: 8,
     helpText:
-      "Tersedia ubin pemandu (guiding block) yang menyambung dari area luar menuju pintu atau resepsionis tanpa terputus hambatan.",
+      "Ya: ubin pemandu (guiding block) menyambung dari area luar ke pintu/resepsionis tanpa terhalang. Sebagian: ada tetapi terputus atau terhalang pot/parkir. Tidak: tidak ada guiding block.",
     sortOrder: 11,
   },
   {
@@ -231,7 +231,7 @@ export const CRITERIA: readonly CriterionDefinition[] = [
     label: "Informasi visual untuk layanan",
     baseWeight: 6,
     helpText:
-      "Nomor antrean, pengumuman, atau alur layanan ditampilkan secara visual di layar/papan (tidak hanya lewat pengeras suara).",
+      "Ya: antrean dan informasi layanan tampil jelas di layar/papan visual. Sebagian: hanya sebagian loket atau papan statis tanpa info antrean. Tidak: informasi layanan hanya lewat pengeras suara.",
     sortOrder: 13,
   },
 
@@ -265,7 +265,7 @@ export const CRITERIA: readonly CriterionDefinition[] = [
     label: "Petugas siap membantu",
     baseWeight: 3,
     helpText:
-      "Terdapat petugas keamanan, resepsionis, atau staf di area depan yang mudah ditemui untuk membantu pengunjung.",
+      "Ya: ada petugas/resepsionis berjaga di pintu masuk atau meja depan yang mudah ditemui. Sebagian: petugas ada tetapi tidak selalu berjaga di area depan. Tidak: tidak ada petugas yang bisa diminta bantuan.",
     sortOrder: 16,
   },
   {
@@ -391,8 +391,13 @@ export const SCORE_LABELS: Record<ScoreLabelKey, ScoreLabelToken> = {
   },
 };
 
+/**
+ * Pembulatan tunggal (bilangan bulat 0–100) yang dipakai konsisten di PlaceScore,
+ * API JSON, penentuan ambang label (80/60/40), pin peta, dan halaman detail
+ * agar angka tampilan tidak pernah bertentangan dengan labelnya.
+ */
 export function roundScore(rawScore: number): number {
-  return Math.round(rawScore * 100) / 100;
+  return Math.round(rawScore);
 }
 
 export function getScoreLabel(score: number | null): ScoreLabelToken {

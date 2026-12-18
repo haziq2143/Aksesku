@@ -270,13 +270,13 @@ Aturan: kalimat huruf kecil biasa, kata kerja jelas, satu nama per aksi di selur
 | Keterangan skor | "Skor ini dari penilaian kontributor dan sudah dimoderasi. Ini bukan sertifikasi resmi." |
 | Tidak ada hasil | "Tidak ada tempat untuk pencarian ini. Coba ganti profil atau hapus kata kunci." |
 | Peta gagal dimuat | "Peta tidak bisa dimuat. Periksa koneksi, lalu coba lagi." + tombol "Coba lagi". Daftar teks tetap tampil. |
-| Form belum lengkap | Di atas form: "Ada 2 item yang belum dijawab." Di item: "Pilih salah satu jawaban, atau 'Tidak tahu'." |
+| Form belum valid | Di atas form: "Minimal satu item checklist harus dijawab selain 'Tidak tahu'." Di item: "Pilih salah satu jawaban, atau 'Tidak tahu'." |
 | Sukses kirim | "Penilaian terkirim. Admin akan memeriksanya sebelum memengaruhi skor." + tautan "Lihat status penilaian saya" |
 | Perlu login | "Masuk untuk menilai tempat ini." + tombol "Masuk" dan "Daftar" |
 | Akses admin ditolak | "Halaman ini hanya untuk admin." + tautan "Kembali ke peta" |
 | Antrean kosong | "Tidak ada yang menunggu moderasi." |
 | Setujui / Tolak | Tombol "Setujui" dan "Tolak"; konfirmasi: "Tolak penilaian ini? Penilaian tidak akan dihitung dalam skor." ; hasil: "Penilaian disetujui. Skor diperbarui." / "Penilaian ditolak." |
-| Rate limit | "Terlalu banyak pengiriman. Coba lagi dalam 10 menit." |
+| Rate limit | "Batas pengiriman tercapai (maks. 10 penilaian per jam / 5 lokasi per hari). Coba lagi nanti." |
 
 ## 6. Aturan aksesibilitas yang harus lolos
 

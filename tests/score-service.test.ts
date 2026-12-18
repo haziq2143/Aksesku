@@ -31,11 +31,11 @@ describe("ScoreService (PRD §8-9 & docs/CONTRACT.md §6-7)", () => {
      * - C1 = NO (bobot 12, mult C = 1.5)      -> 12 * 1.5 * 0   =  0.0  | penyebut = 18.0
      * - D1 = UNKNOWN                          -> diabaikan
      *
-     * Total WHEELCHAIR = (19.5 / 42) * 100 = 46.42857... -> 46.43 ("limited")
-     * Kategori A       = (19.5 / 24) * 100 = 81.25 (2/4 item terjawab)
-     * Kategori C       = (0 / 18) * 100    = 0     (1/3 item terjawab)
-     * Kategori D       = null              (0/3 item terjawab)
-     * Completeness     = 3 / 17            = 0.1765 (< 0.40) -> dataLimited = true
+     * Total WHEELCHAIR = Math.round((19.5 / 42) * 100) = Math.round(46.4285...) = 46 ("limited")
+     * Kategori A       = Math.round((19.5 / 24) * 100) = Math.round(81.25) = 81 (2/4 item terjawab)
+     * Kategori C       = (0 / 18) * 100                = 0                  (1/3 item terjawab)
+     * Kategori D       = null                                               (0/3 item terjawab)
+     * Completeness     = 3 / 17                        = 0.1765 (< 0.40) -> dataLimited = true
      */
     const result = calculatePlaceScores([
       makeSubmission({
@@ -51,7 +51,7 @@ describe("ScoreService (PRD §8-9 & docs/CONTRACT.md §6-7)", () => {
     ]);
 
     const wheelchair = result.profiles.WHEELCHAIR;
-    expect(wheelchair.score).toBe(46.43);
+    expect(wheelchair.score).toBe(46);
     expect(wheelchair.label.label_key).toBe("limited");
     expect(wheelchair.completeness).toBe(0.1765);
     expect(wheelchair.contributorCount).toBe(1);
@@ -62,7 +62,7 @@ describe("ScoreService (PRD §8-9 & docs/CONTRACT.md §6-7)", () => {
     const catD = wheelchair.categoryScores.find((c) => c.code === "D");
 
     expect(catA).toMatchObject({
-      score: 81.25,
+      score: 81,
       answeredCount: 2,
       totalCount: 4,
     });
@@ -136,19 +136,19 @@ describe("ScoreService (PRD §8-9 & docs/CONTRACT.md §6-7)", () => {
       D1: 0,
       D3: 0.5,
     });
-    expect(result.profiles.WHEELCHAIR.score).toBe(63.28);
+    expect(result.profiles.WHEELCHAIR.score).toBe(63);
     expect(result.profiles.WHEELCHAIR.label.label_key).toBe("fairly_accessible");
-    expect(result.profiles.BLIND.score).toBe(30.22);
+    expect(result.profiles.BLIND.score).toBe(30);
     expect(result.profiles.BLIND.label.label_key).toBe("hard_to_access");
-    expect(result.profiles.DEAF.score).toBe(50.26);
+    expect(result.profiles.DEAF.score).toBe(50);
     expect(result.profiles.DEAF.label.label_key).toBe("limited");
   });
 
   it("applies B2 override (BLIND=2.0, others=0.3 replacing category B multiplier)", () => {
     /**
      * B1 = YES (bobot 10), B2 = NO (bobot 4):
-     * - WHEELCHAIR: B1 = 10*1.5 = 15, B2 = 4*0.3 = 1.2 -> 15 / 16.2 * 100 = 92.59
-     * - BLIND:      B1 = 10*1.0 = 10, B2 = 4*2.0 = 8.0 -> 10 / 18.0 * 100 = 55.56
+     * - WHEELCHAIR: B1 = 10*1.5 = 15, B2 = 4*0.3 = 1.2 -> Math.round(15 / 16.2 * 100) = 93
+     * - BLIND:      B1 = 10*1.0 = 10, B2 = 4*2.0 = 8.0 -> Math.round(10 / 18.0 * 100) = 56
      */
     const result = calculatePlaceScores([
       makeSubmission({
@@ -161,8 +161,8 @@ describe("ScoreService (PRD §8-9 & docs/CONTRACT.md §6-7)", () => {
       }),
     ]);
 
-    expect(result.profiles.WHEELCHAIR.score).toBe(92.59);
-    expect(result.profiles.BLIND.score).toBe(55.56);
+    expect(result.profiles.WHEELCHAIR.score).toBe(93);
+    expect(result.profiles.BLIND.score).toBe(56);
   });
 
   it("returns null scores and dataLimited=true when there are no submissions", () => {

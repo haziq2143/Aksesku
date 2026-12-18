@@ -65,8 +65,7 @@ function createInMemoryChecklistRepo(initial?: {
         if (
           sub.userId === userId &&
           sub.placeId === placeId &&
-          (sub.status === SubmissionStatus.PENDING ||
-            sub.status === SubmissionStatus.APPROVED)
+          sub.status === SubmissionStatus.PENDING
         ) {
           sub.status = SubmissionStatus.SUPERSEDED;
           supersededCount += 1;
@@ -222,20 +221,26 @@ describe("submitChecklistService (FR-04, FR-06, FR-09, rate limit, security)", (
     }
   });
 
-  it("enforces FR-09: marks previous active submission for same user+place as SUPERSEDED without deleting history", async () => {
+  it("enforces FR-09 anti-orphan-score: supersedes previous PENDING only, keeping prior APPROVED intact until admin approves revision", async () => {
     const { repo, submissions } = createInMemoryChecklistRepo({
       existingSubmissions: [
         {
-          id: "sub_old_mine",
+          id: "sub_old_approved",
           userId: CONTRIBUTOR_USER.id,
           placeId: "place_approved",
           status: SubmissionStatus.APPROVED,
         },
         {
+          id: "sub_old_pending",
+          userId: CONTRIBUTOR_USER.id,
+          placeId: "place_approved",
+          status: SubmissionStatus.PENDING,
+        },
+        {
           id: "sub_other_user",
           userId: OTHER_USER.id,
           placeId: "place_approved",
-          status: SubmissionStatus.APPROVED,
+          status: SubmissionStatus.PENDING,
         },
       ],
     });
@@ -251,15 +256,21 @@ describe("submitChecklistService (FR-04, FR-06, FR-09, rate limit, security)", (
       expect(result.data.supersededCount).toBe(1);
     }
 
-    // Riwayat tetap 3 baris (tidak dihapus)
-    expect(submissions).toHaveLength(3);
-    expect(submissions.find((s) => s.id === "sub_old_mine")?.status).toBe(
+    // Riwayat tetap 4 baris (tidak dihapus):
+    // - PENDING lama milik user -> SUPERSEDED
+    // - APPROVED lama milik user -> tetap APPROVED (baru jadi SUPERSEDED saat admin approve revisi)
+    // - PENDING milik user lain -> tetap PENDING
+    expect(submissions).toHaveLength(4);
+    expect(submissions.find((s) => s.id === "sub_old_pending")?.status).toBe(
       SubmissionStatus.SUPERSEDED
     );
-    expect(submissions.find((s) => s.id === "sub_other_user")?.status).toBe(
+    expect(submissions.find((s) => s.id === "sub_old_approved")?.status).toBe(
       SubmissionStatus.APPROVED
     );
-    expect(submissions[2].status).toBe(SubmissionStatus.PENDING);
+    expect(submissions.find((s) => s.id === "sub_other_user")?.status).toBe(
+      SubmissionStatus.PENDING
+    );
+    expect(submissions[3].status).toBe(SubmissionStatus.PENDING);
   });
 });
 

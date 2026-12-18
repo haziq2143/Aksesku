@@ -66,7 +66,7 @@ describe("src/config/scoring.ts constants (PRD §8-9 & CONTRACT §2.2/§6)", () 
     expect(getCriterionMultiplier("D3", "D", "ELDERLY")).toBe(0.3);
   });
 
-  it("maps score boundaries to WCAG AA tokens accurately", () => {
+  it("maps score boundaries (including rounding edges 79.4 vs 79.6) to WCAG AA tokens without contradiction", () => {
     expect(getScoreLabel(null)).toMatchObject({
       label_key: "unavailable",
       label: "Data belum tersedia",
@@ -74,19 +74,22 @@ describe("src/config/scoring.ts constants (PRD §8-9 & CONTRACT §2.2/§6)", () 
       icon: "circle-help",
     });
     expect(getScoreLabel(0).label_key).toBe("hard_to_access");
-    expect(getScoreLabel(39.99).label_key).toBe("hard_to_access");
+    expect(getScoreLabel(39.4).label_key).toBe("hard_to_access");
+    expect(getScoreLabel(39.6).label_key).toBe("limited");
     expect(getScoreLabel(40)).toMatchObject({
       label_key: "limited",
       color: "#B33A08",
       icon: "diamond-minus",
     });
-    expect(getScoreLabel(59.99).label_key).toBe("limited");
+    expect(getScoreLabel(59.4).label_key).toBe("limited");
+    expect(getScoreLabel(59.6).label_key).toBe("fairly_accessible");
     expect(getScoreLabel(60)).toMatchObject({
       label_key: "fairly_accessible",
       color: "#6E6200",
       icon: "triangle-alert",
     });
-    expect(getScoreLabel(79.99).label_key).toBe("fairly_accessible");
+    expect(getScoreLabel(79.4).label_key).toBe("fairly_accessible");
+    expect(getScoreLabel(79.6).label_key).toBe("very_accessible");
     expect(getScoreLabel(80)).toMatchObject({
       label_key: "very_accessible",
       color: "#0B7A62",
