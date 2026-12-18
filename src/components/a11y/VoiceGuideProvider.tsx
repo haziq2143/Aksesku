@@ -167,6 +167,8 @@ export function VoiceGuideProvider({ children }: { children: ReactNode }) {
   const [activeVoiceName, setActiveVoiceName] = useState<string | null>(null);
   const enabledRef = useRef(false);
   const voicesRef = useRef<SpeechSynthesisVoice[]>([]);
+  const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
+  const speakTimerRef = useRef<number | null>(null);
 
   // Deteksi dukungan Web Speech API, dengarkan voiceschanged, dan muat preferensi tersimpan
   useEffect(() => {
@@ -211,6 +213,11 @@ export function VoiceGuideProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const stop = useCallback(() => {
+    if (speakTimerRef.current !== null) {
+      window.clearTimeout(speakTimerRef.current);
+      speakTimerRef.current = null;
+    }
+    utteranceRef.current = null;
     if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
     window.speechSynthesis.cancel();
     setSpeaking(false);
@@ -229,29 +236,75 @@ export function VoiceGuideProvider({ children }: { children: ReactNode }) {
       if (!cleaned) return;
 
       const synth = window.speechSynthesis;
-      synth.cancel();
+
+      if (speakTimerRef.current !== null) {
+        window.clearTimeout(speakTimerRef.current);
+        speakTimerRef.current = null;
+      }
 
       const freshVoices = synth.getVoices();
       if (freshVoices.length > 0) {
         voicesRef.current = freshVoices;
       }
-      const voice = pickIndonesianVoice(voicesRef.current);
 
-      const utterance = new SpeechSynthesisUtterance(cleaned);
-      if (voice) {
-        utterance.voice = voice;
-        utterance.lang = voice.lang;
+      const runUtterance = (
+        voice: SpeechSynthesisVoice | null,
+        allowFallback: boolean
+      ) => {
+        const utterance = new SpeechSynthesisUtterance(cleaned);
+        if (voice) {
+          utterance.voice = voice;
+          utterance.lang = voice.lang;
+        } else {
+          utterance.lang = "id-ID";
+        }
+        utterance.rate = 0.98;
+        utterance.pitch = 1;
+        utterance.volume = 1;
+
+        // Simpan referensi di ref agar tidak dihapus GC Chromium di tengah kalimat
+        utteranceRef.current = utterance;
+
+        utterance.onstart = () => setSpeaking(true);
+        utterance.onend = () => {
+          if (utteranceRef.current === utterance) {
+            utteranceRef.current = null;
+          }
+          setSpeaking(false);
+        };
+        utterance.onerror = (event) => {
+          if (event.error === "canceled" || event.error === "interrupted") {
+            setSpeaking(false);
+            return;
+          }
+          // Jika suara online/terpilih gagal (mis. offline/network), fallback otomatis ke suara lokal/default
+          if (allowFallback && voice !== null) {
+            const localId =
+              voicesRef.current.find(
+                (v) => v.localService && isIndonesianVoice(v)
+              ) ?? null;
+            runUtterance(localId, false);
+            return;
+          }
+          setSpeaking(false);
+        };
+
+        synth.resume();
+        synth.speak(utterance);
+      };
+
+      const selectedVoice = pickIndonesianVoice(voicesRef.current);
+
+      if (synth.speaking || synth.pending) {
+        synth.cancel();
+        // Jeda singkat mencegah bug Chromium saat cancel() + speak() di tick yang sama
+        speakTimerRef.current = window.setTimeout(() => {
+          speakTimerRef.current = null;
+          runUtterance(selectedVoice, true);
+        }, 60);
       } else {
-        utterance.lang = "id-ID";
+        runUtterance(selectedVoice, true);
       }
-      utterance.rate = 0.96;
-      utterance.pitch = 1;
-
-      utterance.onstart = () => setSpeaking(true);
-      utterance.onend = () => setSpeaking(false);
-      utterance.onerror = () => setSpeaking(false);
-
-      synth.speak(utterance);
     },
     []
   );
