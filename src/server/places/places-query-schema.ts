@@ -25,7 +25,10 @@ export type ParsedPlacesQuery = {
   category?: string;
   minScore?: number;
   bbox?: BoundingBox;
+  zoom?: number;
   limit: number;
+  page: number;
+  pageSize: number;
 };
 
 export type PlaceMarker = {
@@ -45,6 +48,28 @@ export type PlaceMarker = {
   data_limited: boolean;
   contributor_count: number;
 };
+
+export type MapCluster = {
+  kind: "cluster";
+  id: string;
+  lat: number;
+  lng: number;
+  count: number;
+};
+
+/** Zona peta yang masih memakai cluster grid server-side. */
+export const CLUSTER_MAX_ZOOM = 11;
+
+/** Ukuran sel grid cluster (derajat) untuk level zoom Leaflet. */
+export function clusterStepForZoom(zoom: number): number {
+  return 360 / 2 ** (zoom + 1);
+}
+
+export type MapItem = PlaceMarker | MapCluster;
+
+export function isMapCluster(item: MapItem): item is MapCluster {
+  return "kind" in item && item.kind === "cluster";
+}
 
 export type PlaceWithOptionalScore = {
   id: string;
@@ -159,10 +184,64 @@ const rawPlacesQuerySchema = z.object({
         return 100;
       }
       const num = Number(val);
-      if (!Number.isInteger(num) || num < 1 || num > 200) {
+      if (!Number.isInteger(num) || num < 1 || num > 500) {
         ctx.addIssue({
           code: "custom",
-          message: "limit harus bilangan bulat antara 1 sampai 200.",
+          message: "limit harus bilangan bulat antara 1 sampai 500.",
+        });
+        return z.NEVER;
+      }
+      return num;
+    }),
+  zoom: z
+    .string()
+    .trim()
+    .optional()
+    .transform((val, ctx) => {
+      if (val === undefined || val === "") {
+        return undefined;
+      }
+      const num = Number(val);
+      if (!Number.isInteger(num) || num < 0 || num > 19) {
+        ctx.addIssue({
+          code: "custom",
+          message: "zoom harus bilangan bulat antara 0 sampai 19.",
+        });
+        return z.NEVER;
+      }
+      return num;
+    }),
+  page: z
+    .string()
+    .trim()
+    .optional()
+    .transform((val, ctx) => {
+      if (val === undefined || val === "") {
+        return 1;
+      }
+      const num = Number(val);
+      if (!Number.isInteger(num) || num < 1 || num > 100000) {
+        ctx.addIssue({
+          code: "custom",
+          message: "page harus bilangan bulat antara 1 sampai 100000.",
+        });
+        return z.NEVER;
+      }
+      return num;
+    }),
+  pageSize: z
+    .string()
+    .trim()
+    .optional()
+    .transform((val, ctx) => {
+      if (val === undefined || val === "") {
+        return 20;
+      }
+      const num = Number(val);
+      if (!Number.isInteger(num) || num < 1 || num > 100) {
+        ctx.addIssue({
+          code: "custom",
+          message: "pageSize harus bilangan bulat antara 1 sampai 100.",
         });
         return z.NEVER;
       }
@@ -186,6 +265,9 @@ export function parsePlacesQuery(
           min_score: searchParams.get("min_score") ?? undefined,
           bbox: searchParams.get("bbox") ?? undefined,
           limit: searchParams.get("limit") ?? undefined,
+          zoom: searchParams.get("zoom") ?? undefined,
+          page: searchParams.get("page") ?? undefined,
+          pageSize: searchParams.get("pageSize") ?? undefined,
         }
       : searchParams;
 
@@ -209,7 +291,10 @@ export function parsePlacesQuery(
       category: result.data.category,
       minScore: result.data.min_score,
       bbox: result.data.bbox,
+      zoom: result.data.zoom,
       limit: result.data.limit,
+      page: result.data.page,
+      pageSize: result.data.pageSize,
     },
   };
 }

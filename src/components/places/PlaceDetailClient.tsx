@@ -37,6 +37,12 @@ const HERO_BADGE_BG: Record<ScoreLabelKey, string> = {
   unavailable: "bg-score-unavailable",
 };
 
+const PLACE_SOURCE_LABEL: Record<PlaceDetailData["place"]["source"], string> = {
+  seed: "Data contoh (seed)",
+  osm: "OpenStreetMap (impor OSM)",
+  field: "Kontribusi lapangan",
+};
+
 export function PlaceDetailClient({ data }: { data: PlaceDetailData }) {
   const [profile, setProfile] = useState<ProfileApiCode>(data.profile);
 
@@ -101,6 +107,12 @@ export function PlaceDetailClient({ data }: { data: PlaceDetailData }) {
               <p className="text-[12px] text-ink-muted tabular-nums">
                 Koordinat: {data.place.lat.toFixed(5)},{" "}
                 {data.place.lng.toFixed(5)}
+              </p>
+              <p className="text-[12px] text-ink-muted">
+                Sumber data:{" "}
+                <span className="font-bold text-ink">
+                  {PLACE_SOURCE_LABEL[data.place.source]}
+                </span>
               </p>
             </div>
 

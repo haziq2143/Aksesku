@@ -13,6 +13,9 @@
 # testing
 /coverage
 
+# cache data OSM lokal (respon mentah Overpass)
+/.cache/
+
 # next.js
 /.next/
 /out/

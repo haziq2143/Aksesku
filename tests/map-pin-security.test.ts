@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { buildPinHtml, escapeHtml } from "@/components/map/pin-html";
+import {
+  buildClusterPinHtml,
+  buildPinHtml,
+  escapeHtml,
+  formatClusterCount,
+} from "@/components/map/pin-html";
+import { CATEGORY_ICON_ITEMS } from "@/components/map/category-icons";
 
 describe("pin peta", () => {
   it("meng-escape karakter HTML pada nama tempat", () => {
@@ -50,10 +56,84 @@ describe("pin peta", () => {
         label: "Data belum tersedia",
         label_key: "unavailable",
         color: "#455A64",
+        categorySlug: "rumah-sakit",
+        showLabel: true,
       },
       false
     );
 
     expect(html).toContain(">?</text>");
+    expect(html).toContain('fill="#B91C1C"');
+    expect(html).toContain("aksesku-poi-dot");
+    expect(html).toContain("aksesku-poi-label");
+  });
+
+  it("meng-escape label nama pin saat showLabel aktif", () => {
+    const html = buildPinHtml(
+      {
+        name: `<img src=x onerror=alert(1)> RS`,
+        score: null,
+        label: "Data belum tersedia",
+        label_key: "unavailable",
+        color: "#455A64",
+        categorySlug: "rumah-sakit",
+        showLabel: true,
+      },
+      false
+    );
+
+    expect(html).not.toContain("<img");
+    expect(html).toContain("&lt;img src=x onerror=alert(1)&gt;");
+  });
+
+  it("merender ikon SVG berbeda untuk seluruh 8 kategori fasilitas", () => {
+    const rendered = CATEGORY_ICON_ITEMS.map((item) =>
+      buildPinHtml(
+        {
+          name: item.label,
+          score: 84,
+          label: "Sangat aksesibel",
+          label_key: "very_accessible",
+          color: "#0B7A62",
+          categorySlug: item.slug,
+        },
+        false
+      )
+    );
+
+    expect(new Set(rendered).size).toBe(8);
+  });
+
+  it("menolak categorySlug dan warna berbahaya dengan fallback aman", () => {
+    const html = buildPinHtml(
+      {
+        name: "Fasilitas Uji",
+        score: 55,
+        label: "Aksesibilitas terbatas",
+        label_key: "limited",
+        color: `red" onload="alert(1)`,
+        categorySlug: `<script>alert(1)</script>`,
+      },
+      false
+    );
+
+    expect(html).not.toContain("<script");
+    expect(html).not.toContain("onload=");
+    expect(html).toContain("#455A64");
+  });
+
+  it("memformat jumlah cluster secara ringkas dan aman", () => {
+    expect(formatClusterCount(7)).toBe("7");
+    expect(formatClusterCount(950)).toBe("950");
+    expect(formatClusterCount(1000)).toBe("1rb");
+    expect(formatClusterCount(2450)).toBe("2,5rb");
+    expect(formatClusterCount(1_200_000)).toBe("1,2jt");
+    expect(formatClusterCount(Number.NaN)).toBe("0");
+    expect(formatClusterCount(-5)).toBe("0");
+
+    const html = buildClusterPinHtml(12345);
+    expect(html).toContain(">12,3rb</text>");
+    expect(html).toContain("12.345 tempat");
+    expect(html).not.toContain("<script");
   });
 });

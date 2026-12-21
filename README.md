@@ -33,6 +33,7 @@ Sebelum mulai mengubah kode, baca dokumen utama di folder `docs/`:
 - [docs/E2E_CHECKLIST.md](docs/E2E_CHECKLIST.md) — status verifikasi alur P0 (otomatis, database/HTTP lokal, manual)
 - [docs/A11Y_CHECKLIST.md](docs/A11Y_CHECKLIST.md) — checklist aksesibilitas dan hal yang belum diuji di browser
 - [docs/SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md) — audit H7, temuan, dan risiko residual
+- [docs/osm/README.md](docs/osm/README.md) — cakupan OSM 38 provinsi, provenance/batch, skala peta, dan aturan impor bertahap
 
 ---
 
@@ -92,7 +93,24 @@ Sebelum mulai mengubah kode, baca dokumen utama di folder `docs/`:
 | `npm run db:migrate` | Menjalankan `prisma migrate dev` untuk pengembangan skema lokal |
 | `npm run db:seed` | Menjalankan seed inti idempotent (kategori, profil, kriteria, admin awal) |
 | `npm run db:seed:demo` | Mengisi 10 tempat **fiktif** khusus demo lokal (bukan data terverifikasi) |
-| `npm run db:import-seed -- --file docs/seed-locations.csv [--apply]` | Dry-run (default) atau terapkan impor CSV lokasi terverifikasi dengan proteksi FIELD/provenance |
+| `npm run db:import-seed -- --file <csv> [--meta <manifest>] [--apply]` | Dry-run (default) atau terapkan impor CSV lokasi terverifikasi; identitas OSM `(osmType, osmId)` idempoten, proteksi FIELD, provenance + batch tersimpan di DB |
+| `npm run db:fetch-osm -- [--region jakarta-barat]` | Ambil fasilitas publik nyata dari OpenStreetMap/Overpass untuk preset pilot ke `docs/osm/<wilayah>.csv` + manifest (tidak menulis database) |
+| `npm run db:fetch-osm-national -- --all` | Ambil seluruh 38 provinsi per kategori ke `docs/osm/provinces/<slug>.csv` + manifest (cache di `.cache/osm/`; tidak menulis database) |
+
+### Impor OpenStreetMap (P1 — lokal, 38 provinsi)
+
+Database lokal berisi **175.489 tempat unik** `APPROVED` bersumber `OSM` dari 38 provinsi (175.520 baris CSV; 31 elemen lintas batas dideduplikasi lewat identitas OSM `(osmType, osmId)`). Arsip per provinsi ada di `docs/osm/provinces/`; pilot 100 baris Jakarta Barat tetap diarsipkan di `docs/osm/jakarta-barat.csv`. Provenance (`sourceUrl`, `verifiedBy`, `verifiedAt`, `osmSnapshotAt`, `provinceSlug`) dan catatan batch (`OsmImportBatch`) tersimpan di database lewat migrasi `20261221090000_osm_identity`. Detail hasil, kategori/provinsi, performa cluster, dan batasan ada di [docs/osm/README.md](docs/osm/README.md).
+
+```bash
+# Ambil atau pakai ulang arsip nasional (tidak menulis database)
+npm run db:fetch-osm-national -- --all
+
+# Dry-run lalu terapkan satu provinsi ke database lokal
+npm run db:import-seed -- --file docs/osm/provinces/dki-jakarta.csv --meta docs/osm/provinces/dki-jakarta.meta.json
+npm run db:import-seed -- --file docs/osm/provinces/dki-jakarta.csv --meta docs/osm/provinces/dki-jakarta.meta.json --apply
+```
+
+Impor hanya menulis ke database lokal yang dituju, tidak membuat `PlaceScore`/`Submission` (skor kosong sampai checklist kontributor disetujui admin), dan tidak boleh dijalankan ke produksi tanpa persetujuan eksplisit. Impor ulang aman/idempoten per wilayah; jalankan satu proses pada satu waktu.
 
 ---
 
@@ -119,5 +137,5 @@ Tidak ada kredensial yang di-commit ke repositori. Akun admin awal dibuat oleh `
 
 Lihat panduan lengkap di [docs/DEPLOY.md](docs/DEPLOY.md).
 
-- **URL Aplikasi:** belum ada — belum di-push/di-deploy
-- **Status:** implementasi P0 dan perbaikan H7/H8 tersedia lokal; verifikasi lokal (unit test, typecheck, lint, build, PostgreSQL lokal, HTTP/Auth.js) lulus, sedangkan uji browser/SR/zoom/320px dan deploy produksi **belum dilakukan** (menunggu data terverifikasi, akses, dan izin eksplisit)
+- **URL Aplikasi:** belum ada — belum di-deploy
+- **Status:** implementasi P0, perbaikan H7/H8, dan impor OSM nasional (38 provinsi) tersedia di lokal; verifikasi lokal (17 file/122 test, typecheck, lint, `next build`, PostgreSQL lokal + 3 migrasi, HTTP API/build produksi) lulus dan database lokal berisi 175.489 `Place` unik `APPROVED` bersumber `OSM` tanpa skor/submission. Uji browser/SR/axe/zoom/320px, verifikasi visual data OSM, dan deploy produksi **belum dilakukan**; database produksi belum disentuh, perubahan P1 belum di-commit/di-push, dan branch belum di-merge ke `main`.

@@ -1,0 +1,163 @@
+{
+  "schemaVersion": 1,
+  "region": {
+    "slug": "sulawesi-barat",
+    "name": "Sulawesi Barat",
+    "iso": "ID-SR",
+    "relationId": 2388669,
+    "bbox": {
+      "minLng": 116.9904732,
+      "minLat": -3.9747153,
+      "maxLng": 119.8748281,
+      "maxLat": -0.22745
+    }
+  },
+  "scope": {
+    "kind": "area",
+    "areaId": 3602388669
+  },
+  "generatedAt": "2026-12-21T08:54:28.455Z",
+  "source": {
+    "name": "OpenStreetMap",
+    "via": "Overpass API",
+    "license": "ODbL 1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "endpointsUsed": [
+      "https://overpass.openstreetmap.fr/api/interpreter"
+    ]
+  },
+  "snapshot": {
+    "latestTimestampOsmBase": "2026-12-21T08:52:20Z",
+    "verifiedAtMeaning": "Tanggal snapshot OSM (osm3s.timestamp_osm_base) per kategori; bukan klaim kunjungan lapangan.",
+    "verifiedBy": "OpenStreetMap contributors (Overpass API)"
+  },
+  "selection": {
+    "maxPlaces": 9007199254740991,
+    "maxPerCategory": null,
+    "dedupeNames": false,
+    "method": "Round-robin antar 8 kategori (urutan INITIAL_PLACE_CATEGORIES). Di tiap kategori, kandidat valid diurutkan berdasarkan sinyal kelengkapan OSM (wikidata/wikipedia, website, telepon, jam buka, alamat, geometri) plus prioritas subtype; seri diurutkan nama lalu ID OSM. Duplikat elemen OSM selalu dilewati. Nama+kategori sama diizinkan (identitas unik per elemen OSM).",
+    "skippedReasons": {
+      "missing_name": "Elemen tanpa tag name.",
+      "name_out_of_range": "Nama di luar 2–120 karakter.",
+      "missing_coordinates": "Koordinat tidak tersedia/tidak valid.",
+      "invalid_osm_element": "Tipe/ID elemen OSM tidak valid.",
+      "filtered_non_public_service": "Kantor pos swasta (bukan Pos Indonesia/Kantor Pos) tidak dimasukkan.",
+      "invalid_row": "Baris tidak lolos validasi importer (mis. placeholder/provenance).",
+      "duplicate_osm_element": "Elemen OSM sama sudah muncul di kategori lain."
+    }
+  },
+  "totals": {
+    "fetchedElements": 1185,
+    "eligibleCandidates": 384,
+    "selectedRows": 384,
+    "skipped": {
+      "missing_name": 800,
+      "filtered_non_public_service": 1
+    }
+  },
+  "categories": [
+    {
+      "slug": "rumah-sakit",
+      "elementsFetched": 23,
+      "eligibleCandidates": 21,
+      "selectedRows": 21,
+      "remainingEligibleNotSelected": 0,
+      "skipped": {
+        "missing_name": 2
+      },
+      "snapshotBase": "2026-12-21T08:52:20Z",
+      "verifiedAt": "2026-12-21",
+      "endpoint": "https://overpass.openstreetmap.fr/api/interpreter"
+    },
+    {
+      "slug": "stasiun",
+      "elementsFetched": 4,
+      "eligibleCandidates": 3,
+      "selectedRows": 3,
+      "remainingEligibleNotSelected": 0,
+      "skipped": {
+        "missing_name": 1
+      },
+      "snapshotBase": "2026-12-21T08:52:20Z",
+      "verifiedAt": "2026-12-21",
+      "endpoint": "https://overpass.openstreetmap.fr/api/interpreter"
+    },
+    {
+      "slug": "kampus",
+      "elementsFetched": 139,
+      "eligibleCandidates": 101,
+      "selectedRows": 101,
+      "remainingEligibleNotSelected": 0,
+      "skipped": {
+        "missing_name": 38
+      },
+      "snapshotBase": "2026-12-21T08:52:20Z",
+      "verifiedAt": "2026-12-21",
+      "endpoint": "https://overpass.openstreetmap.fr/api/interpreter"
+    },
+    {
+      "slug": "kantor-layanan",
+      "elementsFetched": 123,
+      "eligibleCandidates": 112,
+      "selectedRows": 112,
+      "remainingEligibleNotSelected": 0,
+      "skipped": {
+        "missing_name": 10,
+        "filtered_non_public_service": 1
+      },
+      "snapshotBase": "2026-12-21T08:52:20Z",
+      "verifiedAt": "2026-12-21",
+      "endpoint": "https://overpass.openstreetmap.fr/api/interpreter"
+    },
+    {
+      "slug": "perpustakaan",
+      "elementsFetched": 0,
+      "eligibleCandidates": 0,
+      "selectedRows": 0,
+      "remainingEligibleNotSelected": 0,
+      "skipped": {},
+      "snapshotBase": "2026-12-21T08:52:20Z",
+      "verifiedAt": "2026-12-21",
+      "endpoint": "https://overpass.openstreetmap.fr/api/interpreter"
+    },
+    {
+      "slug": "taman",
+      "elementsFetched": 35,
+      "eligibleCandidates": 18,
+      "selectedRows": 18,
+      "remainingEligibleNotSelected": 0,
+      "skipped": {
+        "missing_name": 17
+      },
+      "snapshotBase": "2026-12-21T08:52:20Z",
+      "verifiedAt": "2026-12-21",
+      "endpoint": "https://overpass.openstreetmap.fr/api/interpreter"
+    },
+    {
+      "slug": "pusat-belanja",
+      "elementsFetched": 25,
+      "eligibleCandidates": 20,
+      "selectedRows": 20,
+      "remainingEligibleNotSelected": 0,
+      "skipped": {
+        "missing_name": 5
+      },
+      "snapshotBase": "2026-12-21T08:52:20Z",
+      "verifiedAt": "2026-12-21",
+      "endpoint": "https://overpass.openstreetmap.fr/api/interpreter"
+    },
+    {
+      "slug": "tempat-ibadah",
+      "elementsFetched": 836,
+      "eligibleCandidates": 109,
+      "selectedRows": 109,
+      "remainingEligibleNotSelected": 0,
+      "skipped": {
+        "missing_name": 727
+      },
+      "snapshotBase": "2026-12-21T08:52:20Z",
+      "verifiedAt": "2026-12-21",
+      "endpoint": "https://overpass.openstreetmap.fr/api/interpreter"
+    }
+  ]
+}

@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  CLUSTER_MAX_ZOOM,
+  clusterStepForZoom,
+  isMapCluster,
   parsePlacesQuery,
   toPlaceMarker,
 } from "@/server/places/places-query-schema";
@@ -13,17 +16,23 @@ describe("GET /api/places query validation", () => {
       expect(res.data.profileCode).toBe("WHEELCHAIR");
       expect(res.data.limit).toBe(100);
       expect(res.data.bbox).toBeUndefined();
+      expect(res.data.zoom).toBeUndefined();
+      expect(res.data.page).toBe(1);
+      expect(res.data.pageSize).toBe(20);
     }
   });
 
-  it("accepts valid profile, q, category, min_score, bbox, and limit", () => {
+  it("accepts valid profile, q, category, min_score, bbox, zoom, limit, and pagination", () => {
     const params = new URLSearchParams({
       profile: "BLIND",
       q: "  Contoh  ",
       category: "rumah-sakit",
       min_score: "60",
       bbox: "108.30,-6.35,108.35,-6.30",
+      zoom: "11",
       limit: "25",
+      page: "3",
+      pageSize: "50",
     });
     const res = parsePlacesQuery(params);
     expect(res.ok).toBe(true);
@@ -39,7 +48,10 @@ describe("GET /api/places query validation", () => {
         maxLng: 108.35,
         maxLat: -6.3,
       });
+      expect(res.data.zoom).toBe(11);
       expect(res.data.limit).toBe(25);
+      expect(res.data.page).toBe(3);
+      expect(res.data.pageSize).toBe(50);
     }
   });
 
@@ -70,12 +82,60 @@ describe("GET /api/places query validation", () => {
     }
   });
 
-  it("rejects out-of-range min_score and limit", () => {
+  it("rejects out-of-range min_score, limit, zoom, and pagination", () => {
     const resScore = parsePlacesQuery(new URLSearchParams({ min_score: "120" }));
     expect(resScore.ok).toBe(false);
 
-    const resLimit = parsePlacesQuery(new URLSearchParams({ limit: "500" }));
+    const resLimit = parsePlacesQuery(new URLSearchParams({ limit: "501" }));
     expect(resLimit.ok).toBe(false);
+    expect(parsePlacesQuery(new URLSearchParams({ limit: "500" })).ok).toBe(
+      true
+    );
+
+    for (const zoom of ["-1", "20", "5.5", "abc"]) {
+      const resZoom = parsePlacesQuery(new URLSearchParams({ zoom }));
+      expect(resZoom.ok).toBe(false);
+      if (!resZoom.ok) expect(resZoom.fieldErrors.zoom).toBeDefined();
+    }
+
+    expect(parsePlacesQuery(new URLSearchParams({ page: "0" })).ok).toBe(false);
+    expect(
+      parsePlacesQuery(new URLSearchParams({ pageSize: "101" })).ok
+    ).toBe(false);
+    expect(
+      parsePlacesQuery(new URLSearchParams({ page: "2", pageSize: "100" })).ok
+    ).toBe(true);
+  });
+});
+
+describe("cluster helpers", () => {
+  it("menghitung ukuran sel grid yang mengecil 2x per level zoom", () => {
+    expect(clusterStepForZoom(0)).toBe(180);
+    expect(clusterStepForZoom(5)).toBeCloseTo(5.625, 10);
+    expect(clusterStepForZoom(9)).toBeCloseTo(0.3515625, 10);
+    expect(clusterStepForZoom(6)).toBeCloseTo(clusterStepForZoom(5) / 2, 10);
+    expect(CLUSTER_MAX_ZOOM).toBe(11);
+  });
+
+  it("membedakan marker individual dan cluster", () => {
+    const marker = toPlaceMarker({
+      id: "p1",
+      name: "Puskesmas Sukamaju",
+      latitude: -6.3274,
+      longitude: 108.3249,
+      category: { slug: "rumah-sakit", name: "Rumah sakit dan puskesmas" },
+      scoreRecord: null,
+    });
+    const cluster = {
+      kind: "cluster" as const,
+      id: "cluster:1:2",
+      lat: -6.3,
+      lng: 106.8,
+      count: 42,
+    };
+    expect(isMapCluster(marker)).toBe(false);
+    expect(isMapCluster(cluster)).toBe(true);
+    expect(cluster.count).toBe(42);
   });
 });
 

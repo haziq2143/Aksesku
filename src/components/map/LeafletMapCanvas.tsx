@@ -1,127 +1,454 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
-import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from "react-leaflet";
-import { toDisplayScore, type ScoreLabelKey } from "@/config/scoring";
-import { buildPinHtml } from "./pin-html";
+import { Circle, MapContainer, Marker, TileLayer, useMap, useMapEvents } from "react-leaflet";
+import { toDisplayScore } from "@/config/scoring";
+import {
+  isMapCluster,
+  type MapAutoFit,
+  type MapCluster,
+  type MapItem,
+  type MapPlaceMarker,
+} from "./map-types";
+import { buildClusterPinHtml, buildPinHtml } from "./pin-html";
+import { declutterMapItems } from "./map-declutter";
 
-export type MapPlaceMarker = {
-  id: string;
-  name: string;
-  category: {
-    slug: string;
-    name: string;
-  };
+export type { MapCluster, MapItem, MapPlaceMarker } from "./map-types";
+export { isMapCluster } from "./map-types";
+
+type UserLocation = {
   lat: number;
   lng: number;
-  score: number | null;
-  label_key: ScoreLabelKey;
-  label: string;
-  color: string;
-  icon: string;
-  data_limited: boolean;
-  contributor_count: number;
+  accuracy: number;
 };
 
 type LeafletMapCanvasProps = {
-  places: MapPlaceMarker[];
+  places: MapItem[];
   selectedId: string | null;
   onSelectPlace: (id: string) => void;
-  onBoundsChange?: (bbox: string) => void;
+  onBoundsChange?: (bbox: string, zoom: number) => void;
+  autoFit?: MapAutoFit | null;
   showFloatingZoom?: boolean;
 };
 
-const DEFAULT_CENTER: [number, number] = [-6.3274, 108.3258];
-const DEFAULT_ZOOM = 15;
+// Tampilan awal seluruh Indonesia (bukan satu kota), lalu auto-fit bounds.
+const DEFAULT_CENTER: [number, number] = [-2.5, 118];
+const DEFAULT_ZOOM = 5;
+const INDONESIA_BOUNDS: L.LatLngBoundsLiteral = [
+  [-11.21, 94.77],
+  [6.27, 141.02],
+];
+
+function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== "undefined" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
+}
 
 function getMarkerAriaLabel(place: MapPlaceMarker): string {
   const displayScore = toDisplayScore(place.score);
-  return `${place.name}, ${place.label}${
+  return `${place.name}, ${place.category.name}, ${place.label}${
     displayScore !== null ? `, skor ${displayScore} dari 100` : ""
   }`;
 }
 
-function createPinIcon(place: MapPlaceMarker, isSelected: boolean): L.DivIcon {
+function createPinIcon(
+  place: MapPlaceMarker,
+  isSelected: boolean,
+  showLabel: boolean
+): L.DivIcon {
+  const isCompactPoi = place.label_key === "unavailable" && !isSelected;
   return L.divIcon({
     className: "aksesku-pin-wrapper",
-    html: buildPinHtml(place, isSelected),
-    iconSize: [44, 44],
-    iconAnchor: [22, 22],
+    html: buildPinHtml(
+      {
+        name: place.name,
+        score: place.score,
+        label: place.label,
+        label_key: place.label_key,
+        color: place.color,
+        categorySlug: place.category?.slug,
+        showLabel,
+      },
+      isSelected
+    ),
+    iconSize: isCompactPoi
+      ? [32, 32]
+      : isSelected
+        ? [52, 56]
+        : [46, 50],
+    iconAnchor: isCompactPoi
+      ? [15, 17]
+      : isSelected
+        ? [23, 52]
+        : [20, 47],
   });
+}
+
+function emitCurrentBounds(
+  map: L.Map,
+  onBoundsChange?: (bbox: string, zoom: number) => void
+) {
+  if (!onBoundsChange) return;
+  const b = map.getBounds();
+  const bbox = [
+    b.getWest().toFixed(5),
+    b.getSouth().toFixed(5),
+    b.getEast().toFixed(5),
+    b.getNorth().toFixed(5),
+  ].join(",");
+  onBoundsChange(bbox, map.getZoom());
 }
 
 function MapBehaviorController({
   selectedPlace,
   onBoundsChange,
   onZoomChange,
+  autoFit,
 }: {
   selectedPlace: MapPlaceMarker | null;
-  onBoundsChange?: (bbox: string) => void;
+  onBoundsChange?: (bbox: string, zoom: number) => void;
   onZoomChange: (zoom: number) => void;
+  autoFit?: MapAutoFit | null;
 }) {
   const map = useMap();
+  const initialFitDoneRef = useRef(false);
+  const lastAutoFitKeyRef = useRef<string | null>(null);
+
+  // Fit seluruh Indonesia sekali saat peta siap + laporkan viewport awal.
+  useEffect(() => {
+    if (initialFitDoneRef.current) return;
+    initialFitDoneRef.current = true;
+    map.fitBounds(INDONESIA_BOUNDS, {
+      padding: [16, 16],
+      maxZoom: 6,
+      animate: false,
+    });
+    onZoomChange(map.getZoom());
+    emitCurrentBounds(map, onBoundsChange);
+  }, [map, onBoundsChange, onZoomChange]);
 
   useEffect(() => {
     if (!selectedPlace) return;
-    const prefersReduced =
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
+    const reduced = prefersReducedMotion();
     map.setView(
       [selectedPlace.lat, selectedPlace.lng],
       Math.max(map.getZoom(), 15),
       {
-        animate: !prefersReduced,
-        duration: prefersReduced ? 0 : 0.35,
+        animate: !reduced,
+        duration: reduced ? 0 : 0.35,
       }
     );
   }, [map, selectedPlace]);
+
+  // Fit ke hasil pencarian nasional saat kata kunci/filter berubah.
+  useEffect(() => {
+    if (!autoFit || autoFit.places.length === 0) return;
+    if (lastAutoFitKeyRef.current === autoFit.key) return;
+    lastAutoFitKeyRef.current = autoFit.key;
+    const reduced = prefersReducedMotion();
+    const bounds = L.latLngBounds(
+      autoFit.places.map((place) => [place.lat, place.lng] as [number, number])
+    );
+    map.fitBounds(bounds, {
+      padding: [48, 48],
+      maxZoom: 13,
+      animate: !reduced,
+      duration: reduced ? 0 : 0.35,
+    });
+  }, [map, autoFit]);
 
   useMapEvents({
     zoomend() {
       onZoomChange(map.getZoom());
     },
     moveend() {
-      if (!onBoundsChange) return;
-      const b = map.getBounds();
-      const bbox = [
-        b.getWest().toFixed(5),
-        b.getSouth().toFixed(5),
-        b.getEast().toFixed(5),
-        b.getNorth().toFixed(5),
-      ].join(",");
-      onBoundsChange(bbox);
+      emitCurrentBounds(map, onBoundsChange);
     },
   });
 
   return null;
 }
 
+function ClusterMarker({ cluster }: { cluster: MapCluster }) {
+  const map = useMap();
+  const icon = useMemo(
+    () =>
+      L.divIcon({
+        className: "aksesku-cluster-wrapper",
+        html: buildClusterPinHtml(cluster.count),
+        iconSize: [48, 48],
+        iconAnchor: [24, 24],
+      }),
+    [cluster.count]
+  );
+  const countLabel = cluster.count.toLocaleString("id-ID");
+  const ariaLabel = `${countLabel} tempat di area ini`;
+
+  return (
+    <Marker
+      position={[cluster.lat, cluster.lng]}
+      icon={icon}
+      zIndexOffset={100}
+      title={`${ariaLabel} — klik untuk memperbesar`}
+      alt={ariaLabel}
+      eventHandlers={{
+        add: (event) => {
+          const marker = event.target as L.Marker;
+          const element = marker.getElement();
+          if (!element) return;
+          element.id = `map-${cluster.id}`;
+          element.dataset.clusterId = cluster.id;
+          element.setAttribute("role", "button");
+          element.setAttribute("aria-label", `${ariaLabel}. Aktifkan untuk memperbesar peta.`);
+        },
+        click: () => {
+          const nextZoom = Math.min(map.getZoom() + 2, 17);
+          map.setView([cluster.lat, cluster.lng], nextZoom);
+        },
+      }}
+    />
+  );
+}
+
 /**
- * Kontrol zoom & recenter mengambang di kanan bawah peta
- * (meniru pill kontrol bersih pada referensi workspace peta).
+ * Pin lokasi GPS pengguna (titik biru #1D4ED8, kontras 6,70:1 di putih,
+ * tanpa animasi loop agar aman bagi prefers-reduced-motion).
  */
-function FloatingZoomControls({ zoom }: { zoom: number }) {
+function buildUserLocationPinHtml(): string {
+  return `
+    <div class="aksesku-gps-pin" title="Lokasi GPS Anda saat ini">
+      <svg width="28" height="28" viewBox="0 0 28 28" style="filter: drop-shadow(0 2px 6px rgba(16,34,43,0.32)); overflow: visible;">
+        <circle cx="14" cy="14" r="10.5" fill="#1D4ED8" fill-opacity="0.22" />
+        <circle cx="14" cy="14" r="7" fill="#FFFFFF" />
+        <circle cx="14" cy="14" r="4.8" fill="#1D4ED8" />
+      </svg>
+    </div>
+  `;
+}
+
+function UserLocationMarker({ location }: { location: UserLocation }) {
+  const icon = useMemo(
+    () =>
+      L.divIcon({
+        className: "aksesku-pin-wrapper",
+        html: buildUserLocationPinHtml(),
+        iconSize: [28, 28],
+        iconAnchor: [14, 14],
+      }),
+    []
+  );
+
+  const accuracyMeters = Number.isFinite(location.accuracy)
+    ? Math.max(10, Math.min(location.accuracy, 2000))
+    : 50;
+
+  return (
+    <>
+      <Circle
+        center={[location.lat, location.lng]}
+        radius={accuracyMeters}
+        pathOptions={{
+          color: "#1D4ED8",
+          weight: 1.5,
+          opacity: 0.45,
+          fillColor: "#1D4ED8",
+          fillOpacity: 0.1,
+        }}
+        interactive={false}
+      />
+      <Marker
+        position={[location.lat, location.lng]}
+        icon={icon}
+        zIndexOffset={600}
+        title="Lokasi GPS Anda saat ini"
+        alt="Lokasi GPS Anda saat ini"
+        eventHandlers={{
+          add: (event) => {
+            const element = (event.target as L.Marker).getElement();
+            if (!element) return;
+            element.id = "map-user-gps-marker";
+            element.setAttribute("role", "img");
+            element.setAttribute(
+              "aria-label",
+              `Lokasi GPS Anda saat ini, akurasi sekitar ${Math.round(accuracyMeters)} meter`
+            );
+          },
+        }}
+      />
+    </>
+  );
+}
+
+/**
+ * Kontrol zoom, recenter, dan tombol lokasi GPS mengambang di kanan bawah peta.
+ * Izin GPS diminta saat pengguna menekan tombol (atau otomatis senyap jika izin
+ * browser sudah "granted" sebelumnya) agar ramah privasi dan aksesibilitas.
+ */
+function FloatingZoomControls({
+  zoom,
+  onLocationFound,
+  hasLocation,
+}: {
+  zoom: number;
+  onLocationFound: (loc: UserLocation) => void;
+  hasLocation: boolean;
+}) {
   const map = useMap();
   const zoomPercent = Math.round((zoom / DEFAULT_ZOOM) * 100);
+  const [locating, setLocating] = useState(false);
+  const [gpsMessage, setGpsMessage] = useState<string | null>(null);
+
+  const requestLocation = useCallback(
+    (centerOnMap: boolean) => {
+      if (typeof navigator === "undefined" || !navigator.geolocation) {
+        if (centerOnMap) {
+          setGpsMessage("Browser ini tidak mendukung akses GPS.");
+        }
+        return;
+      }
+      if (centerOnMap) {
+        setLocating(true);
+        setGpsMessage(null);
+      }
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const next: UserLocation = {
+            lat: pos.coords.latitude,
+            lng: pos.coords.longitude,
+            accuracy: pos.coords.accuracy,
+          };
+          onLocationFound(next);
+          if (centerOnMap) {
+            setLocating(false);
+            const reduced = prefersReducedMotion();
+            map.setView([next.lat, next.lng], Math.max(map.getZoom(), 15), {
+              animate: !reduced,
+              duration: reduced ? 0 : 0.35,
+            });
+            setGpsMessage(
+              `Pin GPS aktif (akurasi ±${Math.round(next.accuracy)} m).`
+            );
+          }
+        },
+        (err) => {
+          if (!centerOnMap) return;
+          setLocating(false);
+          if (err.code === err.PERMISSION_DENIED) {
+            setGpsMessage(
+              "Izin lokasi ditolak. Aktifkan izin lokasi di browser untuk menampilkan pin GPS Anda."
+            );
+          } else if (err.code === err.TIMEOUT) {
+            setGpsMessage("Waktu pencarian GPS habis. Coba lagi.");
+          } else {
+            setGpsMessage("Lokasi GPS tidak dapat dideteksi saat ini.");
+          }
+        },
+        {
+          enableHighAccuracy: true,
+          timeout: 10000,
+          maximumAge: 60000,
+        }
+      );
+    },
+    [map, onLocationFound]
+  );
+
+  // Jika izin GPS sudah pernah diberikan, tampilkan pin tanpa mengganggu fokus peta.
+  useEffect(() => {
+    if (
+      typeof navigator === "undefined" ||
+      !navigator.permissions ||
+      !navigator.geolocation
+    ) {
+      return;
+    }
+    let cancelled = false;
+    navigator.permissions
+      .query({ name: "geolocation" })
+      .then((status) => {
+        if (!cancelled && status.state === "granted") {
+          requestLocation(false);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [requestLocation]);
 
   function handleRecenter() {
-    map.setView(DEFAULT_CENTER, DEFAULT_ZOOM);
+    const reduced = prefersReducedMotion();
+    map.fitBounds(INDONESIA_BOUNDS, {
+      padding: [16, 16],
+      maxZoom: 6,
+      animate: !reduced,
+      duration: reduced ? 0 : 0.35,
+    });
   }
 
   return (
     <div
       role="group"
-      aria-label="Kontrol zoom peta"
-      className="leaflet-bottom leaflet-right pointer-events-none !bottom-[96px] !right-3 z-[400] lg:!bottom-7 lg:!right-4"
+      aria-label="Kontrol lokasi dan zoom peta"
+      className="leaflet-bottom leaflet-right pointer-events-none !bottom-[96px] !right-3 z-[400] flex flex-col items-end gap-2 lg:!bottom-7 lg:!right-4"
     >
+      {gpsMessage && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="pointer-events-auto flex max-w-[280px] items-start gap-2 rounded-card border border-line bg-surface px-3 py-2 text-[12px] font-bold text-ink shadow-float"
+        >
+          <span className="leading-snug">{gpsMessage}</span>
+          <button
+            type="button"
+            onClick={() => setGpsMessage(null)}
+            aria-label="Tutup pesan lokasi GPS"
+            className="ml-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-control text-ink-muted hover:bg-canvas hover:text-ink"
+          >
+            ×
+          </button>
+        </div>
+      )}
+
       <div className="pointer-events-auto flex items-center gap-1.5">
         <button
           type="button"
+          onClick={() => requestLocation(true)}
+          disabled={locating}
+          aria-label={
+            locating
+              ? "Sedang mencari lokasi GPS Anda"
+              : "Tampilkan lokasi GPS saya saat ini"
+          }
+          title="Lokasi GPS saya"
+          aria-pressed={hasLocation}
+          className={`inline-flex h-11 items-center gap-1.5 rounded-card border px-3 text-[13px] font-bold shadow-float disabled:cursor-not-allowed disabled:opacity-70 ${
+            hasLocation
+              ? "border-[#1D4ED8] bg-[#EFF6FF] text-[#1D4ED8]"
+              : "border-line bg-surface text-ink hover:bg-primary-tint hover:text-primary"
+          }`}
+        >
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path
+              d="M12 2.5C7.9 2.5 4.5 5.9 4.5 10c0 5.1 6.1 9.9 7 10.6a.8.8 0 0 0 1 0c.9-.7 7-5.5 7-10.6 0-4.1-3.4-7.5-7.5-7.5Z"
+              stroke="currentColor"
+              strokeWidth="2"
+            />
+            <circle cx="12" cy="10" r="2.6" fill="currentColor" />
+          </svg>
+          <span className="hidden sm:inline">
+            {locating ? "Mencari…" : "Lokasi saya"}
+          </span>
+        </button>
+
+        <button
+          type="button"
           onClick={handleRecenter}
-          aria-label="Pusatkan ulang peta"
-          title="Pusatkan ulang peta"
+          aria-label="Pusatkan ulang peta ke Indonesia"
+          title="Pusatkan ulang peta ke Indonesia"
           className="inline-flex h-11 w-11 items-center justify-center rounded-card border border-line bg-surface text-ink shadow-float hover:bg-primary-tint hover:text-primary"
         >
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -164,12 +491,18 @@ export function LeafletMapCanvas({
   selectedId,
   onSelectPlace,
   onBoundsChange,
+  autoFit,
   showFloatingZoom = true,
 }: LeafletMapCanvasProps) {
   const [zoom, setZoom] = useState(DEFAULT_ZOOM);
+  const [userLocation, setUserLocation] = useState<UserLocation | null>(null);
 
   const selectedPlace = useMemo(
-    () => places.find((p) => p.id === selectedId) ?? null,
+    () =>
+      places.find(
+        (item): item is MapPlaceMarker =>
+          !isMapCluster(item) && item.id === selectedId
+      ) ?? null,
     [places, selectedId]
   );
 
@@ -181,7 +514,7 @@ export function LeafletMapCanvas({
       zoomControl={!showFloatingZoom}
       className="aksesku-map-container h-full w-full z-0"
     >
-      {/* Tile resmi OpenStreetMap (gratis tanpa API key, diredam halus via CSS agar pin menonjol) */}
+      {/* Tile resmi OpenStreetMap (warna natural lembut via CSS agar air, taman, jalan jelas) */}
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors'
         url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
@@ -192,21 +525,91 @@ export function LeafletMapCanvas({
         selectedPlace={selectedPlace}
         onBoundsChange={onBoundsChange}
         onZoomChange={setZoom}
+        autoFit={autoFit}
       />
 
-      {showFloatingZoom && <FloatingZoomControls zoom={zoom} />}
+      {showFloatingZoom && (
+        <FloatingZoomControls
+          zoom={zoom}
+          onLocationFound={setUserLocation}
+          hasLocation={userLocation !== null}
+        />
+      )}
 
-      {places.map((place) => {
+      {userLocation && <UserLocationMarker location={userLocation} />}
+
+      <DeclutteredMarkersLayer
+        places={places}
+        selectedId={selectedId}
+        onSelectPlace={onSelectPlace}
+      />
+    </MapContainer>
+  );
+}
+
+function DeclutteredMarkersLayer({
+  places,
+  selectedId,
+  onSelectPlace,
+}: {
+  places: MapItem[];
+  selectedId: string | null;
+  onSelectPlace: (id: string) => void;
+}) {
+  const map = useMap();
+  const [viewportVersion, setViewportVersion] = useState(0);
+
+  useMapEvents({
+    zoomend() {
+      setViewportVersion((v) => v + 1);
+    },
+    moveend() {
+      setViewportVersion((v) => v + 1);
+    },
+  });
+
+  const { visibleItems, showLabels } = useMemo(
+    () => {
+      void viewportVersion;
+      return declutterMapItems({
+        items: places,
+        zoom: map.getZoom(),
+        selectedId,
+        project: (lat, lng) => {
+          const pt = map.latLngToContainerPoint([lat, lng]);
+          return { x: pt.x, y: pt.y };
+        },
+      });
+    },
+    [map, places, selectedId, viewportVersion]
+  );
+
+  return (
+    <>
+      {visibleItems.map((item) => {
+        if (isMapCluster(item)) {
+          return (
+            <ClusterMarker
+              key={`${item.id}-${item.count}`}
+              cluster={item}
+            />
+          );
+        }
+
+        const place = item;
         const isSelected = place.id === selectedId;
         const markerLabel = getMarkerAriaLabel(place);
+        const isCompactPoi = place.label_key === "unavailable" && !isSelected;
 
         return (
           <Marker
-            key={`${place.id}-${place.label_key}-${place.score ?? "null"}-${isSelected ? "1" : "0"}`}
+            key={`${place.id}-${place.category?.slug ?? "default"}-${place.label_key}-${place.score ?? "null"}-${isSelected ? "1" : "0"}-${showLabels ? "L" : "N"}`}
             position={[place.lat, place.lng]}
-            icon={createPinIcon(place, isSelected)}
-            zIndexOffset={isSelected ? 500 : 0}
-            title={`${place.name} — ${place.label}`}
+            icon={createPinIcon(place, isSelected, showLabels)}
+            zIndexOffset={
+              isSelected ? 500 : place.score !== null ? 250 : isCompactPoi ? 10 : 100
+            }
+            title={`${place.name} (${place.category.name}) - ${place.label}`}
             alt={markerLabel}
             eventHandlers={{
               add: (event) => {
@@ -224,6 +627,6 @@ export function LeafletMapCanvas({
           />
         );
       })}
-    </MapContainer>
+    </>
   );
 }

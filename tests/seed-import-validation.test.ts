@@ -26,9 +26,43 @@ describe("validateSeedCsv", () => {
       latitude: -6.3274,
       longitude: 108.3249,
       source: "OSM",
+      sourceUrl: "https://www.openstreetmap.org/node/1234567890",
       verifiedBy: "Tim AksesKu",
       verifiedAt: "2026-12-01",
+      osmType: "node",
+      osmId: "1234567890",
     });
+  });
+
+  it("menerima nama+kategori sama untuk elemen OSM berbeda", () => {
+    const secondRow = VALID_ROW.replace(
+      "https://www.openstreetmap.org/node/1234567890",
+      "https://www.openstreetmap.org/way/987654321"
+    ).replace("-6.3274,108.3249", "-6.31,108.31");
+    const result = validateSeedCsv(
+      `${HEADER}\n${VALID_ROW}\n${secondRow}\n`,
+      NOW
+    );
+
+    expect(result.errors).toEqual([]);
+    expect(result.rows).toHaveLength(2);
+    expect(result.rows.map((row) => `${row.osmType}/${row.osmId}`)).toEqual([
+      "node/1234567890",
+      "way/987654321",
+    ]);
+  });
+
+  it("menolak source OSM yang source_url-nya bukan elemen OpenStreetMap", () => {
+    const result = validateSeedCsv(
+      `${HEADER}\n${VALID_ROW.replace(
+        "https://www.openstreetmap.org/node/1234567890",
+        "https://aksesku.id/fasilitas/1"
+      )}\n`,
+      NOW
+    );
+
+    expect(result.rows).toEqual([]);
+    expect(result.errors.join(" ")).toMatch(/elemen OpenStreetMap/);
   });
 
   it("menolak CSV yang hanya berisi header", () => {
@@ -98,20 +132,31 @@ describe("parseCliArgs", () => {
     expect(parseCliArgs([])).toEqual({
       file: "docs/seed-locations.csv",
       apply: false,
+      meta: null,
       help: false,
     });
   });
 
-  it("menerima --file dan --apply", () => {
-    expect(parseCliArgs(["--file", "data.csv", "--apply"])).toEqual({
+  it("menerima --file, --meta, dan --apply", () => {
+    expect(
+      parseCliArgs([
+        "--file",
+        "data.csv",
+        "--meta",
+        "data.meta.json",
+        "--apply",
+      ])
+    ).toEqual({
       file: "data.csv",
       apply: true,
+      meta: "data.meta.json",
       help: false,
     });
   });
 
-  it("menolak argumen tak dikenal atau --file tanpa nilai", () => {
+  it("menolak argumen tak dikenal atau --file/--meta tanpa nilai", () => {
     expect(() => parseCliArgs(["--hapus"])).toThrow(SeedImportError);
     expect(() => parseCliArgs(["--file"])).toThrow(SeedImportError);
+    expect(() => parseCliArgs(["--meta"])).toThrow(SeedImportError);
   });
 });

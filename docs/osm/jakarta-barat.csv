@@ -1,0 +1,101 @@
+name,category_slug,address,latitude,longitude,source,source_url,verified_by,verified_at
+Ciputra Hospital,rumah-sakit,"Citra 5 - CitraGarden City, Jalan Boulevard Timur No.01, Prepedan, Kalideres, Kota Jakarta Barat, Daerah Khusus Ibukota Jakarta 11830",-6.1231259,106.704966,osm,https://www.openstreetmap.org/way/507486834,OpenStreetMap contributors (Overpass API),2026-12-21
+Klinik Anugrah,rumah-sakit,Jalan Laksa I,-6.1464178,106.8047201,osm,https://www.openstreetmap.org/node/4843677101,OpenStreetMap contributors (Overpass API),2026-12-21
+Klinik MHT Kalideres,rumah-sakit,Jalan Peta Selatan Raya Blok AI No. 12,-6.1469746,106.7023202,osm,https://www.openstreetmap.org/node/4243950994,OpenStreetMap contributors (Overpass API),2026-12-21
+Klinik pratama Aisyah,rumah-sakit,Jalan Kebahagiaan No.9,-6.1546044,106.8168697,osm,https://www.openstreetmap.org/node/5019765170,OpenStreetMap contributors (Overpass API),2026-12-21
+Klinik Pratama Benings,rumah-sakit,Jalan Tanjung Duren Raya No. 634,-6.1739587,106.7861119,osm,https://www.openstreetmap.org/way/521698278,OpenStreetMap contributors (Overpass API),2026-12-21
+Klinik Radioterapi RS Darmais,rumah-sakit,Kawasan RS Darmais,-6.1861661,106.7978811,osm,https://www.openstreetmap.org/node/4871519974,OpenStreetMap contributors (Overpass API),2026-12-21
+MELANGE KOREA Aesthetic Clinic,rumah-sakit,Jalan Podomoro Avenue,-6.1772919,106.7895941,osm,https://www.openstreetmap.org/node/14104829662,OpenStreetMap contributors (Overpass API),2026-12-21
+Puskesmas Tanjung Duren Selatan,rumah-sakit,Jalan Tanjung Duren Timur Dalam IV,-6.1805708,106.7853504,osm,https://www.openstreetmap.org/way/511604244,OpenStreetMap contributors (Overpass API),2026-12-21
+RS Bhakti Mulia,rumah-sakit,Jalan Aipda Ks Tubun No.32,-6.1995786,106.8006181,osm,https://www.openstreetmap.org/way/156928913,OpenStreetMap contributors (Overpass API),2026-12-21
+RS Grha Kedoya,rumah-sakit,Jalan Arteri Panjang 26,-6.168127,106.7648571,osm,https://www.openstreetmap.org/way/513191029,OpenStreetMap contributors (Overpass API),2026-12-21
+RSAB Harapan Kita,rumah-sakit,Jalan Letjen S. Parman Kav 87,-6.1847331,106.7990603,osm,https://www.openstreetmap.org/way/496038039,OpenStreetMap contributors (Overpass API),2026-12-21
+Rumah Sakit Pelni Petamburan,rumah-sakit,Jalan Aipda K.S. Tubun No.92-94 Jakarta Barat,-6.1932311,106.8037259,osm,https://www.openstreetmap.org/way/156928888,OpenStreetMap contributors (Overpass API),2026-12-21
+Rumah Sakit Siloam,rumah-sakit,,-6.1911419,106.7638204,osm,https://www.openstreetmap.org/way/920699992,OpenStreetMap contributors (Overpass API),2026-12-21
+Rumah Sakit Sumber Waras,rumah-sakit,"Jalan Kyai Tapa No. 1, Grogol",-6.1678722,106.7979848,osm,https://www.openstreetmap.org/way/518483232,OpenStreetMap contributors (Overpass API),2026-12-21
+Angke,stasiun,Jalan Angke,-6.1447372,106.8007792,osm,https://www.openstreetmap.org/node/4961436159,OpenStreetMap contributors (Overpass API),2026-12-21
+Bojong Indah,stasiun,,-6.1602195,106.7361426,osm,https://www.openstreetmap.org/node/11201927617,OpenStreetMap contributors (Overpass API),2026-12-21
+Duri,stasiun,Jalan Kali Anyer,-6.1552764,106.8012968,osm,https://www.openstreetmap.org/node/4963295116,OpenStreetMap contributors (Overpass API),2026-12-21
+Grogol,stasiun,Jalan Prof Dr Latumenten,-6.1621169,106.7891124,osm,https://www.openstreetmap.org/node/5047494890,OpenStreetMap contributors (Overpass API),2026-12-21
+Jakarta Kota,stasiun,Jalan Lada,-6.1375828,106.8146203,osm,https://www.openstreetmap.org/node/5036305391,OpenStreetMap contributors (Overpass API),2026-12-21
+Jayakarta,stasiun,,-6.1413393,106.8230844,osm,https://www.openstreetmap.org/node/4981870932,OpenStreetMap contributors (Overpass API),2026-12-21
+Jembatan Baru,stasiun,Jalan Daan Mogot,-6.1547905,106.7303858,osm,https://www.openstreetmap.org/node/11567672607,OpenStreetMap contributors (Overpass API),2026-12-21
+Jembatan Gantung,stasiun,Daan Mogot,-6.1554693,106.7493545,osm,https://www.openstreetmap.org/node/11567672602,OpenStreetMap contributors (Overpass API),2026-12-21
+Kalideres,stasiun,Jalan Semanan Raya,-6.1659768,106.7037221,osm,https://www.openstreetmap.org/node/4905517383,OpenStreetMap contributors (Overpass API),2026-12-21
+Kota,stasiun,Pintu Besar Utara,-6.1368624,106.8150708,osm,https://www.openstreetmap.org/node/11564482115,OpenStreetMap contributors (Overpass API),2026-12-21
+Pesing,stasiun,Jalan Daan Mogot Raya 2,-6.161249,106.7718564,osm,https://www.openstreetmap.org/node/4149368915,OpenStreetMap contributors (Overpass API),2026-12-21
+Rawa Buaya,stasiun,Jalan Duri Kosambi Raya,-6.1627437,106.7227543,osm,https://www.openstreetmap.org/node/5033751697,OpenStreetMap contributors (Overpass API),2026-12-21
+Sawah Besar,stasiun,Jalan Krekot Jaya I,-6.1606672,106.8276428,osm,https://www.openstreetmap.org/node/4923408354,OpenStreetMap contributors (Overpass API),2026-12-21
+Taman Kota,stasiun,Jalan Raya Taman Kota,-6.1586214,106.7565787,osm,https://www.openstreetmap.org/node/5070875099,OpenStreetMap contributors (Overpass API),2026-12-21
+Fakultas Kedokteran Ukrida,kampus,Jalan Arjuna Utara,-6.1852206,106.7801037,osm,https://www.openstreetmap.org/way/157205905,OpenStreetMap contributors (Overpass API),2026-12-21
+Fakultas Kedokteran Universitas Trisakti,kampus,Jalan Kyai Tapa,-6.1671091,106.7968574,osm,https://www.openstreetmap.org/way/518483265,OpenStreetMap contributors (Overpass API),2026-12-21
+Institut Sains dan Teknologi Al-Kamal,kampus,Jalan Kedoya Raya,-6.1866639,106.7602028,osm,https://www.openstreetmap.org/way/509126805,OpenStreetMap contributors (Overpass API),2026-12-21
+Institut Teknologi PLN,kampus,Jalan Raya Kembangan,-6.1682802,106.7264564,osm,https://www.openstreetmap.org/way/315867412,OpenStreetMap contributors (Overpass API),2026-12-21
+Jakarta International College,kampus,Jalan Letnan Jenderal S. Parman No. 1AA,-6.1812554,106.7960587,osm,https://www.openstreetmap.org/node/13326343093,OpenStreetMap contributors (Overpass API),2026-12-21
+Kampus Gunadarma,kampus,Jalan Perumahan Mutiara Taman Palem,-6.1344656,106.7333604,osm,https://www.openstreetmap.org/way/156928801,OpenStreetMap contributors (Overpass API),2026-12-21
+Kampus Utama Institut Teknologi PLN (ITPLN),kampus,,-6.1682438,106.7263723,osm,https://www.openstreetmap.org/node/13167094252,OpenStreetMap contributors (Overpass API),2026-12-21
+Sekolah Tarsisius II,kampus,Jalan Rawa Belong,-6.1996486,106.7818238,osm,https://www.openstreetmap.org/way/508065043,OpenStreetMap contributors (Overpass API),2026-12-21
+SLTP MA MAK Ribathiyah Ponpes Asshiddiqiyah Pusat,kampus,Jalan Panjang,-6.1745723,106.7663537,osm,https://www.openstreetmap.org/way/156918122,OpenStreetMap contributors (Overpass API),2026-12-21
+SMA Negeri 2 Jakarta,kampus,Jalan Gajah Mada,-6.1485813,106.815916,osm,https://www.openstreetmap.org/way/513840197,OpenStreetMap contributors (Overpass API),2026-12-21
+Universitas BINUS (Bina Nusantara) Kampus Anggrek,kampus,Jalan Kebun Jeruk Raya no 27,-6.2020061,106.7811301,osm,https://www.openstreetmap.org/way/509530238,OpenStreetMap contributors (Overpass API),2026-12-21
+Universitas BINUS (Bina Nusantara) Kampus Syahdan,kampus,Jalan KH. Syahdan No. 9,-6.200216,106.785442,osm,https://www.openstreetmap.org/way/901009301,OpenStreetMap contributors (Overpass API),2026-12-21
+Universitas Ciputra Jakarta,kampus,Jalan Lingkar Luar Barat,-6.1742547,106.7300829,osm,https://www.openstreetmap.org/way/527415744,OpenStreetMap contributors (Overpass API),2026-12-21
+Universitas Kristen Krida Wacana (UKRIDA) Kampus Tanjung Duren,kampus,Jalan Tanjung Duren Raya No. 4,-6.1725336,106.7885361,osm,https://www.openstreetmap.org/way/662237522,OpenStreetMap contributors (Overpass API),2026-12-21
+Gedung Pertemuan Citra,kantor-layanan,,-6.1479022,106.6936975,osm,https://www.openstreetmap.org/way/500648153,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Imigrasi Kelas 1 Khusus Jakarta Barat,kantor-layanan,Jalan Pos Kota No. 4,-6.1337677,106.813837,osm,https://www.openstreetmap.org/way/28802052,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Lurah Keagungan,kantor-layanan,Jalan Keagungan No 57-59,-6.150912,106.8149481,osm,https://www.openstreetmap.org/way/156918494,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Pelayanan Pajak Pratama Jakarta Tamansari Satu,kantor-layanan,Jalan Mangga Besar Raya No. 52,-6.1494476,106.8227825,osm,https://www.openstreetmap.org/node/5363977382,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Pemadam Kebakaran Sektor Kalideres,kantor-layanan,"Jalan Kelapa Gading Permai, Blok Citra 5",-6.1194396,106.7030672,osm,https://www.openstreetmap.org/way/502327633,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Perpustakaan dan Arsip Nasional,kantor-layanan,Jalan Tanjung Duren Barat No 36,-6.1735515,106.7793755,osm,https://www.openstreetmap.org/way/511895413,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Polisi Sektor Tambora,kantor-layanan,Jalan Pangeran Tubagus Angke Jembatan Dua,-6.1438789,106.7913297,osm,https://www.openstreetmap.org/way/490047974,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Polisi Sub Sektor Pengumben,kantor-layanan,Jalan Panjang Sukabumi Selatan,-6.2170571,106.7697922,osm,https://www.openstreetmap.org/way/499839518,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Polsubsektor Jelambar III,kantor-layanan,Jalan Jelambar Madya,-6.1567642,106.7839484,osm,https://www.openstreetmap.org/way/517171097,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Pos,kantor-layanan,Jalan Slipi IV,-6.1970616,106.8026551,osm,https://www.openstreetmap.org/way/156928883,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor UPPRD Cengkareng,kantor-layanan,Jalan Lingkar Barat No. 11,-6.1497977,106.7282323,osm,https://www.openstreetmap.org/way/371565271,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Walikota Jakarta Barat,kantor-layanan,Jalan Raya Kembangan No. 2,-6.1859734,106.7376571,osm,https://www.openstreetmap.org/way/494189226,OpenStreetMap contributors (Overpass API),2026-12-21
+Pos Indonesia,kantor-layanan,,-6.1339517,106.8132997,osm,https://www.openstreetmap.org/way/28801826,OpenStreetMap contributors (Overpass API),2026-12-21
+Wijaya Biro SIM,kantor-layanan,Jalan Latumen III Barat No. 12,-6.1608227,106.7902671,osm,https://www.openstreetmap.org/node/5321025751,OpenStreetMap contributors (Overpass API),2026-12-21
+Library & Knowledge Center,perpustakaan,Jalan Kebon Jeruk - Rawa Belong No. 27,-6.2020503,106.7815589,osm,https://www.openstreetmap.org/node/13470151648,OpenStreetMap contributors (Overpass API),2026-12-21
+Perpustakaan,perpustakaan,,-6.157875,106.7950394,osm,https://www.openstreetmap.org/node/5673769090,OpenStreetMap contributors (Overpass API),2026-12-21
+Perpustakaan Kecil,perpustakaan,,-6.1590697,106.8271401,osm,https://www.openstreetmap.org/node/5673769089,OpenStreetMap contributors (Overpass API),2026-12-21
+Perpustakaan Universitas Mercu Buana Jakarta Kampus Meruya,perpustakaan,"Jalan Meruya Selatan No.31, RT.4/RW.1, Meruya Sel., Kec. Kembangan, Kota Jakarta Barat, Daerah Khusus Ibukota Jakarta 11610",-6.210737,106.738052,osm,https://www.openstreetmap.org/node/10280130306,OpenStreetMap contributors (Overpass API),2026-12-21
+Basketball park,taman,Jalan Kembang Wangi I,-6.1840247,106.7418457,osm,https://www.openstreetmap.org/way/494637335,OpenStreetMap contributors (Overpass API),2026-12-21
+Block X Park,taman,Jalan Perumahan Green Garden,-6.1601875,106.7592049,osm,https://www.openstreetmap.org/way/793367222,OpenStreetMap contributors (Overpass API),2026-12-21
+Budi Indah Public Park,taman,,-6.1656483,106.6890695,osm,https://www.openstreetmap.org/way/746337115,OpenStreetMap contributors (Overpass API),2026-12-21
+Koramil,taman,Jln Anggrek Garuda,-6.1927507,106.795879,osm,https://www.openstreetmap.org/way/156918988,OpenStreetMap contributors (Overpass API),2026-12-21
+Pakuwon Playground,taman,Jalan Jelambar Selatan XVII E,-6.1498405,106.790004,osm,https://www.openstreetmap.org/way/843636371,OpenStreetMap contributors (Overpass API),2026-12-21
+RPTRA Dupa Wangi,taman,Jalan Mangga IV,-6.1720116,106.775828,osm,https://www.openstreetmap.org/way/511895416,OpenStreetMap contributors (Overpass API),2026-12-21
+Taman Jayakarta,taman,Jalan Prof. Dr. Latumenten Raya,-6.1520095,106.7946161,osm,https://www.openstreetmap.org/way/490815236,OpenStreetMap contributors (Overpass API),2026-12-21
+Taman Jeruk 2,taman,Jalan Taman Jeruk Raya,-6.1617173,106.7395786,osm,https://www.openstreetmap.org/way/839778663,OpenStreetMap contributors (Overpass API),2026-12-21
+Taman Komplek DPR RI,taman,Komplek DPR - RI kemanggisan,-6.19668,106.784243,osm,https://www.openstreetmap.org/way/492969190,OpenStreetMap contributors (Overpass API),2026-12-21
+Taman Pakuwon,taman,Jalan Jelambar Selatan XVII G,-6.1505792,106.7910599,osm,https://www.openstreetmap.org/way/843634528,OpenStreetMap contributors (Overpass API),2026-12-21
+Taman Sayang Anak Latumenten,taman,Jalan Prof. Dr. Latumenten,-6.1497797,106.7941327,osm,https://www.openstreetmap.org/way/490815205,OpenStreetMap contributors (Overpass API),2026-12-21
+Taman Sekolah Citra Kasih,taman,Jalan Citra Garden City RT3/RW15,-6.1224968,106.7102435,osm,https://www.openstreetmap.org/way/797252411,OpenStreetMap contributors (Overpass API),2026-12-21
+WibisanaPark,taman,Jalan Wibisana,-6.1692185,106.7371495,osm,https://www.openstreetmap.org/way/512497768,OpenStreetMap contributors (Overpass API),2026-12-21
+WIR Hub Green Area,taman,Jalan Panjang Raya No. 70,-6.1930836,106.7691993,osm,https://www.openstreetmap.org/way/699586661,OpenStreetMap contributors (Overpass API),2026-12-21
+Central Park Mall,pusat-belanja,Jalan Letjen S Parman,-6.1773629,106.790541,osm,https://www.openstreetmap.org/way/277664694,OpenStreetMap contributors (Overpass API),2026-12-21
+Central Park Mall 2,pusat-belanja,Jalan Letjen S Parman Kav. 28,-6.1749026,106.7900065,osm,https://www.openstreetmap.org/way/463407970,OpenStreetMap contributors (Overpass API),2026-12-21
+Glodok Plaza,pusat-belanja,Jalan Pinangsia Raya,-6.1422448,106.8165795,osm,https://www.openstreetmap.org/way/121986316,OpenStreetMap contributors (Overpass API),2026-12-21
+Hublife,pusat-belanja,Jalan Tanjung Duren Timur No. 2,-6.1807259,106.792168,osm,https://www.openstreetmap.org/way/1098147938,OpenStreetMap contributors (Overpass API),2026-12-21
+Lindeteves Trade Center,pusat-belanja,Jalan Hayam Wuruk No. 127,-6.1461007,106.8169571,osm,https://www.openstreetmap.org/way/121986296,OpenStreetMap contributors (Overpass API),2026-12-21
+Mal Ciputra Jakarta (Citraland),pusat-belanja,Jalan Letjen S Parman,-6.1682359,106.7864881,osm,https://www.openstreetmap.org/way/156922051,OpenStreetMap contributors (Overpass API),2026-12-21
+Mall Matahari Daan Mogot,pusat-belanja,Jalan Daan Mogot Km 16,-6.1513275,106.7141492,osm,https://www.openstreetmap.org/way/330323332,OpenStreetMap contributors (Overpass API),2026-12-21
+Mall Taman Anggrek,pusat-belanja,Jalan Letjen. S. Parman Kav. 21,-6.1783778,106.7923459,osm,https://www.openstreetmap.org/way/156924651,OpenStreetMap contributors (Overpass API),2026-12-21
+Matahari,pusat-belanja,,-6.179618,106.7927033,osm,https://www.openstreetmap.org/node/5893874786,OpenStreetMap contributors (Overpass API),2026-12-21
+Pasar Tomang Barat,pusat-belanja,Jalan Tanjung Duren Timur IV,-6.1778246,106.7842622,osm,https://www.openstreetmap.org/way/156924647,OpenStreetMap contributors (Overpass API),2026-12-21
+Puri Indah Mall,pusat-belanja,"Jalan Puri Agung Puri Indah, Jakarta Barat",-6.188254,106.7338209,osm,https://www.openstreetmap.org/way/493624223,OpenStreetMap contributors (Overpass API),2026-12-21
+Roxy Square,pusat-belanja,"Jalan Kyai Tapa No.1, RT.10/RW.10",-6.1666686,106.7993429,osm,https://www.openstreetmap.org/way/494066797,OpenStreetMap contributors (Overpass API),2026-12-21
+Tribeca Central Park Mall Jakarta,pusat-belanja,,-6.1771278,106.7900978,osm,https://www.openstreetmap.org/way/563917064,OpenStreetMap contributors (Overpass API),2026-12-21
+Gereja Bethel Indonesia,tempat-ibadah,Jalan Tanjung Duren Barat Raya No. 12,-6.1769762,106.780224,osm,https://www.openstreetmap.org/way/520004292,OpenStreetMap contributors (Overpass API),2026-12-21
+Gereja Katolik Santa Maria De Fatima,tempat-ibadah,Jalan Kemenangan III,-6.1438036,106.8121147,osm,https://www.openstreetmap.org/way/156920984,OpenStreetMap contributors (Overpass API),2026-12-21
+Gereja Kristen Jawa Joglo,tempat-ibadah,Taman Alfa Indah Blok A/9 Joglo,-6.2193944,106.7517534,osm,https://www.openstreetmap.org/way/500346192,OpenStreetMap contributors (Overpass API),2026-12-21
+Gereja Sion,tempat-ibadah,Jalan Pangeran Jayakarta No.1,-6.1381901,106.8178282,osm,https://www.openstreetmap.org/way/156918936,OpenStreetMap contributors (Overpass API),2026-12-21
+GKI Pinangsia,tempat-ibadah,Jalan Pinangsia I,-6.1408744,106.8162924,osm,https://www.openstreetmap.org/way/156918959,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Al Muhajirin,tempat-ibadah,Jalan Anggrek Rosliana F-4 Slipi,-6.1912619,106.7945609,osm,https://www.openstreetmap.org/way/120910940,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Al-Anshor,tempat-ibadah,Jalan Pengukiran II RT 006 RW 004,-6.1390139,106.8069062,osm,https://www.openstreetmap.org/way/491583085,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Jami Al Mansur,tempat-ibadah,Jalan Sawah Lio II,-6.1462754,106.8063768,osm,https://www.openstreetmap.org/way/492336613,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Jami Al-Anwar Angke,tempat-ibadah,Jalan Pangeran Tubagus Angke Gang Masjid I RT 001/05,-6.1433398,106.7959573,osm,https://www.openstreetmap.org/way/490047986,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Jami Kampung Baru,tempat-ibadah,Jalan Bandengan Selatan No 34,-6.1366514,106.8027854,osm,https://www.openstreetmap.org/way/491583094,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Jami' Annawier,tempat-ibadah,Jalan Pekajon Raya No 71 RT 03 RW 01,-6.1414689,106.8045357,osm,https://www.openstreetmap.org/way/505444467,OpenStreetMap contributors (Overpass API),2026-12-21
+Pura Candra Prabha,tempat-ibadah,Jalan Gereja Bali,-6.1569943,106.7789201,osm,https://www.openstreetmap.org/way/521856831,OpenStreetMap contributors (Overpass API),2026-12-21
+Wihara Dharma Bakti,tempat-ibadah,Jalan Kemenangan,-6.1441956,106.8127303,osm,https://www.openstreetmap.org/way/514126277,OpenStreetMap contributors (Overpass API),2026-12-21
