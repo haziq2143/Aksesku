@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-labelledby="aksesku-mark-mono-title">
+  <title id="aksesku-mark-mono-title">Logo AksesKu monokrom</title>
+  <rect x="0" y="0" width="64" height="64" rx="16" fill="#10222B" />
+  <path
+    d="M32 10.5c-9.9 0-17.8 7.8-17.8 17.5 0 11.1 13.7 21.8 16.5 23.9a2.1 2.1 0 0 0 2.6 0c2.8-2.1 16.5-12.8 16.5-23.9 0-9.7-7.9-17.5-17.8-17.5Z"
+    fill="#FFFFFF"
+  />
+  <path
+    d="M22.2 33.8L34.6 22.8c1.1-.9 2.7-.9 3.7.1"
+    fill="none"
+    stroke="#10222B"
+    stroke-width="4.4"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M21.8 34.2h20.4"
+    fill="none"
+    stroke="#10222B"
+    stroke-width="4.4"
+    stroke-linecap="round"
+  />
+  <path
+    d="M35.6 24.4l4.6 9.6"
+    fill="none"
+    stroke="#10222B"
+    stroke-width="4.2"
+    stroke-linecap="round"
+  />
+  <circle cx="38.2" cy="21.4" r="3.4" fill="#10222B" />
+</svg>

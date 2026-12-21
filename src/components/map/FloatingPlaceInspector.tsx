@@ -17,6 +17,8 @@ import {
   XIcon,
 } from "@/components/ui";
 import type { MapPlaceMarker } from "./LeafletMapCanvas";
+import { CategoryIcon } from "./CategoryIcon";
+import { getCategoryIconColor } from "./category-icons";
 
 const SOLID_BG: Record<ScoreLabelKey, string> = {
   very_accessible: "bg-score-very",
@@ -83,8 +85,15 @@ export function FloatingPlaceInspector({
             <h2 className="truncate font-display text-[17px] font-bold leading-snug text-ink">
               {place.name}
             </h2>
-            <p className="truncate text-[13px] text-ink-muted">
-              {place.category.name}
+            <p className="flex items-center gap-1.5 truncate text-[13px] text-ink-muted">
+              <span
+                aria-hidden="true"
+                className="inline-flex shrink-0"
+                style={{ color: getCategoryIconColor(place.category.slug) }}
+              >
+                <CategoryIcon slug={place.category.slug} size={14} />
+              </span>
+              <span className="truncate">{place.category.name}</span>
             </p>
             <p className="mt-0.5 text-[13px] font-bold text-ink">
               {token.label} · {profileName}

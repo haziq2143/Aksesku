@@ -12,12 +12,13 @@ import {
 import {
   ChevronLeftIcon,
   DataQualityNote,
-  MapPinIcon,
   ScoreBadge,
   ScoreShapeIcon,
   XIcon,
 } from "@/components/ui";
 import type { MapPlaceMarker } from "./LeafletMapCanvas";
+import { CategoryIcon } from "./CategoryIcon";
+import { getCategoryIconColor, getCategoryIconTint } from "./category-icons";
 
 type PlaceQuickDetailProps = {
   place: MapPlaceMarker;
@@ -100,7 +101,16 @@ export function PlaceQuickDetail({
       <div className="flex-1 space-y-5 overflow-y-auto px-4 py-5">
         <div className="space-y-1.5">
           <span className="inline-flex items-center gap-1.5 rounded-pill border border-line bg-canvas px-2.5 py-0.5 text-[13px] font-bold text-ink-muted">
-            <MapPinIcon size={13} className="text-primary" />
+            <span
+              aria-hidden="true"
+              className="inline-flex h-5 w-5 items-center justify-center rounded-full"
+              style={{
+                backgroundColor: getCategoryIconTint(place.category.slug),
+                color: getCategoryIconColor(place.category.slug),
+              }}
+            >
+              <CategoryIcon slug={place.category.slug} size={12} />
+            </span>
             <span>{place.category.name}</span>
           </span>
           <h2 className="font-display text-[23px] font-bold leading-snug text-ink">

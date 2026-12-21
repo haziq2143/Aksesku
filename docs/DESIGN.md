@@ -327,3 +327,45 @@ Perubahan dari usulan awal di PROMPTS.md: warna "Cukup aksesibel" diganti dari `
 - [ ] Alur keyboard penuh: peta → pilih profil → pilih tempat → detail → form → kirim.
 - [ ] Zoom 200% dan reduced motion diuji.
 - [ ] Semua keadaan kosong/error/memuat punya teks dari bagian 5.
+
+---
+
+## 10. Identitas Visual & Filosofi Logo
+
+Logo resmi **AksesKu** dirancang agar terbaca tegas hingga ukuran favicon `16×16px`, selaras dengan karakter *civic cartography* aplikasi, dan menghindari ikon klise.
+
+### 10.1 Filosofi Bentuk
+
+| Elemen | Makna |
+|---|---|
+| **Ubin persegi membulat (`rx=16` pada grid `64×64`)** | Menyerupai tombol/kartu antarmuka AksesKu (`--radius-card`) sehingga terasa ramah, kokoh, dan mudah dikenali sebagai ikon aplikasi web maupun perangkat mobile. |
+| **Siluet pin lokasi putih** | Mewakili fungsi utama AksesKu sebagai **peta fasilitas publik** nyata di Indonesia (sesuai prinsip 1: *Peta adalah rumah*). |
+| **Jalur tanjak terbuka membentuk huruf "A"** | Garis diagonal naik menuju puncak kanan melambangkan **akses tanpa hambatan (ramp/jalan landai)** yang juga membentuk huruf awal **A** dari *AksesKu*. |
+| **Titik suar kuning (`#FFB703`) di puncak** | Satu aksen terarah (*one deliberate accent*) yang melambangkan **tujuan yang jelas, terverifikasi, dan mudah ditemukan**. |
+
+### 10.2 Makna Warna
+
+| Warna | Hex | Peran & Kontras |
+|---|---|---|
+| **Teal Publik (`--primary`)** | `#0E5A6B` | Ketenangan, kepercayaan layanan publik, dan netralitas (putih di atas `#0E5A6B`: **7,80:1**, PASS WCAG AA). |
+| **Putih (`--surface`)** | `#FFFFFF` | Kejujuran data, keterbacaan tinggi, dan ruang bernapas. |
+| **Kuning Suar (`--focus`)** | `#FFB703` | Aksen tunggal penanda arah & fokus (selaras cincin fokus keyboard ganda pada bagian 2.3). |
+| **Tinta Gelap (`--ink`)** | `#10222B` | Khusus varian monokrom untuk cetak atau kontras tinggi. |
+
+### 10.3 Lokasi Aset & Komponen
+
+| Kebutuhan | Path File |
+|---|---|
+| Mark utama berwarna (`64×64`) | `public/brand/aksesku-mark.svg` |
+| Mark monokrom (`64×64`, cetak/kontras tinggi) | `public/brand/aksesku-mark-mono.svg` |
+| Lockup horizontal (latar terang) | `public/brand/aksesku-logo-horizontal.svg` |
+| Lockup horizontal (latar gelap/teal) | `public/brand/aksesku-logo-dark.svg` |
+| Favicon Next.js App Router | `src/app/icon.svg` |
+| Komponen React (Header, Landing, Rail Peta, Login, Register) | `src/components/brand/AksesKuLogo.tsx` |
+
+### 10.4 Aturan Penggunaan
+
+- **Ukuran minimum:** `16×16px` untuk mark saja; `160px` lebar untuk lockup horizontal.
+- **Ruang aman (clear space):** minimal `25%` lebar mark di sekeliling logo agar tidak berhimpitan dengan teks atau tepi layar.
+- **Konsistensi:** gunakan file/komponen di atas tanpa mengubah proporsi, memutar bentuk, atau mengganti warna dengan warna di luar token bagian 2.
+- **Latar gelap:** gunakan `public/brand/aksesku-logo-dark.svg` (bukan menaruh logo teks gelap di atas latar gelap).
