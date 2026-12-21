@@ -112,7 +112,7 @@ export default async function MySubmissionsPage() {
                     <StatusPill status={sub.status} />
                     <Link
                       href={`/places/${sub.place.id}/contribute`}
-                      className="inline-flex min-h-10 items-center gap-1 text-sm font-bold text-primary hover:underline"
+                      className="inline-flex min-h-11 items-center gap-1 text-sm font-bold text-primary hover:underline"
                     >
                       <span>Perbarui penilaian</span>
                       <ChevronRightIcon size={15} />

@@ -8,6 +8,7 @@ import {
   type AnswerApiValue,
 } from "@/config/scoring";
 import { submitChecklist } from "@/actions/submissions";
+import { scrollToTopRespectingMotion } from "@/lib/scroll";
 import {
   Button,
   ChecklistItem,
@@ -67,7 +68,7 @@ export function ChecklistForm({ placeId }: ChecklistFormProps) {
       setFormError(
         "Minimal satu item checklist harus dijawab selain 'Tidak tahu'."
       );
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      scrollToTopRespectingMotion();
       return;
     }
 
@@ -82,7 +83,7 @@ export function ChecklistForm({ placeId }: ChecklistFormProps) {
       if (!result.ok) {
         setFormError(result.error.message);
         setFieldErrors(result.error.fieldErrors ?? {});
-        window.scrollTo({ top: 0, behavior: "smooth" });
+        scrollToTopRespectingMotion();
         return;
       }
 
@@ -91,7 +92,7 @@ export function ChecklistForm({ placeId }: ChecklistFormProps) {
         message: result.message,
         supersededCount: result.data.supersededCount,
       });
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      scrollToTopRespectingMotion();
     } catch {
       setFormError("Gagal mengirim penilaian. Periksa koneksi lalu coba lagi.");
     } finally {

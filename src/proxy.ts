@@ -5,9 +5,10 @@ import { authConfig } from "./auth.config";
 const { auth } = NextAuth(authConfig);
 
 /**
- * Middleware lapis pertama untuk membatasi akses route terlindungi.
- * Catatan wajib (docs/CONTEXT.md): middleware TIDAK menggantikan
- * pemeriksaan requireUser() / requireRole("ADMIN") di setiap Server Action & API.
+ * Proxy lapis pertama untuk membatasi akses route terlindungi (pengganti
+ * middleware.ts pada Next.js 16). Catatan wajib (docs/CONTEXT.md): proxy TIDAK
+ * menggantikan pemeriksaan requireUser() / requireRole("ADMIN") di setiap
+ * Server Action & API.
  */
 export default auth((req) => {
   const { pathname, search } = req.nextUrl;

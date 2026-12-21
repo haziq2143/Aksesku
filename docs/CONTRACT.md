@@ -34,7 +34,7 @@ Dokumen ini adalah sumber kebenaran bentuk data, enum, endpoint JSON, Server Act
 | `PlaceStatus` | `PENDING`, `APPROVED`, `REJECTED` | `pending`, `approved`, `rejected` | Hanya `APPROVED` yang tampil publik |
 | `AnswerValue` | `YES`, `PARTIAL`, `NO`, `UNKNOWN` | `yes`, `partial`, `no`, `unknown` | `YES=1`, `PARTIAL=0.5`, `NO=0`, `UNKNOWN` dikeluarkan |
 | `ProfileCode` | `WHEELCHAIR`, `BLIND`, `DEAF`, `ELDERLY` | `wheelchair`, `blind`, `deaf`, `elderly` | Query `?profile=` default `wheelchair` |
-| `PlaceSource` | `SEED`, `OSM`, `FIELD` | `seed`, `osm`, `field` | Membedakan data contoh, OSM, dan kontribusi lapangan |
+| `PlaceSource` | `SEED`, `OSM`, `FIELD` | `seed`, `osm`, `field` | Membedakan data demo fiktif (`SEED`), impor OSM (`OSM`), dan kontribusi/impor lapangan (`FIELD`). Baris demo tidak boleh dianggap fasilitas terverifikasi |
 
 Konversi antara enum Prisma (`UPPERCASE`) dan nilai API (`lowercase`) dilakukan pada satu utilitas/config bersama di `src/config/scoring.ts`.
 
@@ -54,6 +54,7 @@ Semua pasangan warna telah diverifikasi kontras minimal WCAG AA dan ramah buta w
 - Berlaku apabila `completeness < 0.40` (kurang dari 40% dari 17 item aktif) **atau** `contributor_count < 2`.
 - Jika `score !== null` dan `data_limited === true`, **`label_key` dan `label` tetap menampilkan kategori skornya**, sedangkan `data_limited: true` ditampilkan FE sebagai lencana tambahan bergaris putus dengan ikon jam pasir di samping `ScoreBadge` (sesuai `docs/DESIGN.md` §2.2).
 - Jika belum ada kontribusi `APPROVED` atau semua jawaban `UNKNOWN`, maka `score = null`, `label_key = "unavailable"`, `label = "Data belum tersedia"`, `data_limited = true`.
+- Seluruh skor total, skor kategori, dan `problem_items[].consensus_value` dibulatkan ke 2 desimal (`Math.round(x * 100) / 100`); ambang label dan severity dihitung dari nilai yang sudah dibulatkan tersebut.
 
 ### 2.3 Sumber Konstanta Tunggal (`src/config/scoring.ts`)
 
@@ -109,7 +110,7 @@ Mengembalikan **hanya field yang dibutuhkan marker peta** (FR-11), dibaca dari `
 **Ketentuan:**
 - Jika `PlaceScore` belum ada untuk lokasi tersebut, kembalikan `score: null`, `label_key: "unavailable"`, `label: "Data belum tersedia"`, `color: "#455A64"`, `icon: "circle-help"`, `data_limited: true`, `contributor_count: 0`. **Jangan mengarang skor.**
 - Tidak boleh mengembalikan field sensitif (email pembuat, catatan privat, status non-approved).
-- Data mock FE sebelum BE siap diletakkan di `public/mock/places.json` dengan bentuk identik dan nama fiktif ("Tempat Contoh N").
+- `public/mock/places.json` hanya dipakai simulator landing sebagai data fiktif berlabel jelas "Data contoh (simulasi)"; file ini **bukan** fallback `/api/places` dan tidak pernah dicampur dengan `Place` di database.
 
 ### 3.2 `GET /api/criteria`
 
@@ -167,8 +168,8 @@ Daftar kategori resmi (PRD §8):
 
 | Route | Halaman | Akses | Sumber data utama |
 |---|---|---|---|
-| `/` | Landing page interaktif + simulator 4 profil + preview peta | Publik | `profiles`, ringkasan fitur, tautan ke `/map?profile=` |
-| `/map` | Peta interaktif layar penuh + daftar alternatif | Publik | `categories`, `profiles`, `GET /api/places` |
+| `/` | Landing page interaktif + simulator 4 profil + preview peta | Publik | `profiles`, kategori aktif (slug nyata), data simulasi terpisah, tautan ke `/map?profile=&category=` |
+| `/map` | Peta interaktif layar penuh + daftar alternatif + filter profil/kategori (query `?profile=&category=`) | Publik | `categories`, `profiles`, `GET /api/places` |
 | `/places/[id]` | Detail fasilitas | Publik (non-APPROVED hanya admin/pembuat) | `getPlaceDetail(id, profile)` |
 | `/places/new` | Pengajuan lokasi baru | `CONTRIBUTOR`, `ADMIN` | `categories` + `proposePlace` |
 | `/places/[id]/contribute` | Form checklist 17 item | `CONTRIBUTOR`, `ADMIN` | `place`, `criteria`, `mySubmission` + `submitChecklist` |
@@ -179,6 +180,17 @@ Daftar kategori resmi (PRD §8):
 ### 4.1 Bentuk Data `getPlaceDetail(id, profile)` (`/places/[id]`)
 
 ```ts
+export type CategoryScoreDto = {
+  code: "A" | "B" | "C" | "D" | "E" | "F";
+  name: string;
+  score: number | null; // 0-100, dibulatkan 2 desimal, atau null
+  answered_count: number;
+  total_count: number;
+  label_key: "very_accessible" | "fairly_accessible" | "limited" | "hard_to_access" | "unavailable";
+  label: string;
+  color: string;
+};
+
 export type PlaceDetailData = {
   place: {
     id: string;
@@ -192,7 +204,7 @@ export type PlaceDetailData = {
   };
   profile: "wheelchair" | "blind" | "deaf" | "elderly";
   score: {
-    total: number | null; // 0-100 (dibulatkan 1 desimal) atau null
+    total: number | null; // 0-100, dibulatkan 2 desimal, atau null
     label_key: "very_accessible" | "fairly_accessible" | "limited" | "hard_to_access" | "unavailable";
     label: string;
     color: string;
@@ -200,31 +212,29 @@ export type PlaceDetailData = {
     icon: string;
     data_limited: boolean;
     contributor_count: number;
-    completeness: number; // 0..1 (mis. 0.88)
+    completeness: number; // 0..1, rasio item terjawab / 17 (tidak dibulatkan di DTO)
     last_updated: string | null; // ISO 8601 atau null
   };
   all_scores: Array<{
     profile: "wheelchair" | "blind" | "deaf" | "elderly";
     profile_name: string;
-    total: number | null;
+    total: number | null; // 0-100, dibulatkan 2 desimal
     label_key: string;
     label: string;
     color: string;
+    tint: string;
     icon: string;
   }>;
-  category_scores: Array<{
-    code: "A" | "B" | "C" | "D" | "E" | "F";
-    name: string;
-    score: number | null; // 0-100 atau null jika belum ada item terjawab di kategori ini
-    label_key: string;
-    label: string;
-    color: string;
-  }>;
+  category_scores: CategoryScoreDto[]; // kategori A-F untuk profil aktif
+  category_scores_by_profile: Record<
+    "wheelchair" | "blind" | "deaf" | "elderly",
+    CategoryScoreDto[]
+  >;
   problem_items: Array<{
     code: string; // mis. "D1"
     category_code: "A" | "B" | "C" | "D" | "E" | "F";
     label: string;
-    consensus_value: number; // < 1 (0..0.99)
+    consensus_value: number; // < 1, dibulatkan 2 desimal (0..0.99)
     severity: "no" | "partial"; // consensus_value < 0.25 => "no", 0.25..0.99 => "partial"
   }>;
 };
@@ -304,13 +314,15 @@ export type ActionResult<T = void> =
 
 | Action | Role Wajib | Input (validasi Zod) | Output Sukses (`data`) | Aturan Bisnis & Error Utama |
 |---|---|---|---|---|
-| `registerUser(input)` | Publik | `{ name: 2..80, email, password: min 8 }` | `{ userId: string }` | Hash password dengan `bcryptjs`; default role `CONTRIBUTOR`; tolak email duplikat (`CONFLICT`). |
-| `submitChecklist(input)` | `CONTRIBUTOR`, `ADMIN` | `{ placeId: string, answers: Record<string, "yes"\|"partial"\|"no"\|"unknown">, notes?: string (maks 1000) }` | `{ submissionId: string, status: "pending" }` | Minimal 1 jawaban non-`unknown`; semua kode kriteria harus dikenal; `Place` wajib `APPROVED`; dalam 1 transaksi Prisma ubah submission aktif (`PENDING`/`APPROVED`) sebelumnya milik user & place sama menjadi `SUPERSEDED`, lalu buat baru `PENDING` (FR-09). Rate limit: maks 10/jam/user. |
-| `proposePlace(input)` | `CONTRIBUTOR`, `ADMIN` | `{ name: 1..150, categoryId: string, address?: string (maks 255), lat: -90..90, lng: -180..180 }` | `{ placeId: string, status: "pending" }` | `status = PENDING`, `source = FIELD`, `createdById` diambil dari session (abaikan input klien). Rate limit: maks 5/hari/user. |
-| `approveSubmission(input)` | `ADMIN` | `{ submissionId: string }` | `{ submissionId: string, status: "approved", placeId: string }` | Tolak jika status `SUPERSEDED` (`CONFLICT`). Jika sudah `APPROVED`, idempotent. Dalam transaksi aman: ubah ke `APPROVED` (dan jika ada submission `APPROVED` lama milik user+place sama, pastikan `SUPERSEDED`), lalu panggil `recalculatePlace(placeId)`. |
-| `rejectSubmission(input)` | `ADMIN` | `{ submissionId: string }` | `{ submissionId: string, status: "rejected", placeId: string }` | Ubah ke `REJECTED`. Jika sebelumnya `APPROVED`, wajib jalankan `recalculatePlace(placeId)`. |
-| `approvePlace(input)` | `ADMIN` | `{ placeId: string }` | `{ placeId: string, status: "approved" }` | Ubah `Place.status` ke `APPROVED`. Tidak membuat skor palsu (tampil "Data belum tersedia"). |
-| `rejectPlace(input)` | `ADMIN` | `{ placeId: string }` | `{ placeId: string, status: "rejected" }` | Ubah `Place.status` ke `REJECTED`. |
+| `registerUser(input)` | Publik | `{ name: trimmed 2..80, email: trimmed/lowercase email maks 160, password: 8..128 karakter DAN ≤ 72 byte UTF-8 }` | `{ userId: string }` | Hash password dengan `bcryptjs`; default role `CONTRIBUTOR`, `trustLevel = 1`; email duplikat → `CONFLICT`; race email sama yang memicu `P2002` juga dipetakan ke `CONFLICT` di action. |
+| `submitChecklist(input)` | `CONTRIBUTOR`, `ADMIN` | `{ placeId: string, answers: Record<string, "yes"\|"partial"\|"no"\|"unknown">, notes?: string (trim, maks 1000, kosong → null) }` | `{ submissionId: string, status: "pending", supersededCount: number }` | Minimal 1 jawaban non-`unknown`; semua kode kriteria dikenal dan aktif di DB; `Place` wajib ada dan `APPROVED` (dicek ulang di dalam transaksi). Satu transaksi Prisma mengunci baris `Place` (`SELECT ... FOR UPDATE`), ubah submission aktif (`PENDING`/`APPROVED`) sebelumnya milik user & place sama menjadi `SUPERSEDED`, buat `PENDING` baru, dan bila ada yang digantikan langsung `recalculatePlace` dalam transaksi sama. Partial unique index `(userId, placeId)` untuk status aktif adalah pengaman terakhir. Rate limit: maks 10/jam/user. |
+| `proposePlace(input)` | `CONTRIBUTOR`, `ADMIN` | `{ name: trimmed 1..150, categoryId: string (kategori aktif), address?: string (trim, maks 255, kosong → null), lat: -90..90, lng: -180..180 }` | `{ placeId: string, status: "pending" }` | `status = PENDING`, `source = FIELD`, `createdById` diambil dari session (abaikan input klien). Kategori tidak aktif/tidak ada → `VALIDATION_ERROR`. Rate limit: maks 5/hari/user. |
+| `approveSubmission(input)` | `ADMIN` | `{ submissionId: string (trim, non-kosong) }` | `{ submissionId: string, status: "approved", placeId: string }` | Dalam transaksi: kunci baris `Place`, baca ulang submission. `SUPERSEDED` → `CONFLICT`; sudah `APPROVED` → sukses idempoten tanpa hitung ulang; `PENDING`/`REJECTED` → jadikan `APPROVED`, supersede submission `APPROVED` lain milik user+place sama, lalu `recalculatePlace(placeId)` dalam transaksi. Tidak ada → `NOT_FOUND`. |
+| `rejectSubmission(input)` | `ADMIN` | `{ submissionId: string (trim, non-kosong) }` | `{ submissionId: string, status: "rejected", placeId: string }` | Dalam transaksi: kunci baris `Place`, baca ulang submission. `SUPERSEDED` → `CONFLICT`; sudah `REJECTED` → sukses idempoten; `PENDING`/`APPROVED` → jadikan `REJECTED`; hanya bila sebelumnya `APPROVED` jalankan `recalculatePlace(placeId)` dalam transaksi. Tidak ada → `NOT_FOUND`. |
+| `approvePlace(input)` | `ADMIN` | `{ placeId: string (trim, non-kosong) }` | `{ placeId: string, status: "approved" }` | Update bersyarat (`where id = placeId AND status != APPROVED`); transisi berhasil atau sukses idempoten bila sudah `APPROVED`; tidak ada → `NOT_FOUND`. Tidak membuat `PlaceScore`/skor palsu (tampil "Data belum tersedia"). |
+| `rejectPlace(input)` | `ADMIN` | `{ placeId: string (trim, non-kosong) }` | `{ placeId: string, status: "rejected" }` | Update bersyarat (`where id = placeId AND status != REJECTED`); transisi berhasil atau sukses idempoten bila sudah `REJECTED`; tidak ada → `NOT_FOUND`. Tidak mengubah `PlaceScore`. |
+
+Semua action mutasi (`submitChecklist`, `approveSubmission`, `rejectSubmission`, `approvePlace`, `rejectPlace`) melakukan `revalidatePath` untuk path terdampak setelah sukses: `/admin`, `/map`, `/me/submissions`, dan `/places/<placeId>` (checklist juga `/me/submissions`). Revisi checklist mengembalikan pesan sukses bahwa penilaian lama sudah digantikan dan tidak dihitung dalam skor. Indeks unik parsial FR-09: `CREATE UNIQUE INDEX "Submission_userId_placeId_active_key" ON "Submission"("userId", "placeId") WHERE "status" IN ('PENDING', 'APPROVED')` (migrasi `20261221050000_submission_active_unique`).
 
 ### 5.3 Format Error Route Handler (`/api/*`)
 
@@ -373,8 +385,9 @@ Skor_p = (Σ(base_weight × multiplier_p × nilai_item) / Σ(base_weight × mult
 ```
 
 - Hanya item yang memiliki data (minimal 1 jawaban non-`UNKNOWN`) yang masuk pembilang dan penyebut.
-- Pembulatan tampilan: 2 angka desimal internal / dibulatkan saat penentuan ambang (`Math.round(raw * 100) / 100`, batas label: `>= 80` Sangat aksesibel, `>= 60` Cukup aksesibel, `>= 40` Aksesibilitas terbatas, `< 40` Sulit diakses).
-- `completeness` = `jumlah_item_valid / 17` (rentang `0..1`).
+- Pembulatan: skor total dan skor kategori dibulatkan ke 2 desimal (`roundScore(x) = Math.round(x * 100) / 100`); `problem_items[].consensus_value` juga 2 desimal. Ambang label (`>= 80` Sangat aksesibel, `>= 60` Cukup aksesibel, `>= 40` Aksesibilitas terbatas, `< 40` Sulit diakses) dihitung dari nilai 2 desimal tersebut; `severity` dihitung dari consensus 2 desimal (`< 0.25` → `no`).
+- UI menampilkan angka bulat lewat `toDisplayScore(score)`: setelah pembulatan 2 desimal, ambil `Math.floor` dan clamp `0..100`. Dengan begitu skor 79,99 tampil "79" bersama label "Cukup aksesibel", bukan "80" yang bertentangan dengan ambang label.
+- `completeness` = `jumlah_item_valid / 17` (rentang `0..1`, nilai rasio tidak dibulatkan di DTO; UI boleh memformat persen).
 - `contributor_count` = jumlah `userId` unik yang memiliki submission `APPROVED` pada lokasi tersebut.
 - `data_limited` = `completeness < 0.40 || contributor_count < 2`.
 - Jika tidak ada item valid, `score = null`, `completeness = 0`, `data_limited = true`.
@@ -412,3 +425,4 @@ completeness = 3 / 17 ≈ 0.1765 (< 0.40) -> data_limited: true
 | 2026-12-18 | Kontrak awal Next.js + Prisma dibuat, fitur sensori ditunda dari MVP | Draft |
 | 2026-12-18 | Penyelarasan kontrak final Hari 1: palet & ikon WCAG AA dari `docs/DESIGN.md`, ID CUID, Auth.js v5 + `bcryptjs`, enum `PlaceStatus.REJECTED` & `PlaceSource (SEED/OSM/FIELD)`, tanda tangan Server Actions, dan aturan override multiplier `B2`/`D1`/`D3` dikunci. | Disepakati (INT) |
 | 2026-12-18 | Pemisahan route halaman utama: `/` sebagai landing page interaktif publik dan `/map` (mendukung `?profile=`) sebagai peta interaktif layar penuh. | Disepakati |
+| 2026-12-21 | Penyelarasan H7/H8: DTO detail (`CategoryScoreDto`, `category_scores_by_profile`, `tint`/`icon`), presisi skor 2 desimal + `toDisplayScore`, validasi password 8–128 karakter/≤72 byte + pemetaan `P2002`, FR-09 `supersededCount` + row lock + partial unique index, outcome moderasi bersyarat/idempoten, dan pemisahan data simulasi landing dari API/database. | Diterapkan |

@@ -30,6 +30,9 @@ Sebelum mulai mengubah kode, baca dokumen utama di folder `docs/`:
 - [docs/WORKFLOW.md](docs/WORKFLOW.md) — pembagian peran, aturan Git/PR, dan jadwal 10 hari
 - [docs/PROMPTS.md](docs/PROMPTS.md) — daftar prompt per peran dan hari
 - [docs/DEPLOY.md](docs/DEPLOY.md) — panduan deployment Vercel & PostgreSQL
+- [docs/E2E_CHECKLIST.md](docs/E2E_CHECKLIST.md) — status verifikasi alur P0 (otomatis, database/HTTP lokal, manual)
+- [docs/A11Y_CHECKLIST.md](docs/A11Y_CHECKLIST.md) — checklist aksesibilitas dan hal yang belum diuji di browser
+- [docs/SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md) — audit H7, temuan, dan risiko residual
 
 ---
 
@@ -58,17 +61,21 @@ Sebelum mulai mengubah kode, baca dokumen utama di folder `docs/`:
    npx auth secret
    ```
 
-3. **Siapkan database PostgreSQL dan jalankan migrasi + seed** *(setelah schema Prisma tersedia dari branch BE)*:
+3. **Siapkan database PostgreSQL dan jalankan migrasi + seed:**
    ```bash
-   npm run db:migrate
+   npx prisma migrate deploy
    npm run db:seed
+   ```
+   `npm run db:seed` membutuhkan `SEED_ADMIN_EMAIL` dan `SEED_ADMIN_PASSWORD` di `.env` (password 8–128 karakter dan ≤ 72 byte UTF-8) untuk membuat akun admin awal; tanpa keduanya seed hanya mengisi kategori/profil/kriteria. Untuk data demo **fiktif** di database lokal saja (jangan untuk produksi/impor):
+   ```bash
+   npm run db:seed:demo
    ```
 
 4. **Jalankan server development:**
    ```bash
    npm run dev
    ```
-   Buka [http://localhost:3000](http://localhost:3000).
+   Buka [http://localhost:3000](http://localhost:3000). Auth.js dikonfigurasi `trustHost: true` untuk proxy/Vercel sehingga login lokal tidak memerlukan variabel tambahan; jangan mengarahkan Host publik ke server tanpa reverse proxy tepercaya.
 
 ---
 
@@ -77,13 +84,15 @@ Sebelum mulai mengubah kode, baca dokumen utama di folder `docs/`:
 | Perintah | Kegunaan |
 |---|---|
 | `npm run dev` | Menjalankan server development Next.js |
-| `npm run build` | Build produksi Next.js |
+| `npm run build` | `prisma generate && next build`; bila `prisma generate` terkena `EPERM` di Windows lokal, `npx next build` tetap memverifikasi build |
 | `npm run start` | Menjalankan hasil build produksi |
 | `npm run lint` | Menjalankan ESLint |
 | `npm run typecheck` | Pemeriksaan tipe TypeScript (`tsc --noEmit`) |
-| `npm run test` | Menjalankan unit test Vitest |
-| `npm run db:migrate` | Menjalankan `prisma migrate dev` (lokal) |
-| `npm run db:seed` | Menjalankan `prisma db seed` |
+| `npm run test` | Menjalankan unit/integration test Vitest |
+| `npm run db:migrate` | Menjalankan `prisma migrate dev` untuk pengembangan skema lokal |
+| `npm run db:seed` | Menjalankan seed inti idempotent (kategori, profil, kriteria, admin awal) |
+| `npm run db:seed:demo` | Mengisi 10 tempat **fiktif** khusus demo lokal (bukan data terverifikasi) |
+| `npm run db:import-seed -- --file docs/seed-locations.csv [--apply]` | Dry-run (default) atau terapkan impor CSV lokasi terverifikasi dengan proteksi FIELD/provenance |
 
 ---
 
@@ -92,23 +101,23 @@ Sebelum mulai mengubah kode, baca dokumen utama di folder `docs/`:
 | Peran | Folder / Area |
 |---|---|
 | **INT** | `README.md`, `.env.example`, `.github/`, `docs/`, `scripts/`, konfigurasi deploy |
-| **BE** | `prisma/`, `src/server/`, `src/app/api/`, `src/actions/`, `src/lib/`, `src/config/`, `src/auth.ts`, `src/middleware.ts`, `tests/` |
+| **BE** | `prisma/`, `src/server/`, `src/app/api/`, `src/actions/`, `src/lib/`, `src/config/`, `src/auth.ts`, `src/auth.config.ts`, `src/proxy.ts`, `tests/` |
 | **FE** | `src/components/`, `src/app/**/page.tsx`, `src/app/**/layout.tsx`, `src/app/globals.css`, `public/` |
 
 ---
 
 ## Akun Demo
 
-*(Akan diisi setelah seed dan autentikasi selesai diimplementasikan. Jangan gunakan kredensial produksi atau data pribadi sungguhan.)*
+Tidak ada kredensial yang di-commit ke repositori. Akun admin awal dibuat oleh `npm run db:seed` dari `SEED_ADMIN_EMAIL` dan `SEED_ADMIN_PASSWORD` di environment lokal/Vercel; kontributor dibuat lewat `/register`. Jangan gunakan kredensial produksi atau data pribadi sungguhan di dokumentasi/chat.
 
-- **Admin:** —
-- **Kontributor:** —
+- **Admin:** dibuat dari variabel seed (tidak ditampilkan)
+- **Kontributor:** daftar sendiri melalui `/register`
 
 ---
 
 ## Deployment
 
-*(Akan diisi setelah deployment produksi aktif. Lihat panduan lengkap di [docs/DEPLOY.md](docs/DEPLOY.md).)*
+Lihat panduan lengkap di [docs/DEPLOY.md](docs/DEPLOY.md).
 
-- **URL Aplikasi:** —
-- **Status:** Skeleton Hari 1
+- **URL Aplikasi:** belum ada — belum di-push/di-deploy
+- **Status:** implementasi P0 dan perbaikan H7/H8 tersedia lokal; verifikasi lokal (unit test, typecheck, lint, build, PostgreSQL lokal, HTTP/Auth.js) lulus, sedangkan uji browser/SR/zoom/320px dan deploy produksi **belum dilakukan** (menunggu data terverifikasi, akses, dan izin eksplisit)

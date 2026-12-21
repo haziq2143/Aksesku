@@ -126,7 +126,7 @@ Konvensi ASCII: `[ ]` tombol, `( )` radio, `▸` item yang bisa dibuka, `●◆�
 └──────────────────────────────┘
 ```
 
-Bottom sheet punya tiga posisi: tertutup (hanya judul + jumlah, 72px), setengah, penuh. Memilih marker atau item daftar membuka detail ringkas di sheet setengah.
+Bottom sheet punya tiga posisi: tertutup (hanya judul + jumlah, 72px), setengah, penuh. Memilih marker atau item daftar membuka detail ringkas di sheet setengah. Saat halaman pertama dimuat **tidak ada lokasi yang dipilih otomatis**; detail hanya terbuka dari aksi eksplisit pengguna. Mobile memiliki filter kategori + reset, state memuat/kosong/error dengan tombol "Coba lagi", legenda yang dapat dibuka/ditutup, serta kontrol zoom peta yang tetap terlihat di atas sheet.
 
 ### 3.2 Peta (desktop 1280px)
 
@@ -149,6 +149,8 @@ Bottom sheet punya tiga posisi: tertutup (hanya judul + jumlah, 72px), setengah,
  panel kiri 400px, bisa discroll; detail ringkas menggantikan daftar
  di panel yang sama dengan tombol "← Kembali ke daftar".
 ```
+
+Filter profil dan kategori tersinkron ke URL (`?profile=&category=`) memakai `window.history.replaceState` tanpa memuat ulang/scroll; nilai query awal divalidasi di server (nilai tidak valid kembali ke default).
 
 ### 3.3 Detail fasilitas `/places/[id]`
 
@@ -242,10 +244,10 @@ Setiap komponen wajib punya keadaan: default, hover, fokus, aktif, nonaktif, mem
 
 | Komponen | Deskripsi | Catatan keadaan |
 |---|---|---|
-| `ProfileSwitcher` | 4 tombol segmented, ikon + teks, radiogroup. Aktif: latar `--primary`, teks putih, centang kecil. | Mengubah query `?profile=`; fokus tetap pada tombol; mengumumkan "Menampilkan skor untuk tunanetra". |
+| `ProfileSwitcher` | 4 tombol segmented, ikon + teks, `role="radiogroup"`/`role="radio"`. Aktif: latar `--primary`, teks putih, centang kecil. | Roving `tabIndex`; panah kiri/kanan/atas/bawah serta Home/End memindahkan pilihan; disabled saat memuat; fokus tetap pada tombol; mengumumkan "Menampilkan skor untuk ...". |
 | `ScoreBadge` | Ikon bentuk + angka + label teks. Varian `solid` (di peta/panel) dan `tint` (di daftar). Varian `unavailable` untuk "Data belum tersedia". | Tidak pernah hanya warna. |
 | `DataQualityNote` | Baris keterangan: "4 kontributor · 88% item terisi · diperbarui 12 Des". Bila terbatas, tampil lencana "Data terbatas" bergaris putus + penjelasan satu kalimat. | Selalu ada di dekat skor. |
-| `MapMarker` | Divicon SVG 40px (area sentuh 44px): bentuk per label, warna solid, tepi putih 2px agar terbaca di atas tile OSM. | Terpilih: cincin `--ink` 3px + ukuran 48px. Fokus: cincin fokus ganda. |
+| `MapMarker` | Divicon SVG 40px (area sentuh 44px): bentuk per label, warna solid, tepi putih 2px agar terbaca di atas tile OSM. | Terpilih: cincin `--ink` 3px + ukuran 48px. Fokus: cincin fokus ganda. Setiap marker adalah `role="button"` dengan `aria-label` nama + skor/label, `aria-pressed`, ID stabil, dan dapat diaktifkan dengan keyboard. |
 | `PlaceListItem` | Baris: ikon bentuk, nama, kategori, skor + label. Dipisah garis `--line`, tanpa bayangan. | Aktif/terpilih: latar tint `--primary` 8%, bar kiri 4px `--primary`. |
 | `BottomSheet` / `SidePanel` | Sheet ponsel (3 posisi) dan panel samping desktop. Esc menutup; fokus kembali ke marker/daftar pemicu. | `role="dialog"` hanya bila modal; di peta pakai `region` dengan label. |
 | `CategoryBar` | Satu baris: kode+nama kategori, batang, angka. | Batang tidak berarti tanpa angka. |
@@ -265,6 +267,7 @@ Aturan: kalimat huruf kecil biasa, kata kerja jelas, satu nama per aksi di selur
 | Kolom cari | Placeholder: "Cari nama tempat" |
 | Pemilih profil | Label grup: "Tampilkan skor untuk" ; tombol: "Kursi roda", "Tunanetra", "Tuli", "Lansia" |
 | Hasil | "12 tempat untuk kursi roda" |
+| Simulasi landing | "Simulasi visual: peta dan kartu di bawah memakai data contoh fiktif untuk memperlihatkan cara skor bekerja." + label "Data contoh (simulasi)"; CTA mengarah ke `/map?profile=&category=` untuk fasilitas nyata. |
 | Data terbatas | "Data terbatas: baru 1 kontributor dan 30% item terisi. Skor bisa berubah setelah ada penilaian lain." |
 | Data belum tersedia | "Belum ada penilaian untuk tempat ini. Jadilah yang pertama menilai." |
 | Keterangan skor | "Skor ini dari penilaian kontributor dan sudah dimoderasi. Ini bukan sertifikasi resmi." |
@@ -297,6 +300,8 @@ Aturan: kalimat huruf kecil biasa, kata kerja jelas, satu nama per aksi di selur
 - Tile OpenStreetMap standar; boleh diredam dengan `filter: saturate(.6) contrast(.95)` pada tile pane agar marker menonjol, selama nama jalan tetap terbaca (periksa visual).
 - Klaster: lingkaran `--ink` dengan angka putih; saat dibuka, marker anak muncul tanpa animasi yang menutupi interaksi.
 - Marker diambil dari `GET /api/places` per `bbox`; jangan menggambar ulang seluruh marker saat hanya panel yang berubah.
+- Kontrol zoom peta, legenda (`aria-controls` + Escape), inspector/panel detail, dan bottom sheet dapat ditutup dengan Escape; fokus dikembalikan ke pemicu yang masih terlihat (kartu daftar, marker, toggle sheet, atau kontainer peta).
+- Saat `GET /api/places` gagal, kosongkan data basi (jangan menampilkan marker lama) dan tampilkan error + tombol "Coba lagi" di desktop maupun mobile.
 
 ## 8. Tinjauan terhadap pola generik (sudah dilakukan)
 

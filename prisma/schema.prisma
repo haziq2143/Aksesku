@@ -153,6 +153,9 @@ model Submission {
 
   answers SubmissionAnswer[]
 
+  // Indeks unik parsial (PENDING/APPROVED per userId+placeId) dibuat lewat
+  // migrasi 20261221050000_submission_active_unique; Prisma schema tidak
+  // merepresentasikan partial index sehingga dijaga di level PostgreSQL.
   @@index([placeId, status])
   @@index([userId, placeId, status])
   @@index([status, createdAt])

@@ -120,7 +120,9 @@ export async function rejectPlace(
 
     if (result.ok) {
       revalidatePath("/admin");
+      revalidatePath("/map");
       revalidatePath("/me/submissions");
+      revalidatePath(`/places/${result.data.placeId}`);
     }
 
     return result;

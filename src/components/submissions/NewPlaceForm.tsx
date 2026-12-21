@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { proposePlace } from "@/actions/places";
+import { scrollToTopRespectingMotion } from "@/lib/scroll";
 import {
   Button,
   SelectField,
@@ -125,7 +126,7 @@ export function NewPlaceForm() {
         placeId: result.data.placeId,
         message: result.message,
       });
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      scrollToTopRespectingMotion();
     } catch {
       setFormError(
         "Gagal mengirim pengajuan lokasi. Periksa koneksi lalu coba lagi."

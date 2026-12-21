@@ -3,7 +3,7 @@
 import Link from "next/link";
 import {
   getScoreLabel,
-  roundScore,
+  toDisplayScore,
   type ProfileApiCode,
   type ScoreLabelKey,
 } from "@/config/scoring";
@@ -64,7 +64,7 @@ export function MapPlaceCard({
   onSelect,
 }: MapPlaceCardProps) {
   const token = getScoreLabel(place.score);
-  const rounded = place.score === null ? null : Math.round(roundScore(place.score));
+  const rounded = toDisplayScore(place.score);
   const fillPercent = rounded === null ? 0 : Math.max(4, Math.min(100, rounded));
 
   return (
@@ -151,13 +151,13 @@ export function MapPlaceCard({
         <div className="flex items-center gap-1.5">
           <Link
             href={`/places/${place.id}/contribute`}
-            className="inline-flex min-h-9 items-center rounded-control border border-line bg-canvas px-2.5 text-[12px] font-bold text-ink hover:border-primary hover:bg-primary-tint hover:text-primary"
+            className="inline-flex min-h-11 items-center rounded-control border border-line bg-canvas px-3 text-[13px] font-bold text-ink hover:border-primary hover:bg-primary-tint hover:text-primary"
           >
             Nilai
           </Link>
           <Link
             href={`/places/${place.id}?profile=${profile}`}
-            className="inline-flex min-h-9 items-center gap-0.5 rounded-control border border-line bg-surface px-2.5 text-[12px] font-bold text-primary hover:bg-primary-tint"
+            className="inline-flex min-h-11 items-center gap-0.5 rounded-control border border-line bg-surface px-3 text-[13px] font-bold text-primary hover:bg-primary-tint"
           >
             <span>Rincian</span>
             <ChevronRightIcon size={14} />

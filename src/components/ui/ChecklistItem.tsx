@@ -57,7 +57,7 @@ export function ChecklistItem({
             <label
               key={option.value}
               htmlFor={inputId}
-              className={`relative flex min-h-14 cursor-pointer items-center justify-between gap-2 rounded-control border-2 px-3.5 py-2.5 text-base font-bold transition-colors ${
+              className={`checklist-option relative flex min-h-14 cursor-pointer items-center justify-between gap-2 rounded-control border-2 px-3.5 py-2.5 text-base font-bold transition-colors ${
                 isSelected
                   ? "border-primary bg-primary-tint text-ink"
                   : "border-line-strong bg-surface text-ink hover:bg-canvas"

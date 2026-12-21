@@ -11,6 +11,7 @@ import {
   type ActionResult,
 } from "@/server/action-result";
 import type { SessionUser } from "@/server/auth-guards";
+import { lockPlaceRow } from "@/server/place-lock";
 import { recalculatePlace } from "@/server/score/recalculatePlace";
 
 const submissionIdSchema = z.object({
@@ -30,54 +31,74 @@ const placeIdSchema = z.object({
 export type SubmissionModerationInput = z.infer<typeof submissionIdSchema>;
 export type PlaceModerationInput = z.infer<typeof placeIdSchema>;
 
+export type ApproveSubmissionOutcome =
+  | { status: "approved"; placeId: string; alreadyApproved: boolean }
+  | { status: "superseded"; placeId: string }
+  | { status: "not_found" };
+
+export type RejectSubmissionOutcome =
+  | { status: "rejected"; placeId: string; alreadyRejected: boolean }
+  | { status: "superseded"; placeId: string }
+  | { status: "not_found" };
+
+export type UpdatePlaceStatusOutcome = {
+  found: boolean;
+  transitioned: boolean;
+};
+
 export type ModerationRepo = {
-  findSubmissionById(id: string): Promise<{
-    id: string;
-    placeId: string;
-    userId: string;
-    status: SubmissionStatus;
-  } | null>;
   approveSubmissionAndRecalculate(params: {
     submissionId: string;
-    placeId: string;
-    userId: string;
-  }): Promise<void>;
+  }): Promise<ApproveSubmissionOutcome>;
   rejectSubmissionAndMaybeRecalculate(params: {
     submissionId: string;
-    placeId: string;
-    wasApproved: boolean;
-  }): Promise<void>;
-  findPlaceById(id: string): Promise<{
-    id: string;
-    status: PlaceStatus;
-  } | null>;
-  updatePlaceStatus(placeId: string, status: PlaceStatus): Promise<void>;
+  }): Promise<RejectSubmissionOutcome>;
+  updatePlaceStatus(
+    placeId: string,
+    status: PlaceStatus
+  ): Promise<UpdatePlaceStatusOutcome>;
 };
 
 export function createPrismaModerationRepo(db: PrismaClient): ModerationRepo {
   return {
-    findSubmissionById: (id) =>
-      db.submission.findUnique({
-        where: { id },
-        select: {
-          id: true,
-          placeId: true,
-          userId: true,
-          status: true,
-        },
-      }),
+    approveSubmissionAndRecalculate: async ({ submissionId }) =>
+      db.$transaction(async (tx): Promise<ApproveSubmissionOutcome> => {
+        const initial = await tx.submission.findUnique({
+          where: { id: submissionId },
+          select: { placeId: true },
+        });
+        if (!initial) return { status: "not_found" };
 
-    approveSubmissionAndRecalculate: async ({
-      submissionId,
-      placeId,
-      userId,
-    }) => {
-      await db.$transaction(async (tx) => {
+        await lockPlaceRow(tx, initial.placeId);
+
+        // Re-read setelah lock: status bisa berubah oleh submit/supersede atau
+        // moderator lain di antara validasi awal dan transaksi ini.
+        const current = await tx.submission.findUnique({
+          where: { id: submissionId },
+          select: {
+            id: true,
+            placeId: true,
+            userId: true,
+            status: true,
+          },
+        });
+        if (!current) return { status: "not_found" };
+        if (current.status === SubmissionStatus.SUPERSEDED) {
+          return { status: "superseded", placeId: current.placeId };
+        }
+        if (current.status === SubmissionStatus.APPROVED) {
+          return {
+            status: "approved",
+            placeId: current.placeId,
+            alreadyApproved: true,
+          };
+        }
+
         // Pastikan FR-09: tidak ada submission APPROVED lain milik user+place sama
         await tx.submission.updateMany({
           where: {
-            userId,
-            placeId,
+            userId: current.userId,
+            placeId: current.placeId,
             status: SubmissionStatus.APPROVED,
             id: { not: submissionId },
           },
@@ -91,39 +112,73 @@ export function createPrismaModerationRepo(db: PrismaClient): ModerationRepo {
           data: { status: SubmissionStatus.APPROVED },
         });
 
-        await recalculatePlace(placeId, tx);
-      });
-    },
+        await recalculatePlace(current.placeId, tx);
 
-    rejectSubmissionAndMaybeRecalculate: async ({
-      submissionId,
-      placeId,
-      wasApproved,
-    }) => {
-      await db.$transaction(async (tx) => {
+        return {
+          status: "approved",
+          placeId: current.placeId,
+          alreadyApproved: false,
+        };
+      }),
+
+    rejectSubmissionAndMaybeRecalculate: async ({ submissionId }) =>
+      db.$transaction(async (tx): Promise<RejectSubmissionOutcome> => {
+        const initial = await tx.submission.findUnique({
+          where: { id: submissionId },
+          select: { placeId: true },
+        });
+        if (!initial) return { status: "not_found" };
+
+        await lockPlaceRow(tx, initial.placeId);
+
+        const current = await tx.submission.findUnique({
+          where: { id: submissionId },
+          select: { placeId: true, status: true },
+        });
+        if (!current) return { status: "not_found" };
+        if (current.status === SubmissionStatus.SUPERSEDED) {
+          return { status: "superseded", placeId: current.placeId };
+        }
+        if (current.status === SubmissionStatus.REJECTED) {
+          return {
+            status: "rejected",
+            placeId: current.placeId,
+            alreadyRejected: true,
+          };
+        }
+
         await tx.submission.update({
           where: { id: submissionId },
           data: { status: SubmissionStatus.REJECTED },
         });
 
-        if (wasApproved) {
-          await recalculatePlace(placeId, tx);
+        if (current.status === SubmissionStatus.APPROVED) {
+          await recalculatePlace(current.placeId, tx);
         }
-      });
-    },
 
-    findPlaceById: (id) =>
-      db.place.findUnique({
-        where: { id },
-        select: { id: true, status: true },
+        return {
+          status: "rejected",
+          placeId: current.placeId,
+          alreadyRejected: false,
+        };
       }),
 
-    updatePlaceStatus: async (placeId, status) => {
-      await db.place.update({
-        where: { id: placeId },
-        data: { status },
-      });
-    },
+    updatePlaceStatus: async (placeId, status) =>
+      db.$transaction(async (tx): Promise<UpdatePlaceStatusOutcome> => {
+        const updated = await tx.place.updateMany({
+          where: { id: placeId, status: { not: status } },
+          data: { status },
+        });
+        if (updated.count > 0) {
+          return { found: true, transitioned: true };
+        }
+
+        const existing = await tx.place.findUnique({
+          where: { id: placeId },
+          select: { id: true },
+        });
+        return { found: Boolean(existing), transitioned: false };
+      }),
   };
 }
 
@@ -163,43 +218,29 @@ export async function approveSubmissionService(
     );
   }
 
-  const submission = await repo.findSubmissionById(parsed.data.submissionId);
-  if (!submission) {
+  const outcome = await repo.approveSubmissionAndRecalculate({
+    submissionId: parsed.data.submissionId,
+  });
+
+  if (outcome.status === "not_found") {
     return actionErr("NOT_FOUND", "Kontribusi tidak ditemukan.");
   }
-
-  if (submission.status === SubmissionStatus.SUPERSEDED) {
+  if (outcome.status === "superseded") {
     return actionErr(
       "CONFLICT",
       "Kontribusi ini sudah digantikan oleh revisi terbaru dan tidak dapat disetujui."
     );
   }
 
-  // Idempotent bila sudah APPROVED
-  if (submission.status === SubmissionStatus.APPROVED) {
-    return actionOk(
-      {
-        submissionId: submission.id,
-        status: "approved",
-        placeId: submission.placeId,
-      },
-      "Penilaian sudah disetujui sebelumnya."
-    );
-  }
-
-  await repo.approveSubmissionAndRecalculate({
-    submissionId: submission.id,
-    placeId: submission.placeId,
-    userId: submission.userId,
-  });
-
   return actionOk(
     {
-      submissionId: submission.id,
+      submissionId: parsed.data.submissionId,
       status: "approved",
-      placeId: submission.placeId,
+      placeId: outcome.placeId,
     },
-    "Penilaian disetujui. Skor diperbarui."
+    outcome.alreadyApproved
+      ? "Penilaian sudah disetujui sebelumnya."
+      : "Penilaian disetujui. Skor diperbarui."
   );
 }
 
@@ -226,42 +267,29 @@ export async function rejectSubmissionService(
     );
   }
 
-  const submission = await repo.findSubmissionById(parsed.data.submissionId);
-  if (!submission) {
+  const outcome = await repo.rejectSubmissionAndMaybeRecalculate({
+    submissionId: parsed.data.submissionId,
+  });
+
+  if (outcome.status === "not_found") {
     return actionErr("NOT_FOUND", "Kontribusi tidak ditemukan.");
   }
-
-  if (submission.status === SubmissionStatus.SUPERSEDED) {
+  if (outcome.status === "superseded") {
     return actionErr(
       "CONFLICT",
       "Kontribusi yang sudah digantikan tidak perlu ditolak."
     );
   }
 
-  if (submission.status === SubmissionStatus.REJECTED) {
-    return actionOk(
-      {
-        submissionId: submission.id,
-        status: "rejected",
-        placeId: submission.placeId,
-      },
-      "Penilaian sudah ditolak sebelumnya."
-    );
-  }
-
-  await repo.rejectSubmissionAndMaybeRecalculate({
-    submissionId: submission.id,
-    placeId: submission.placeId,
-    wasApproved: submission.status === SubmissionStatus.APPROVED,
-  });
-
   return actionOk(
     {
-      submissionId: submission.id,
+      submissionId: parsed.data.submissionId,
       status: "rejected",
-      placeId: submission.placeId,
+      placeId: outcome.placeId,
     },
-    "Penilaian ditolak."
+    outcome.alreadyRejected
+      ? "Penilaian sudah ditolak sebelumnya."
+      : "Penilaian ditolak."
   );
 }
 
@@ -282,24 +310,20 @@ export async function approvePlaceService(
     );
   }
 
-  const place = await repo.findPlaceById(parsed.data.placeId);
-  if (!place) {
+  // Place baru yang disetujui tidak diberi skor palsu (tampil "Data belum tersedia")
+  const outcome = await repo.updatePlaceStatus(
+    parsed.data.placeId,
+    PlaceStatus.APPROVED
+  );
+  if (!outcome.found) {
     return actionErr("NOT_FOUND", "Lokasi tidak ditemukan.");
   }
 
-  if (place.status === PlaceStatus.APPROVED) {
-    return actionOk(
-      { placeId: place.id, status: "approved" },
-      "Lokasi sudah disetujui sebelumnya."
-    );
-  }
-
-  // Place baru yang disetujui tidak diberi skor palsu (tampil "Data belum tersedia")
-  await repo.updatePlaceStatus(place.id, PlaceStatus.APPROVED);
-
   return actionOk(
-    { placeId: place.id, status: "approved" },
-    "Lokasi disetujui dan kini tampil di peta publik."
+    { placeId: parsed.data.placeId, status: "approved" },
+    outcome.transitioned
+      ? "Lokasi disetujui dan kini tampil di peta publik."
+      : "Lokasi sudah disetujui sebelumnya."
   );
 }
 
@@ -320,22 +344,18 @@ export async function rejectPlaceService(
     );
   }
 
-  const place = await repo.findPlaceById(parsed.data.placeId);
-  if (!place) {
+  const outcome = await repo.updatePlaceStatus(
+    parsed.data.placeId,
+    PlaceStatus.REJECTED
+  );
+  if (!outcome.found) {
     return actionErr("NOT_FOUND", "Lokasi tidak ditemukan.");
   }
 
-  if (place.status === PlaceStatus.REJECTED) {
-    return actionOk(
-      { placeId: place.id, status: "rejected" },
-      "Pengajuan lokasi sudah ditolak sebelumnya."
-    );
-  }
-
-  await repo.updatePlaceStatus(place.id, PlaceStatus.REJECTED);
-
   return actionOk(
-    { placeId: place.id, status: "rejected" },
-    "Pengajuan lokasi ditolak."
+    { placeId: parsed.data.placeId, status: "rejected" },
+    outcome.transitioned
+      ? "Pengajuan lokasi ditolak."
+      : "Pengajuan lokasi sudah ditolak sebelumnya."
   );
 }

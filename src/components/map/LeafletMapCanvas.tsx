@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import L from "leaflet";
 import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from "react-leaflet";
-import type { ScoreLabelKey } from "@/config/scoring";
+import { toDisplayScore, type ScoreLabelKey } from "@/config/scoring";
+import { buildPinHtml } from "./pin-html";
 
 export type MapPlaceMarker = {
   id: string;
@@ -34,51 +35,11 @@ type LeafletMapCanvasProps = {
 const DEFAULT_CENTER: [number, number] = [-6.3274, 108.3258];
 const DEFAULT_ZOOM = 15;
 
-/**
- * Menghasilkan SVG marker geometris unik per label skor (docs/DESIGN.md §2.2 & §4).
- * Setiap label punya bentuk berbeda + warna solid AA + tepi putih 2.5px + angka skor.
- */
-function buildPinHtml(place: MapPlaceMarker, isSelected: boolean): string {
-  const displayValue =
-    place.score === null ? "?" : String(Math.round(place.score));
-  const strokeOuter = isSelected ? "#10222B" : "#FFFFFF";
-  const outerWidth = isSelected ? 3.5 : 2.5;
-  const size = isSelected ? 46 : 38;
-  const fill = place.color;
-
-  let shapeSvg = "";
-  switch (place.label_key) {
-    case "very_accessible":
-      shapeSvg = `<circle cx="22" cy="22" r="17" fill="${fill}" stroke="${strokeOuter}" stroke-width="${outerWidth}" />`;
-      break;
-    case "fairly_accessible":
-      shapeSvg = `<path d="M22 4.5L39.5 36.5H4.5L22 4.5Z" fill="${fill}" stroke="${strokeOuter}" stroke-width="${outerWidth}" stroke-linejoin="round" />`;
-      break;
-    case "limited":
-      shapeSvg = `<path d="M22 3.5L40.5 22L22 40.5L3.5 22L22 3.5Z" fill="${fill}" stroke="${strokeOuter}" stroke-width="${outerWidth}" stroke-linejoin="round" />`;
-      break;
-    case "hard_to_access":
-      shapeSvg = `<rect x="5" y="5" width="34" height="34" rx="5" fill="${fill}" stroke="${strokeOuter}" stroke-width="${outerWidth}" />`;
-      break;
-    case "unavailable":
-      shapeSvg = `<circle cx="22" cy="22" r="16.5" fill="${fill}" stroke="${strokeOuter}" stroke-width="${outerWidth}" stroke-dasharray="4 2.5" />`;
-      break;
-  }
-
-  const textY = place.label_key === "fairly_accessible" ? 30 : 26;
-  const focusRing = isSelected
-    ? `<circle cx="22" cy="22" r="21.5" fill="none" stroke="#FFB703" stroke-width="2.5" />`
-    : "";
-
-  return `
-    <div class="aksesku-pin-btn" data-selected="${isSelected ? "true" : "false"}" title="${place.name.replace(/"/g, "&quot;")} — ${place.label}">
-      <svg width="${size}" height="${size}" viewBox="0 0 44 44" style="filter: drop-shadow(0 4px 8px rgba(16,34,43,0.24)); overflow: visible;">
-        ${focusRing}
-        ${shapeSvg}
-        <text x="22" y="${textY}" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="800">${displayValue}</text>
-      </svg>
-    </div>
-  `;
+function getMarkerAriaLabel(place: MapPlaceMarker): string {
+  const displayScore = toDisplayScore(place.score);
+  return `${place.name}, ${place.label}${
+    displayScore !== null ? `, skor ${displayScore} dari 100` : ""
+  }`;
 }
 
 function createPinIcon(place: MapPlaceMarker, isSelected: boolean): L.DivIcon {
@@ -150,7 +111,11 @@ function FloatingZoomControls({ zoom }: { zoom: number }) {
   }
 
   return (
-    <div className="leaflet-bottom leaflet-right pointer-events-none !bottom-7 !right-4 z-[400] hidden lg:block">
+    <div
+      role="group"
+      aria-label="Kontrol zoom peta"
+      className="leaflet-bottom leaflet-right pointer-events-none !bottom-[96px] !right-3 z-[400] lg:!bottom-7 lg:!right-4"
+    >
       <div className="pointer-events-auto flex items-center gap-1.5">
         <button
           type="button"
@@ -165,18 +130,18 @@ function FloatingZoomControls({ zoom }: { zoom: number }) {
           </svg>
         </button>
 
-        <div className="inline-flex h-11 items-center rounded-card border border-line bg-surface px-1 shadow-float">
+        <div className="inline-flex items-center rounded-card border border-line bg-surface p-0.5 shadow-float">
           <button
             type="button"
             onClick={() => map.zoomOut()}
             aria-label="Perkecil peta"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-control text-lg font-bold text-ink hover:bg-canvas"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-control text-lg font-bold text-ink hover:bg-canvas"
           >
             −
           </button>
           <span
             aria-label={`Tingkat perbesaran ${zoomPercent} persen`}
-            className="min-w-[52px] text-center text-[13px] font-bold text-ink tabular-nums"
+            className="min-w-[48px] text-center text-[13px] font-bold text-ink tabular-nums"
           >
             {zoomPercent}%
           </span>
@@ -184,7 +149,7 @@ function FloatingZoomControls({ zoom }: { zoom: number }) {
             type="button"
             onClick={() => map.zoomIn()}
             aria-label="Perbesar peta"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-control text-lg font-bold text-ink hover:bg-canvas"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-control text-lg font-bold text-ink hover:bg-canvas"
           >
             +
           </button>
@@ -233,6 +198,8 @@ export function LeafletMapCanvas({
 
       {places.map((place) => {
         const isSelected = place.id === selectedId;
+        const markerLabel = getMarkerAriaLabel(place);
+
         return (
           <Marker
             key={`${place.id}-${place.label_key}-${place.score ?? "null"}-${isSelected ? "1" : "0"}`}
@@ -240,8 +207,18 @@ export function LeafletMapCanvas({
             icon={createPinIcon(place, isSelected)}
             zIndexOffset={isSelected ? 500 : 0}
             title={`${place.name} — ${place.label}`}
-            alt={`${place.name}, ${place.label}${place.score !== null ? `, skor ${Math.round(place.score)}` : ""}`}
+            alt={markerLabel}
             eventHandlers={{
+              add: (event) => {
+                const marker = event.target as L.Marker;
+                const element = marker.getElement();
+                if (!element) return;
+                element.id = `map-marker-${place.id}`;
+                element.dataset.placeId = place.id;
+                element.setAttribute("role", "button");
+                element.setAttribute("aria-label", markerLabel);
+                element.setAttribute("aria-pressed", isSelected ? "true" : "false");
+              },
               click: () => onSelectPlace(place.id),
             }}
           />

@@ -25,7 +25,12 @@ export const registerUserSchema = z.object({
   password: z
     .string({ message: "Kata sandi wajib diisi." })
     .min(8, "Kata sandi minimal 8 karakter.")
-    .max(128, "Kata sandi maksimal 128 karakter."),
+    .max(128, "Kata sandi maksimal 128 karakter.")
+    .refine((value) => new TextEncoder().encode(value).length <= 72, {
+      // bcrypt hanya memproses 72 byte pertama; tolak sejak awal agar tidak ada
+      // dua kata sandi berbeda yang diam-diam dianggap sama.
+      message: "Kata sandi maksimal 72 byte (gunakan karakter ASCII atau lebih pendek).",
+    }),
 });
 
 export type RegisterUserInput = z.infer<typeof registerUserSchema>;

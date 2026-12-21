@@ -1,4 +1,4 @@
-import { getScoreLabel, roundScore, type ScoreLabelKey } from "@/config/scoring";
+import { getScoreLabel, toDisplayScore, type ScoreLabelKey } from "@/config/scoring";
 import { ChevronRightIcon, ScoreShapeIcon } from "./Icons";
 
 export type PlaceListItemProps = {
@@ -36,7 +36,7 @@ export function PlaceListItem({
   onSelect,
 }: PlaceListItemProps) {
   const token = getScoreLabel(score);
-  const rounded = score === null ? null : Math.round(roundScore(score));
+  const rounded = toDisplayScore(score);
 
   return (
     <button
@@ -60,6 +60,11 @@ export function PlaceListItem({
 
         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[13px] text-ink-muted">
           <span className="font-bold text-ink">{token.label}</span>
+          <span className="sr-only">
+            {rounded === null
+              ? "Skor belum tersedia."
+              : `Skor ${rounded} dari 100.`}
+          </span>
           {score !== null && (
             <>
               <span aria-hidden="true">·</span>

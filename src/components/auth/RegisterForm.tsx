@@ -96,7 +96,7 @@ export function RegisterForm({ callbackUrl }: RegisterFormProps) {
           name="password"
           type="password"
           label="Kata sandi"
-          helpText="Minimal 8 karakter."
+          helpText="Minimal 8 karakter; maksimal 72 byte (gunakan karakter ASCII atau lebih pendek)."
           autoComplete="new-password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}

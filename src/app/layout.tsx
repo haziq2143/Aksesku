@@ -54,7 +54,7 @@ export default async function RootLayout({
           Lewati ke konten
         </a>
         <SiteHeader user={user} />
-        <main id="main-content" className="flex flex-1 flex-col">
+        <main id="main-content" tabIndex={-1} className="flex flex-1 flex-col outline-none">
           {children}
         </main>
         <SiteFooter isDev={process.env.NODE_ENV === "development"} />

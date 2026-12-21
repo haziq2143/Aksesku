@@ -395,6 +395,20 @@ export function roundScore(rawScore: number): number {
   return Math.round(rawScore * 100) / 100;
 }
 
+/**
+ * Angka skor untuk ditampilkan (integer 0–100).
+ * Sengaja dibulatkan ke bawah setelah pembulatan 2 desimal agar angka yang
+ * tampil tidak pernah melewati ambang label: skor 79,99 tetap tampil "79"
+ * dengan label "Cukup aksesibel", bukan "80" yang terbaca "Sangat aksesibel".
+ */
+export function toDisplayScore(score: number | null): number | null {
+  if (score === null || Number.isNaN(score)) {
+    return null;
+  }
+  const normalized = roundScore(score);
+  return Math.min(100, Math.max(0, Math.floor(normalized)));
+}
+
 export function getScoreLabel(score: number | null): ScoreLabelToken {
   if (score === null || Number.isNaN(score)) {
     return SCORE_LABELS.unavailable;
