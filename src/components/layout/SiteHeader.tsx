@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { AksesKuLogo } from "@/components/brand/AksesKuLogo";
 
 export type HeaderUser = {
   id: string;
@@ -15,27 +16,7 @@ type SiteHeaderProps = {
 };
 
 function BrandMark() {
-  return (
-    <span
-      aria-hidden="true"
-      className="inline-flex h-10 w-10 items-center justify-center rounded-[13px] bg-primary text-white shadow-[0_8px_18px_rgba(24,92,70,.18)]"
-    >
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-        <path
-          d="M12 2.5C7.6 2.5 4 6.1 4 10.5c0 5.3 6.3 10.1 7.4 10.9a1 1 0 0 0 1.2 0c1.1-.8 7.4-5.6 7.4-10.9 0-4.4-3.6-8-8-8Z"
-          stroke="currentColor"
-          strokeWidth="2"
-        />
-        <path
-          d="M8.5 11.2l2.3 2.3 4.7-4.7"
-          stroke="currentColor"
-          strokeWidth="2.3"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
-    </span>
-  );
+  return <AksesKuLogo size={40} className="shadow-[0_8px_18px_rgba(14,90,107,.18)] rounded-[10px]" />;
 }
 
 export function SiteHeader({ user }: SiteHeaderProps) {

@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { SCORE_LABELS, type ScoreLabelKey } from "@/config/scoring";
 import { ScoreShapeIcon } from "@/components/ui";
+import { CATEGORY_ICON_ITEMS } from "./category-icons";
+import { CategoryIcon } from "./CategoryIcon";
 
 const LEGEND_KEYS: ScoreLabelKey[] = [
   "very_accessible",
@@ -67,6 +69,17 @@ export function MapLegend() {
           Arti bentuk &amp; warna pin
         </p>
         <ul className="space-y-1.5 text-[13px]">
+          <li className="flex items-center gap-2 text-ink">
+            <span
+              aria-hidden="true"
+              className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-pill border-2 border-white bg-primary text-[11px] font-bold text-white shadow-xs"
+            >
+              12
+            </span>
+            <span className="leading-tight">
+              Kelompok tempat (klik untuk perbesar)
+            </span>
+          </li>
           {LEGEND_KEYS.map((key) => {
             const token = SCORE_LABELS[key];
             return (
@@ -81,6 +94,26 @@ export function MapLegend() {
             );
           })}
         </ul>
+
+        <div className="mt-2.5 border-t border-line pt-2.5">
+          <p className="mb-1.5 text-[13px] font-bold text-ink">
+            Ikon kategori fasilitas
+          </p>
+          <ul className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[12px]">
+            {CATEGORY_ICON_ITEMS.map((item) => (
+              <li key={item.slug} className="flex items-center gap-1.5 text-ink">
+                <span
+                  aria-hidden="true"
+                  className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-white text-white shadow-xs"
+                  style={{ backgroundColor: item.color }}
+                >
+                  <CategoryIcon slug={item.slug} size={12} />
+                </span>
+                <span className="leading-tight">{item.label}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
     </aside>
   );

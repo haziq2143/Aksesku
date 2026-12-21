@@ -9,10 +9,11 @@ import {
 } from "@/config/scoring";
 import {
   ChevronRightIcon,
-  MapPinIcon,
   ScoreShapeIcon,
 } from "@/components/ui";
 import type { MapPlaceMarker } from "./LeafletMapCanvas";
+import { CategoryIcon } from "./CategoryIcon";
+import { getCategoryIconColor, getCategoryIconTint } from "./category-icons";
 
 const PILL_CLASS: Record<ScoreLabelKey, string> = {
   very_accessible: "bg-score-very-tint text-ink border-score-very",
@@ -85,8 +86,15 @@ export function MapPlaceCard({
         {/* Baris atas: Nama + Pill status */}
         <div className="flex items-start justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2">
-            <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-control bg-canvas text-primary">
-              <MapPinIcon size={15} />
+            <span
+              aria-hidden="true"
+              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-control border border-line/70"
+              style={{
+                backgroundColor: getCategoryIconTint(place.category.slug),
+                color: getCategoryIconColor(place.category.slug),
+              }}
+            >
+              <CategoryIcon slug={place.category.slug} size={15} />
             </span>
             <h3 className="truncate font-display text-[15px] font-bold leading-snug text-ink">
               {place.name}

@@ -1,0 +1,927 @@
+name,category_slug,address,latitude,longitude,source,source_url,verified_by,verified_at
+Apotek Malinau II,rumah-sakit,,3.5514333,116.6103727,osm,https://www.openstreetmap.org/node/6366856582,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kesehatan Pelabuhan Kelas IIB Wilker Tanjung Selor,rumah-sakit,,2.8697352,117.3858435,osm,https://www.openstreetmap.org/way/1308395314,OpenStreetMap contributors (Overpass API),2026-12-21
+PKM KAYAN SELATAN,rumah-sakit,,1.7230983,114.9611448,osm,https://www.openstreetmap.org/way/726020779,OpenStreetMap contributors (Overpass API),2026-12-21
+PKM Malinau Kota,rumah-sakit,,3.5913515,116.6264746,osm,https://www.openstreetmap.org/way/727096851,OpenStreetMap contributors (Overpass API),2026-12-21
+PKM Malinau Utara,rumah-sakit,,3.5976678,116.6229613,osm,https://www.openstreetmap.org/way/726594492,OpenStreetMap contributors (Overpass API),2026-12-21
+Poskesdes Bambang,rumah-sakit,,3.3047129,117.0769081,osm,https://www.openstreetmap.org/node/6351882244,OpenStreetMap contributors (Overpass API),2026-12-21
+Poskesdes Respen Tangap,rumah-sakit,,3.3071028,117.0767753,osm,https://www.openstreetmap.org/node/6351882223,OpenStreetMap contributors (Overpass API),2026-12-21
+Posyandu Dahlia,rumah-sakit,,3.793729,116.8291992,osm,https://www.openstreetmap.org/way/679619339,OpenStreetMap contributors (Overpass API),2026-12-21
+Posyandu Lumba-lumba,rumah-sakit,,3.3089886,117.5982133,osm,https://www.openstreetmap.org/way/574738391,OpenStreetMap contributors (Overpass API),2026-12-21
+Puskesmas,rumah-sakit,,3.1039026,115.8184657,osm,https://www.openstreetmap.org/way/244041005,OpenStreetMap contributors (Overpass API),2026-12-21
+Puskesmas Aji Kuning,rumah-sakit,,4.1641492,117.8598017,osm,https://www.openstreetmap.org/relation/9421153,OpenStreetMap contributors (Overpass API),2026-12-21
+Puskesmas Gunung Lingkas,rumah-sakit,,3.2975102,117.6020984,osm,https://www.openstreetmap.org/way/1564335442,OpenStreetMap contributors (Overpass API),2026-12-21
+Puskesmas Karang Rejo,rumah-sakit,,3.3060688,117.5852924,osm,https://www.openstreetmap.org/way/1545011941,OpenStreetMap contributors (Overpass API),2026-12-21
+Puskesmas Kayan Hulu,rumah-sakit,,1.7951831,114.9007733,osm,https://www.openstreetmap.org/way/315870069,OpenStreetMap contributors (Overpass API),2026-12-21
+Puskesmas Kujau,rumah-sakit,,3.4583849,117.016325,osm,https://www.openstreetmap.org/node/6361933642,OpenStreetMap contributors (Overpass API),2026-12-21
+Puskesmas Long Alango,rumah-sakit,,2.9117619,115.847029,osm,https://www.openstreetmap.org/way/726087387,OpenStreetMap contributors (Overpass API),2026-12-21
+Puskesmas Long Bawan,rumah-sakit,,3.9063137,115.6969186,osm,https://www.openstreetmap.org/way/1453504043,OpenStreetMap contributors (Overpass API),2026-12-21
+Puskesmas Long Sule,rumah-sakit,,1.3930789,115.7089778,osm,https://www.openstreetmap.org/way/1359749164,OpenStreetMap contributors (Overpass API),2026-12-21
+Puskesmas Mamburungan,rumah-sakit,,3.2919638,117.6270428,osm,https://www.openstreetmap.org/way/577917030,OpenStreetMap contributors (Overpass API),2026-12-21
+Puskesmas Mansalong,rumah-sakit,,3.7548482,116.7444026,osm,https://www.openstreetmap.org/node/6363789850,OpenStreetMap contributors (Overpass API),2026-12-21
+Puskesmas Muruk Rian,rumah-sakit,,3.5734741,116.8234073,osm,https://www.openstreetmap.org/way/679407784,OpenStreetMap contributors (Overpass API),2026-12-21
+Puskesmas Nunukan,rumah-sakit,,4.1411645,117.6508828,osm,https://www.openstreetmap.org/way/1148762871,OpenStreetMap contributors (Overpass API),2026-12-21
+Puskesmas Nunukan Timur,rumah-sakit,,4.1450034,117.6595623,osm,https://www.openstreetmap.org/way/1455900350,OpenStreetMap contributors (Overpass API),2026-12-21
+Puskesmas Pantai Amal,rumah-sakit,,3.2862433,117.652977,osm,https://www.openstreetmap.org/way/574633004,OpenStreetMap contributors (Overpass API),2026-12-21
+Puskesmas Pembantu Binusan,rumah-sakit,,4.0870923,117.6244206,osm,https://www.openstreetmap.org/way/679399796,OpenStreetMap contributors (Overpass API),2026-12-21
+Puskesmas Pembantu Gunawan,rumah-sakit,,3.5479639,116.9056141,osm,https://www.openstreetmap.org/node/6362047981,OpenStreetMap contributors (Overpass API),2026-12-21
+Puskesmas Pembantu Intin,rumah-sakit,,3.7739741,116.7401401,osm,https://www.openstreetmap.org/way/580665315,OpenStreetMap contributors (Overpass API),2026-12-21
+Puskesmas Pembantu Kanduangan,rumah-sakit,,4.2036606,117.3937913,osm,https://www.openstreetmap.org/way/573030687,OpenStreetMap contributors (Overpass API),2026-12-21
+Puskesmas Pembantu Kelapis,rumah-sakit,,3.6336753,116.6647278,osm,https://www.openstreetmap.org/way/384323426,OpenStreetMap contributors (Overpass API),2026-12-21
+Puskesmas Pembantu Sabanar Baru,rumah-sakit,,2.8523591,117.4112362,osm,https://www.openstreetmap.org/way/1451856062,OpenStreetMap contributors (Overpass API),2026-12-21
+Puskesmas Pembantu Salap,rumah-sakit,,3.6557311,116.6914013,osm,https://www.openstreetmap.org/way/679638414,OpenStreetMap contributors (Overpass API),2026-12-21
+Puskesmas Pembantu Sempayang,rumah-sakit,,3.5106213,116.6446196,osm,https://www.openstreetmap.org/way/679992022,OpenStreetMap contributors (Overpass API),2026-12-21
+Puskesmas Pembantu Tabur Lestari,rumah-sakit,,4.1547386,117.2639056,osm,https://www.openstreetmap.org/way/573067106,OpenStreetMap contributors (Overpass API),2026-12-21
+Puskesmas Pembantu Tajan,rumah-sakit,,3.6148285,116.5814556,osm,https://www.openstreetmap.org/way/679638402,OpenStreetMap contributors (Overpass API),2026-12-21
+Puskesmas Pimping,rumah-sakit,,3.0524368,117.2194329,osm,https://www.openstreetmap.org/relation/9414260,OpenStreetMap contributors (Overpass API),2026-12-21
+Puskesmas Pulau Sapi,rumah-sakit,,3.5269981,116.5085135,osm,https://www.openstreetmap.org/way/1545301969,OpenStreetMap contributors (Overpass API),2026-12-21
+PUSKESMAS SANUR,rumah-sakit,,4.0412789,116.9827384,osm,https://www.openstreetmap.org/way/581181857,OpenStreetMap contributors (Overpass API),2026-12-21
+Puskesmas Sebatik,rumah-sakit,,4.1660425,117.8938122,osm,https://www.openstreetmap.org/way/1460425300,OpenStreetMap contributors (Overpass API),2026-12-21
+Puskesmas Sebengkok,rumah-sakit,,3.2967626,117.5939326,osm,https://www.openstreetmap.org/way/1565338786,OpenStreetMap contributors (Overpass API),2026-12-21
+Puskesmas Sekatak,rumah-sakit,,3.298563,117.0635421,osm,https://www.openstreetmap.org/relation/9418807,OpenStreetMap contributors (Overpass API),2026-12-21
+Puskesmas Sembakung,rumah-sakit,,3.8545181,117.0473191,osm,https://www.openstreetmap.org/way/576646959,OpenStreetMap contributors (Overpass API),2026-12-21
+Puskesmas Sesayap Hilir,rumah-sakit,,3.5756675,117.0019193,osm,https://www.openstreetmap.org/way/679618102,OpenStreetMap contributors (Overpass API),2026-12-21
+Puskesmas Sesua,rumah-sakit,,3.4761768,116.6510716,osm,https://www.openstreetmap.org/node/3878677725,OpenStreetMap contributors (Overpass API),2026-12-21
+Puskesmas Setabu,rumah-sakit,,4.0817183,117.7999891,osm,https://www.openstreetmap.org/relation/9421446,OpenStreetMap contributors (Overpass API),2026-12-21
+Puskesmas Setulang,rumah-sakit,,3.4549475,116.4993417,osm,https://www.openstreetmap.org/way/679994399,OpenStreetMap contributors (Overpass API),2026-12-21
+Puskesmas Sungai Nyamuk,rumah-sakit,,4.1460732,117.9095478,osm,https://www.openstreetmap.org/way/1554038146,OpenStreetMap contributors (Overpass API),2026-12-21
+Puskesmas Tanjung Harapan,rumah-sakit,,3.7938786,116.8200626,osm,https://www.openstreetmap.org/way/679619335,OpenStreetMap contributors (Overpass API),2026-12-21
+Puskesmas Tanjung Palas,rumah-sakit,,2.8476877,117.3357743,osm,https://www.openstreetmap.org/way/1511791924,OpenStreetMap contributors (Overpass API),2026-12-21
+Puskesmas Tanjung Selor,rumah-sakit,,2.848735,117.3679621,osm,https://www.openstreetmap.org/way/1293783526,OpenStreetMap contributors (Overpass API),2026-12-21
+Pustu Pelita,rumah-sakit,,3.5753222,116.6129254,osm,https://www.openstreetmap.org/way/732839336,OpenStreetMap contributors (Overpass API),2026-12-21
+Pustu Singai Terang,rumah-sakit,,3.5284549,116.501508,osm,https://www.openstreetmap.org/way/1545301957,OpenStreetMap contributors (Overpass API),2026-12-21
+RS Pratama Sebuku,rumah-sakit,,3.9740527,117.0238725,osm,https://www.openstreetmap.org/way/1456407680,OpenStreetMap contributors (Overpass API),2026-12-21
+RSU Tanjung Selor,rumah-sakit,,2.830158,117.3808,osm,https://www.openstreetmap.org/node/7363711424,OpenStreetMap contributors (Overpass API),2026-12-21
+RSU Tanjung Selor,rumah-sakit,Jalan Cendrawasih No. 055221118,2.83069,117.3808211,osm,https://www.openstreetmap.org/way/791237110,OpenStreetMap contributors (Overpass API),2026-12-21
+RSUD Akhmad Berahim,rumah-sakit,,3.6056258,116.9117315,osm,https://www.openstreetmap.org/way/1544966349,OpenStreetMap contributors (Overpass API),2026-12-21
+RSUD Dr. Jusuf SK,rumah-sakit,Jalan Pulau Irian No.1 Tarakan Tengah,3.3180371,117.6048287,osm,https://www.openstreetmap.org/way/782883580,OpenStreetMap contributors (Overpass API),2026-12-21
+RSUD MALINAU,rumah-sakit,JL. Respen Tubu,3.6031108,116.6094135,osm,https://www.openstreetmap.org/way/725275598,OpenStreetMap contributors (Overpass API),2026-12-21
+Rumah Sakit Pertamina Tarakan,rumah-sakit,,3.322423,117.5745099,osm,https://www.openstreetmap.org/way/1565338834,OpenStreetMap contributors (Overpass API),2026-12-21
+Rumah Sakit Pratama Krayan,rumah-sakit,,3.8663461,115.6640114,osm,https://www.openstreetmap.org/relation/18910081,OpenStreetMap contributors (Overpass API),2026-12-21
+Rumah Sakit Umum Tarakan,rumah-sakit,,3.3402345,117.5605387,osm,https://www.openstreetmap.org/way/1092589797,OpenStreetMap contributors (Overpass API),2026-12-21
+Rumkital Ilyas,rumah-sakit,,3.3079564,117.6004905,osm,https://www.openstreetmap.org/way/1364899867,OpenStreetMap contributors (Overpass API),2026-12-21
+UGD SANUR,rumah-sakit,,4.041841,116.9828576,osm,https://www.openstreetmap.org/way/581181858,OpenStreetMap contributors (Overpass API),2026-12-21
+Ancam,stasiun,,3.113747,117.2463185,osm,https://www.openstreetmap.org/node/9511304060,OpenStreetMap contributors (Overpass API),2026-12-21
+Dermaga Penyeberangan Binalawan,stasiun,,4.0899468,117.7722061,osm,https://www.openstreetmap.org/node/5862624691,OpenStreetMap contributors (Overpass API),2026-12-21
+Halte Jend. Sudirman,stasiun,,3.3096382,117.5841066,osm,https://www.openstreetmap.org/node/14480207720,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Pelabuhan Kayan VI,stasiun,,2.8713532,117.3825658,osm,https://www.openstreetmap.org/way/1308395318,OpenStreetMap contributors (Overpass API),2026-12-21
+PELABUHAN BONGKAR-MUAT BARANG KELAPIS,stasiun,,3.628704,116.6685433,osm,https://www.openstreetmap.org/node/6816441523,OpenStreetMap contributors (Overpass API),2026-12-21
+Pelabuhan Feri Liang Bunyu,stasiun,,4.1039292,117.7529183,osm,https://www.openstreetmap.org/node/5862624670,OpenStreetMap contributors (Overpass API),2026-12-21
+Pelabuhan Ferry Liang Bunyu,stasiun,,4.1048332,117.7541562,osm,https://www.openstreetmap.org/way/1455908338,OpenStreetMap contributors (Overpass API),2026-12-21
+Pelabuhan Ferry Sei Manggaris,stasiun,,4.1951062,117.3172828,osm,https://www.openstreetmap.org/node/13349332338,OpenStreetMap contributors (Overpass API),2026-12-21
+Pelabuhan Penyeberangan Sei Jepun,stasiun,,4.0758287,117.7303792,osm,https://www.openstreetmap.org/node/13349332352,OpenStreetMap contributors (Overpass API),2026-12-21
+Pelabuhan Sei Jepun,stasiun,,4.0775364,117.7320653,osm,https://www.openstreetmap.org/node/5961597355,OpenStreetMap contributors (Overpass API),2026-12-21
+Pelabuhan Speed Boat Kayan II,stasiun,,2.8721942,117.376385,osm,https://www.openstreetmap.org/way/1293552641,OpenStreetMap contributors (Overpass API),2026-12-21
+Pelabuhan Speed Boat Sei Ular,stasiun,,4.1596334,117.5290591,osm,https://www.openstreetmap.org/node/13349332339,OpenStreetMap contributors (Overpass API),2026-12-21
+Pelabuhan Speed Boat Seikitang Baru,stasiun,,4.1625224,117.2930733,osm,https://www.openstreetmap.org/way/1455624920,OpenStreetMap contributors (Overpass API),2026-12-21
+Pelabuhan Speed/Keramat,stasiun,,3.607482,116.8984723,osm,https://www.openstreetmap.org/node/12069178914,OpenStreetMap contributors (Overpass API),2026-12-21
+PELABUHAN SPEEDBOAT MALINAU,stasiun,,3.5953022,116.6324578,osm,https://www.openstreetmap.org/way/725275586,OpenStreetMap contributors (Overpass API),2026-12-21
+Pelabuhan Tengkayu,stasiun,,3.2896947,117.5846032,osm,https://www.openstreetmap.org/node/6845898924,OpenStreetMap contributors (Overpass API),2026-12-21
+Pelabuhan Tideng Pale Lama,stasiun,,3.6090295,116.9026753,osm,https://www.openstreetmap.org/way/1304553699,OpenStreetMap contributors (Overpass API),2026-12-21
+Sei Menggaris,stasiun,,4.1942305,117.3177174,osm,https://www.openstreetmap.org/node/6382451580,OpenStreetMap contributors (Overpass API),2026-12-21
+Tambangan Tanjung Palas Tengah,stasiun,,2.836601,117.3567671,osm,https://www.openstreetmap.org/way/1293613780,OpenStreetMap contributors (Overpass API),2026-12-21
+Tarakan,stasiun,,3.2888647,117.5848513,osm,https://www.openstreetmap.org/node/7725608985,OpenStreetMap contributors (Overpass API),2026-12-21
+Terminal Malinau Kota,stasiun,,3.5861897,116.6262682,osm,https://www.openstreetmap.org/way/726593433,OpenStreetMap contributors (Overpass API),2026-12-21
+Terminal Nunukan,stasiun,,4.143528,117.6515256,osm,https://www.openstreetmap.org/way/1543936416,OpenStreetMap contributors (Overpass API),2026-12-21
+Terminal Penumpang Pelabuhan Tunon Taka,stasiun,,4.1448493,117.667193,osm,https://www.openstreetmap.org/way/679151870,OpenStreetMap contributors (Overpass API),2026-12-21
+Terminal PLBL Liem Hie Djung,stasiun,,4.1442468,117.647132,osm,https://www.openstreetmap.org/way/1148757718,OpenStreetMap contributors (Overpass API),2026-12-21
+Kompleks Pendidikan Yayasan Don Bosco,kampus,,3.3080361,117.6060743,osm,https://www.openstreetmap.org/way/1593195656,OpenStreetMap contributors (Overpass API),2026-12-21
+Kompleks Sekolah Al Khairaat,kampus,,2.8318587,117.3649043,osm,https://www.openstreetmap.org/way/1558973066,OpenStreetMap contributors (Overpass API),2026-12-21
+Kompleks Sekolah Yayasan Pendidikan Al Anshar,kampus,,2.8682515,117.3897707,osm,https://www.openstreetmap.org/way/1308395301,OpenStreetMap contributors (Overpass API),2026-12-21
+Lingkungan SDN 001 - 002 Tana Tidung,kampus,,3.6059915,116.8988866,osm,https://www.openstreetmap.org/way/1304346209,OpenStreetMap contributors (Overpass API),2026-12-21
+Lingkungan SMP - SMA Terpadu,kampus,,3.6040221,116.9082102,osm,https://www.openstreetmap.org/way/1302896481,OpenStreetMap contributors (Overpass API),2026-12-21
+MAN Bulungan,kampus,,2.8515465,117.3792115,osm,https://www.openstreetmap.org/way/1308395276,OpenStreetMap contributors (Overpass API),2026-12-21
+MAN Tarakan,kampus,,3.3094537,117.6024073,osm,https://www.openstreetmap.org/way/1593195652,OpenStreetMap contributors (Overpass API),2026-12-21
+MI Negeri 1 Bulungan,kampus,,2.8434693,117.3650083,osm,https://www.openstreetmap.org/way/1434814148,OpenStreetMap contributors (Overpass API),2026-12-21
+MTs dan MA Al Khairaat,kampus,,4.1392497,117.6489402,osm,https://www.openstreetmap.org/way/1543936406,OpenStreetMap contributors (Overpass API),2026-12-21
+MTs Negeri Bulungan,kampus,,2.8439232,117.3663627,osm,https://www.openstreetmap.org/way/1295119284,OpenStreetMap contributors (Overpass API),2026-12-21
+PAUD & SD Al Amin Hidayatullah,kampus,,3.6010114,116.9117385,osm,https://www.openstreetmap.org/way/1544966356,OpenStreetMap contributors (Overpass API),2026-12-21
+Politeknik Malinau,kampus,,3.6122388,116.6235373,osm,https://www.openstreetmap.org/way/679638408,OpenStreetMap contributors (Overpass API),2026-12-21
+Pondok Pesantren Al Khairaat Putera,kampus,,3.5507197,116.6119477,osm,https://www.openstreetmap.org/way/1546228229,OpenStreetMap contributors (Overpass API),2026-12-21
+Pondok Pesantren Alkhairaat,kampus,,3.5946334,116.9088008,osm,https://www.openstreetmap.org/way/1304553693,OpenStreetMap contributors (Overpass API),2026-12-21
+Pondok Pesantren Hidayatullah,kampus,,2.8302221,117.4031548,osm,https://www.openstreetmap.org/way/1451856040,OpenStreetMap contributors (Overpass API),2026-12-21
+Ponduk Pesantren Nuur Al-Khairat,kampus,,2.834759,117.351556,osm,https://www.openstreetmap.org/way/1294883151,OpenStreetMap contributors (Overpass API),2026-12-21
+SD,kampus,,3.5751314,116.6115279,osm,https://www.openstreetmap.org/node/6862346829,OpenStreetMap contributors (Overpass API),2026-12-21
+SD,kampus,,4.0342635,117.7371811,osm,https://www.openstreetmap.org/way/572982657,OpenStreetMap contributors (Overpass API),2026-12-21
+SD,kampus,,3.5976206,116.6133686,osm,https://www.openstreetmap.org/way/727356421,OpenStreetMap contributors (Overpass API),2026-12-21
+SD,kampus,,3.5940964,116.6147524,osm,https://www.openstreetmap.org/way/727356422,OpenStreetMap contributors (Overpass API),2026-12-21
+SD - SMP Terpadu Unggulan,kampus,,3.5684893,116.984573,osm,https://www.openstreetmap.org/way/1304553706,OpenStreetMap contributors (Overpass API),2026-12-21
+SD 005 Malinau,kampus,,3.567789,116.6053411,osm,https://www.openstreetmap.org/way/725275577,OpenStreetMap contributors (Overpass API),2026-12-21
+SD IT Nurul Hikmah,kampus,,2.8349975,117.3563454,osm,https://www.openstreetmap.org/way/1314280659,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Katholik,kampus,,3.5747411,116.6086038,osm,https://www.openstreetmap.org/way/732228738,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Muhammadiyah 1 Tarakan,kampus,,3.3015373,117.5871291,osm,https://www.openstreetmap.org/way/1545011953,OpenStreetMap contributors (Overpass API),2026-12-21
+SD N 4 Nunukan Selatan,kampus,,3.9934384,117.7057632,osm,https://www.openstreetmap.org/way/573060734,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri,kampus,,1.7905721,114.9024528,osm,https://www.openstreetmap.org/way/315870090,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri,kampus,,3.5972267,116.6223101,osm,https://www.openstreetmap.org/way/726594493,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri 001 Malinau Kota,kampus,Jl. Duyan RT 2,3.5921216,116.6274328,osm,https://www.openstreetmap.org/way/384335299,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri 001 Sekatak,kampus,Jl. Trans Kalimantan RT 1 Sekatak Buji,3.3176628,117.0659137,osm,https://www.openstreetmap.org/way/384555449,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri 001 Sembakung,kampus,Jl. Lapangan Desa Atap,3.8565022,117.0465106,osm,https://www.openstreetmap.org/way/384319345,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri 001 Tanjung Palas,kampus,,2.8357343,117.3558508,osm,https://www.openstreetmap.org/way/1314280618,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri 001 Tanjung Palas Utara,kampus,,3.003633,117.2176664,osm,https://www.openstreetmap.org/way/1511791912,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri 002 Lumbis,kampus,Jl. Trans Kalimantan,3.7062924,116.7131418,osm,https://www.openstreetmap.org/way/384319346,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri 002 Malinau Kota,kampus,Jl. Raja Alam,3.5875462,116.6233837,osm,https://www.openstreetmap.org/way/384335300,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri 002 Sebatik Barat,kampus,,4.1173198,117.7436708,osm,https://www.openstreetmap.org/way/678566128,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri 002 Sekatak,kampus,,3.1675581,117.1761346,osm,https://www.openstreetmap.org/way/678350696,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri 002 Tanjung Selor,kampus,,2.8413497,117.3630788,osm,https://www.openstreetmap.org/way/1293783522,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri 003 Sebatik Barat,kampus,,4.1528775,117.704186,osm,https://www.openstreetmap.org/way/1455900315,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri 003 Sekatak,kampus,Respen Tangap,3.3057086,117.0774307,osm,https://www.openstreetmap.org/way/678366816,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri 003 Tanjung Selor,kampus,,2.8332115,117.3655478,osm,https://www.openstreetmap.org/way/1558973064,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri 003 Tarakan,kampus,,3.3149778,117.577505,osm,https://www.openstreetmap.org/way/1545011995,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri 004 Lumbis,kampus,Jl. Trans Kalimantan,3.7384746,116.7304146,osm,https://www.openstreetmap.org/way/384319349,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri 004 Malinau Kota,kampus,,3.5900173,116.6323534,osm,https://www.openstreetmap.org/way/679986101,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri 004 Sebatik Barat,kampus,,4.0962885,117.7736596,osm,https://www.openstreetmap.org/way/1559229522,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri 004 Sebengkok,kampus,,3.2954,117.5908031,osm,https://www.openstreetmap.org/way/1565338789,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri 004 Simanggaris,kampus,,4.2001063,117.4102155,osm,https://www.openstreetmap.org/way/1455381240,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri 005 Malinau Barat,kampus,,3.5364177,116.610499,osm,https://www.openstreetmap.org/way/188659432,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri 005 Peso,kampus,,2.8195365,116.6810918,osm,https://www.openstreetmap.org/way/1349703729,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri 005 Sebatik Barat,kampus,,4.0862537,117.7916505,osm,https://www.openstreetmap.org/way/1559229517,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri 005 Sekatak,kampus,,3.3197659,117.0655785,osm,https://www.openstreetmap.org/way/678366790,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri 005 Simanggaris,kampus,,4.1580769,117.4806153,osm,https://www.openstreetmap.org/way/1455366559,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri 005 Tanjung Palas,kampus,,2.8351446,117.3437197,osm,https://www.openstreetmap.org/way/1294623491,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri 005 Tanjung Palas Utara,kampus,,3.0969749,117.2291096,osm,https://www.openstreetmap.org/way/678055300,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri 005 Tarakan,kampus,,3.3210505,117.6122136,osm,https://www.openstreetmap.org/way/1545011978,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri 006 Bunyu,kampus,,3.4644164,117.8640277,osm,https://www.openstreetmap.org/way/1351984354,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri 006 Lumbis,kampus,,3.7735719,116.7408274,osm,https://www.openstreetmap.org/way/580665318,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri 006 Malinau Kota,kampus,,3.5516794,116.6517136,osm,https://www.openstreetmap.org/way/384335302,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri 006 Malinau Utara,kampus,,3.6563041,116.6738418,osm,https://www.openstreetmap.org/way/679638409,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri 006 Sekatak,kampus,,3.1741951,117.1719217,osm,https://www.openstreetmap.org/way/678350697,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri 006 Sembakung,kampus,Jl. Lapangan Desa Atap,3.8567813,117.0449531,osm,https://www.openstreetmap.org/way/384319348,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri 006 Tana Tidung,kampus,,3.5722071,116.8151895,osm,https://www.openstreetmap.org/way/679407758,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri 006 Tanjung Palas,kampus,,2.8395855,117.3541726,osm,https://www.openstreetmap.org/way/1314280622,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri 006 Tarakan,kampus,,3.3028553,117.623556,osm,https://www.openstreetmap.org/way/1588019446,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri 007 Malinau Barat,kampus,,3.5102482,116.6459129,osm,https://www.openstreetmap.org/way/384555455,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri 007 Malinau Kota,kampus,,3.5750571,116.6131721,osm,https://www.openstreetmap.org/way/1546228222,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri 007 Mamburungan,kampus,,3.288004,117.6242955,osm,https://www.openstreetmap.org/way/1588019453,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri 008 Peso,kampus,,2.5022772,116.6827307,osm,https://www.openstreetmap.org/way/1349158427,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri 008 Tarakan,kampus,,3.2871762,117.5977539,osm,https://www.openstreetmap.org/way/1593195682,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri 009 Malinau Kota,kampus,,3.5650452,116.6540983,osm,https://www.openstreetmap.org/way/384335303,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri 009 Sekatak,kampus,,3.1266976,117.2004486,osm,https://www.openstreetmap.org/way/678350690,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri 010 Malinau Kota,kampus,,3.5777991,116.6526619,osm,https://www.openstreetmap.org/way/679986091,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri 010 Selumit,kampus,,3.3011159,117.5901997,osm,https://www.openstreetmap.org/way/1580029590,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri 010 Tanjung Palas,kampus,,2.8514697,117.3459359,osm,https://www.openstreetmap.org/way/1294623506,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri 010 Tanjung Selor,kampus,,2.8519874,117.3637303,osm,https://www.openstreetmap.org/way/1294883162,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri 011 Karang Balik,kampus,,3.3044775,117.5878997,osm,https://www.openstreetmap.org/way/1545011960,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri 011 Malinau Kota,kampus,,3.5519268,116.6095562,osm,https://www.openstreetmap.org/way/727093613,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri 011 Malinau Utara,kampus,,3.6895319,116.7132599,osm,https://www.openstreetmap.org/way/583019611,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri 011 Tana Tidung,kampus,,3.5711645,116.9994754,osm,https://www.openstreetmap.org/way/679618094,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri 011 Tanjung Palas Utara,kampus,Jl. Agatis RT 11 Sei Uma Desa Pimping,2.9843683,117.2136704,osm,https://www.openstreetmap.org/way/384555451,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri 012 Malinau Utara,kampus,,3.6176295,116.643109,osm,https://www.openstreetmap.org/way/384323430,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri 012 Tana Tidung,kampus,,3.5815052,116.9568399,osm,https://www.openstreetmap.org/way/679618115,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri 014 Tanjung Palas,kampus,,2.8362939,117.3494502,osm,https://www.openstreetmap.org/way/1294623481,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri 015 Tanjung Selor,kampus,,2.8696559,117.386148,osm,https://www.openstreetmap.org/way/1308395313,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri 016 Tana Tidung,kampus,Jl. Trans Kalimantan KM 25 Sapari Desa Sedulun,3.529371,116.8442727,osm,https://www.openstreetmap.org/way/384555453,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri 016 Tanjung Palas,kampus,,2.7821628,117.331136,osm,https://www.openstreetmap.org/way/1314567096,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri 017 Tana Tidung,kampus,,3.618435,117.1545067,osm,https://www.openstreetmap.org/way/1580083450,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri 017 Tarakan,kampus,,3.3126859,117.5794447,osm,https://www.openstreetmap.org/way/1545011994,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri 019 Tanjung Selor,kampus,,2.8350659,117.3663131,osm,https://www.openstreetmap.org/way/1558973061,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri 020 Sebengkok,kampus,,3.2963716,117.5903876,osm,https://www.openstreetmap.org/way/1565338788,OpenStreetMap contributors (Overpass API),2026-12-21
+SD NEGERI 020 TANA TIDUNG,kampus,"Jl. Trans Kalimantan, Soekarno Hatta, Kujau, Kec. Betayau No. 5",3.4656821,117.0062106,osm,https://www.openstreetmap.org/node/7202787996,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri 024 Tana Tidung,kampus,,3.5176308,116.7952727,osm,https://www.openstreetmap.org/way/679407790,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri 024 Tarakan,kampus,,3.3170904,117.5889275,osm,https://www.openstreetmap.org/way/1565338818,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri 025 Tanjung Selor,kampus,,2.8549814,117.4224978,osm,https://www.openstreetmap.org/way/1451856079,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri 026 Tanjung Selor,kampus,,2.8495926,117.4480868,osm,https://www.openstreetmap.org/node/13673895210,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri 029 Tarakan,kampus,,3.3441306,117.5733554,osm,https://www.openstreetmap.org/way/1587197602,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri 035 Tarakan,kampus,,3.3006732,117.6018011,osm,https://www.openstreetmap.org/way/1578387705,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri 036 Kampung Baru,kampus,,3.3132259,117.5980057,osm,https://www.openstreetmap.org/way/1593182325,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri 037 Tarakan,kampus,,3.3033809,117.5913482,osm,https://www.openstreetmap.org/way/1580029594,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Qur'ani Ashkarna,kampus,,2.8325789,117.385019,osm,https://www.openstreetmap.org/way/1312946747,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Swasta Frater Don Bosco,kampus,,3.3078804,117.606299,osm,https://www.openstreetmap.org/node/14480344280,OpenStreetMap contributors (Overpass API),2026-12-21
+SDIT Cendekia Taka,kampus,Gang Masjid,2.8546587,117.3666705,osm,https://www.openstreetmap.org/node/13864400426,OpenStreetMap contributors (Overpass API),2026-12-21
+SDN,kampus,,3.0999551,115.816673,osm,https://www.openstreetmap.org/way/244041637,OpenStreetMap contributors (Overpass API),2026-12-21
+SDN 001 Sebatik Tengah,kampus,,4.1643889,117.8630586,osm,https://www.openstreetmap.org/way/1352387549,OpenStreetMap contributors (Overpass API),2026-12-21
+SDN 001 Sebatik Timur,kampus,,4.1457241,117.9127576,osm,https://www.openstreetmap.org/node/8842729112,OpenStreetMap contributors (Overpass API),2026-12-21
+SDN 001 Tanjung Selor,kampus,,2.8428998,117.3713643,osm,https://www.openstreetmap.org/way/1295119269,OpenStreetMap contributors (Overpass API),2026-12-21
+SDN 004 Mentarang,kampus,,3.5287871,116.5015494,osm,https://www.openstreetmap.org/way/1545301956,OpenStreetMap contributors (Overpass API),2026-12-21
+SDN 020 Tanjung Selor,kampus,,2.8070726,117.4091425,osm,https://www.openstreetmap.org/way/1297602804,OpenStreetMap contributors (Overpass API),2026-12-21
+SDN Tj.Lapang,kampus,,3.5352545,116.5881794,osm,https://www.openstreetmap.org/way/188855483,OpenStreetMap contributors (Overpass API),2026-12-21
+SDN Utama 1 Tarakan,kampus,,3.311807,117.5900248,osm,https://www.openstreetmap.org/way/1275304084,OpenStreetMap contributors (Overpass API),2026-12-21
+Sekolah Dasar Negeri,kampus,,3.4532726,116.4941768,osm,https://www.openstreetmap.org/way/243936933,OpenStreetMap contributors (Overpass API),2026-12-21
+Sekolah Indo Tionghoa,kampus,,3.3240566,117.5886091,osm,https://www.openstreetmap.org/way/1546182521,OpenStreetMap contributors (Overpass API),2026-12-21
+Sekolah Islam Terpadu Insan Cendikia,kampus,,3.5920575,116.6176331,osm,https://www.openstreetmap.org/way/727356423,OpenStreetMap contributors (Overpass API),2026-12-21
+Sekolah Lanjutan Tingkat Pertama Negeri,kampus,,3.4531983,116.4933085,osm,https://www.openstreetmap.org/way/243940629,OpenStreetMap contributors (Overpass API),2026-12-21
+SKB Kota Tarakan,kampus,,3.2859475,117.5976873,osm,https://www.openstreetmap.org/way/1593195683,OpenStreetMap contributors (Overpass API),2026-12-21
+SLB Negeri Malinau,kampus,,3.5890182,116.6352644,osm,https://www.openstreetmap.org/way/1546228246,OpenStreetMap contributors (Overpass API),2026-12-21
+SMA 8,kampus,,3.5341909,116.6187396,osm,https://www.openstreetmap.org/way/727093616,OpenStreetMap contributors (Overpass API),2026-12-21
+SMA Darma Bakti Malinau,kampus,,3.5743254,116.6121121,osm,https://www.openstreetmap.org/way/679986131,OpenStreetMap contributors (Overpass API),2026-12-21
+SMA Hang Tuah Tarakan,kampus,,3.3081348,117.5995793,osm,https://www.openstreetmap.org/way/1364899866,OpenStreetMap contributors (Overpass API),2026-12-21
+SMA Katholik,kampus,,3.5750616,116.6081095,osm,https://www.openstreetmap.org/way/732228743,OpenStreetMap contributors (Overpass API),2026-12-21
+SMA Muhammadiyah Tarakan,kampus,,3.3094272,117.6018889,osm,https://www.openstreetmap.org/way/1593195653,OpenStreetMap contributors (Overpass API),2026-12-21
+SMA Negeri 1 Malinau,kampus,,3.569625,116.6073878,osm,https://www.openstreetmap.org/way/728246911,OpenStreetMap contributors (Overpass API),2026-12-21
+SMA Negeri 1 Sebatik Tengah,kampus,,4.1564156,117.8225702,osm,https://www.openstreetmap.org/node/6353521979,OpenStreetMap contributors (Overpass API),2026-12-21
+SMA Negeri 1 Sebuku,kampus,Jl. Trans Lumbis,3.9717957,117.0171675,osm,https://www.openstreetmap.org/way/384319350,OpenStreetMap contributors (Overpass API),2026-12-21
+SMA Negeri 1 Sekatak,kampus,Jl. Trans Kalimantan Sekatak Buji,3.2952412,117.0703228,osm,https://www.openstreetmap.org/way/384555457,OpenStreetMap contributors (Overpass API),2026-12-21
+SMA Negeri 1 Sembakung,kampus,Jl. Pendidikan,3.8555585,117.0526245,osm,https://www.openstreetmap.org/way/384319351,OpenStreetMap contributors (Overpass API),2026-12-21
+SMA Negeri 1 Simanggaris,kampus,,4.2000944,117.411122,osm,https://www.openstreetmap.org/way/1363050625,OpenStreetMap contributors (Overpass API),2026-12-21
+SMA Negeri 1 Tana Tidung,kampus,,3.5822424,117.0074284,osm,https://www.openstreetmap.org/way/679618109,OpenStreetMap contributors (Overpass API),2026-12-21
+SMA Negeri 1 Tanjung Palas Utara,kampus,,3.042663,117.213639,osm,https://www.openstreetmap.org/way/678055306,OpenStreetMap contributors (Overpass API),2026-12-21
+SMA Negeri 1 Tanjung Selor,kampus,Jalan Kolonel Haji Soetadji,2.8446858,117.3716443,osm,https://www.openstreetmap.org/way/1293613771,OpenStreetMap contributors (Overpass API),2026-12-21
+SMA Negeri 1 Tarakan,kampus,,3.3066636,117.5865165,osm,https://www.openstreetmap.org/way/1094430326,OpenStreetMap contributors (Overpass API),2026-12-21
+SMA Pembangunan Malinau,kampus,,3.5897434,116.6263169,osm,https://www.openstreetmap.org/way/728296366,OpenStreetMap contributors (Overpass API),2026-12-21
+SMA Swasta Agape,kampus,,2.845773,117.3712677,osm,https://www.openstreetmap.org/way/1369863788,OpenStreetMap contributors (Overpass API),2026-12-21
+SMA Terpadu Unggulan 1,kampus,,3.6044156,116.9079701,osm,https://www.openstreetmap.org/node/12066603731,OpenStreetMap contributors (Overpass API),2026-12-21
+SMAN 1 Sebatik,kampus,,4.0930672,117.9115084,osm,https://www.openstreetmap.org/node/8842854608,OpenStreetMap contributors (Overpass API),2026-12-21
+SMK 2,kampus,,3.5726913,116.6285149,osm,https://www.openstreetmap.org/way/727097320,OpenStreetMap contributors (Overpass API),2026-12-21
+SMK Negeri 1 Sebatik Barat,kampus,,4.1283942,117.7289845,osm,https://www.openstreetmap.org/node/12011203987,OpenStreetMap contributors (Overpass API),2026-12-21
+SMK Negeri 1 Sebatik Barat,kampus,,4.1279968,117.7286385,osm,https://www.openstreetmap.org/way/1460398003,OpenStreetMap contributors (Overpass API),2026-12-21
+SMK Negeri 1 Sei Menggaris,kampus,,4.1482269,117.260905,osm,https://www.openstreetmap.org/way/1428897401,OpenStreetMap contributors (Overpass API),2026-12-21
+SMK Negeri 1 Tanjung Palas Utara,kampus,,3.0820941,117.2116255,osm,https://www.openstreetmap.org/way/678055305,OpenStreetMap contributors (Overpass API),2026-12-21
+SMK Negeri 1 Tanjung Selor,kampus,,2.8422927,117.3637681,osm,https://www.openstreetmap.org/way/1293783521,OpenStreetMap contributors (Overpass API),2026-12-21
+SMK Negeri 1 Tarakan,kampus,,3.308804,117.5950517,osm,https://www.openstreetmap.org/way/1578387691,OpenStreetMap contributors (Overpass API),2026-12-21
+SMK Negeri 2 Tanjung Selor,kampus,,2.8404433,117.3720402,osm,https://www.openstreetmap.org/way/1295119263,OpenStreetMap contributors (Overpass API),2026-12-21
+SMK Negeri 2 Tanjung Selor,kampus,,2.8507837,117.3984569,osm,https://www.openstreetmap.org/way/1451856058,OpenStreetMap contributors (Overpass API),2026-12-21
+SMK Negeri 2 Tarakan,kampus,,3.3393614,117.5724836,osm,https://www.openstreetmap.org/way/1587197570,OpenStreetMap contributors (Overpass API),2026-12-21
+SMK Negeri 4 Tarakan,kampus,,3.303655,117.6088752,osm,https://www.openstreetmap.org/way/1593195661,OpenStreetMap contributors (Overpass API),2026-12-21
+SMK Nurul Iman,kampus,,4.1302368,117.9211394,osm,https://www.openstreetmap.org/way/678542110,OpenStreetMap contributors (Overpass API),2026-12-21
+SMK Tj.Lapang,kampus,,3.5266104,116.5847939,osm,https://www.openstreetmap.org/node/1994921992,OpenStreetMap contributors (Overpass API),2026-12-21
+SMP,kampus,,3.5295951,116.583293,osm,https://www.openstreetmap.org/way/188855019,OpenStreetMap contributors (Overpass API),2026-12-21
+SMP & SMA Bulungan,kampus,,2.8419176,117.362993,osm,https://www.openstreetmap.org/way/1293783523,OpenStreetMap contributors (Overpass API),2026-12-21
+SMP 1 MALINAU,kampus,,3.5871841,116.621961,osm,https://www.openstreetmap.org/way/726593431,OpenStreetMap contributors (Overpass API),2026-12-21
+SMP 2 MALINAU,kampus,,3.5655748,116.6048636,osm,https://www.openstreetmap.org/way/726591570,OpenStreetMap contributors (Overpass API),2026-12-21
+SMP 3,kampus,,3.5349503,116.6179135,osm,https://www.openstreetmap.org/way/727093615,OpenStreetMap contributors (Overpass API),2026-12-21
+SMP DATA DIAN,kampus,,1.9948927,115.1376284,osm,https://www.openstreetmap.org/way/729834543,OpenStreetMap contributors (Overpass API),2026-12-21
+SMP Hang Tuah,kampus,,3.3047113,117.5984572,osm,https://www.openstreetmap.org/way/1545011968,OpenStreetMap contributors (Overpass API),2026-12-21
+SMP MALINAU UTARA,kampus,,3.59779,116.6216781,osm,https://www.openstreetmap.org/way/726594494,OpenStreetMap contributors (Overpass API),2026-12-21
+SMP N 3 Nunukan Selatan,kampus,,3.9929376,117.7055499,osm,https://www.openstreetmap.org/way/573060732,OpenStreetMap contributors (Overpass API),2026-12-21
+SMP N Mamolo,kampus,,4.0324205,117.7334089,osm,https://www.openstreetmap.org/way/573008685,OpenStreetMap contributors (Overpass API),2026-12-21
+SMP NEGERI 001 TULIN ONSOI,kampus,Jalan Poros Lumbis-Sebuku-Sei Ular,4.0405895,116.9815014,osm,https://www.openstreetmap.org/way/1114766731,OpenStreetMap contributors (Overpass API),2026-12-21
+SMP Negeri 02 Sebatik Barat,kampus,,4.1057278,117.7570726,osm,https://www.openstreetmap.org/way/1296218385,OpenStreetMap contributors (Overpass API),2026-12-21
+SMP Negeri 1 Lumbis,kampus,Jl. Trans Kalimantan,3.7544975,116.7419068,osm,https://www.openstreetmap.org/way/384319352,OpenStreetMap contributors (Overpass API),2026-12-21
+SMP Negeri 1 Sebatik,kampus,,4.0584557,117.9078839,osm,https://www.openstreetmap.org/way/678542111,OpenStreetMap contributors (Overpass API),2026-12-21
+SMP Negeri 1 Sebatik Barat,kampus,,4.0721634,117.8163203,osm,https://www.openstreetmap.org/way/1559229528,OpenStreetMap contributors (Overpass API),2026-12-21
+SMP Negeri 1 Sebuku,kampus,,4.0022636,117.0340696,osm,https://www.openstreetmap.org/way/1456407684,OpenStreetMap contributors (Overpass API),2026-12-21
+SMP Negeri 1 Sekatak,kampus,,3.3172582,117.0668048,osm,https://www.openstreetmap.org/way/678366797,OpenStreetMap contributors (Overpass API),2026-12-21
+SMP Negeri 1 Sembakung,kampus,Jl. Lapangan Desa Atap,3.8582385,117.0437994,osm,https://www.openstreetmap.org/way/384319353,OpenStreetMap contributors (Overpass API),2026-12-21
+SMP Negeri 1 Tanjung Palas,kampus,,2.8312179,117.3559529,osm,https://www.openstreetmap.org/way/1293613783,OpenStreetMap contributors (Overpass API),2026-12-21
+SMP Negeri 1 Tanjung Palas Utara,kampus,,3.0878994,117.2169488,osm,https://www.openstreetmap.org/way/678055301,OpenStreetMap contributors (Overpass API),2026-12-21
+SMP Negeri 1 Tanjung Selor,kampus,,2.8413765,117.3638754,osm,https://www.openstreetmap.org/way/1293783520,OpenStreetMap contributors (Overpass API),2026-12-21
+SMP Negeri 1 Tarakan,kampus,,3.3079149,117.5955267,osm,https://www.openstreetmap.org/way/1578387688,OpenStreetMap contributors (Overpass API),2026-12-21
+SMP Negeri 12 Tarakan,kampus,,3.3207632,117.5685167,osm,https://www.openstreetmap.org/node/6349007933,OpenStreetMap contributors (Overpass API),2026-12-21
+SMP Negeri 13 Tarakan,kampus,,3.3086056,117.5962153,osm,https://www.openstreetmap.org/way/1578387689,OpenStreetMap contributors (Overpass API),2026-12-21
+SMP Negeri 2 Bunyu,kampus,Dewa Ruci,3.4584199,117.8493964,osm,https://www.openstreetmap.org/node/4447091994,OpenStreetMap contributors (Overpass API),2026-12-21
+SMP Negeri 2 Krayan,kampus,,3.8804305,115.6486484,osm,https://www.openstreetmap.org/way/1453504052,OpenStreetMap contributors (Overpass API),2026-12-21
+SMP Negeri 2 Sebuku,kampus,Jl. Trans Kalimantan RT 2 Desa Kunyit,3.9443151,116.9623511,osm,https://www.openstreetmap.org/way/384319354,OpenStreetMap contributors (Overpass API),2026-12-21
+SMP Negeri 2 Sei Menggaris,kampus,,4.154823,117.2633294,osm,https://www.openstreetmap.org/way/1455624832,OpenStreetMap contributors (Overpass API),2026-12-21
+SMP Negeri 2 Sekatak,kampus,,3.1690872,117.1770289,osm,https://www.openstreetmap.org/way/678350695,OpenStreetMap contributors (Overpass API),2026-12-21
+SMP Negeri 2 Tarakan,kampus,,3.3072453,117.5865379,osm,https://www.openstreetmap.org/way/218205142,OpenStreetMap contributors (Overpass API),2026-12-21
+SMP Negeri 3 Malinau Kota,kampus,,3.5701192,116.6513902,osm,https://www.openstreetmap.org/way/384335306,OpenStreetMap contributors (Overpass API),2026-12-21
+SMP Negeri 3 Tanjung Palas,kampus,,2.846116,117.3485262,osm,https://www.openstreetmap.org/way/1294623509,OpenStreetMap contributors (Overpass API),2026-12-21
+SMP Negeri 3 Tanjung Palas Utara,kampus,Jl. Trans Kalimantan Desa Pimping,3.0189704,117.2200833,osm,https://www.openstreetmap.org/way/384555461,OpenStreetMap contributors (Overpass API),2026-12-21
+SMP Negeri 4 Tanjung Palas,kampus,,2.8210805,117.3225598,osm,https://www.openstreetmap.org/way/680007837,OpenStreetMap contributors (Overpass API),2026-12-21
+SMP Negeri 4 Tarakan,kampus,,3.3009914,117.5882317,osm,https://www.openstreetmap.org/way/1545011954,OpenStreetMap contributors (Overpass API),2026-12-21
+SMP Negeri 5 Tana Tidung,kampus,Jl. Trans Kalimantan KM 22 Sapari Desa Sedulun,3.5299369,116.8396649,osm,https://www.openstreetmap.org/way/384555459,OpenStreetMap contributors (Overpass API),2026-12-21
+SMP Negeri 5 Tarakan,kampus,,3.2947526,117.5960987,osm,https://www.openstreetmap.org/way/1565338804,OpenStreetMap contributors (Overpass API),2026-12-21
+SMP Negeri 6 Tana Tidung,kampus,,3.5747991,116.8191719,osm,https://www.openstreetmap.org/way/679407776,OpenStreetMap contributors (Overpass API),2026-12-21
+SMP Negeri 7 Tarakan,kampus,,3.3084177,117.5968559,osm,https://www.openstreetmap.org/way/1578387687,OpenStreetMap contributors (Overpass API),2026-12-21
+SMP Swasta Agape,kampus,,2.8455157,117.3716298,osm,https://www.openstreetmap.org/way/1369863780,OpenStreetMap contributors (Overpass API),2026-12-21
+SMP Swasta Frater Don Bosco,kampus,,3.3081406,117.605847,osm,https://www.openstreetmap.org/node/14480344281,OpenStreetMap contributors (Overpass API),2026-12-21
+SMP Terpadu Unggulan 1,kampus,,3.6033482,116.907869,osm,https://www.openstreetmap.org/node/12066603732,OpenStreetMap contributors (Overpass API),2026-12-21
+SMP UNGGULAN,kampus,,3.5837141,116.6295333,osm,https://www.openstreetmap.org/way/726593430,OpenStreetMap contributors (Overpass API),2026-12-21
+SMPIT Bina Benuanta,kampus,Gang Masjid,2.8545824,117.3669219,osm,https://www.openstreetmap.org/node/13864400427,OpenStreetMap contributors (Overpass API),2026-12-21
+SMPN 10 Tarakan,kampus,,3.2960938,117.650772,osm,https://www.openstreetmap.org/way/1093343555,OpenStreetMap contributors (Overpass API),2026-12-21
+SMPN 6,kampus,,3.6029427,116.9080829,osm,https://www.openstreetmap.org/node/12066603733,OpenStreetMap contributors (Overpass API),2026-12-21
+SPP Malinau Utara,kampus,,3.6079917,116.6246801,osm,https://www.openstreetmap.org/way/727356425,OpenStreetMap contributors (Overpass API),2026-12-21
+STIE Bulungan Tarakan,kampus,,3.3110345,117.6290869,osm,https://www.openstreetmap.org/way/1584808874,OpenStreetMap contributors (Overpass API),2026-12-21
+STIKES Nusantara,kampus,,3.3088743,117.6018867,osm,https://www.openstreetmap.org/way/1593195654,OpenStreetMap contributors (Overpass API),2026-12-21
+TK,kampus,,3.5881557,116.6229605,osm,https://www.openstreetmap.org/way/728289768,OpenStreetMap contributors (Overpass API),2026-12-21
+TK Negeri Pembina,kampus,,3.5915521,116.9274477,osm,https://www.openstreetmap.org/way/1302896475,OpenStreetMap contributors (Overpass API),2026-12-21
+Universitas Borneo Tarakan,kampus,,3.3003507,117.6456204,osm,https://www.openstreetmap.org/relation/19801572,OpenStreetMap contributors (Overpass API),2026-12-21
+Universitas Borneo Tarakan,kampus,,3.3040624,117.6468566,osm,https://www.openstreetmap.org/way/1093343553,OpenStreetMap contributors (Overpass API),2026-12-21
+Universitas Kaltara,kampus,,2.8511403,117.3764933,osm,https://www.openstreetmap.org/way/1293803696,OpenStreetMap contributors (Overpass API),2026-12-21
+Universitas Terbuka Tarakan,kampus,,3.3253195,117.5749086,osm,https://www.openstreetmap.org/way/1586661219,OpenStreetMap contributors (Overpass API),2026-12-21
+Badan Kepegawaian Daerah,kantor-layanan,,3.3141372,117.6048478,osm,https://www.openstreetmap.org/way/574530183,OpenStreetMap contributors (Overpass API),2026-12-21
+Badan Kepegawaian dan Pengembangan SDM Kabupaten Bulungan,kantor-layanan,,2.8449807,117.3765531,osm,https://www.openstreetmap.org/way/1295119276,OpenStreetMap contributors (Overpass API),2026-12-21
+Badan Kepegawaian Negara Tarakan,kantor-layanan,,3.299525,117.6099713,osm,https://www.openstreetmap.org/way/576518166,OpenStreetMap contributors (Overpass API),2026-12-21
+Badan Kesatuan Bangsa dan Politik Kota Tarakan,kantor-layanan,,3.3109978,117.600901,osm,https://www.openstreetmap.org/way/575752361,OpenStreetMap contributors (Overpass API),2026-12-21
+Badan Pemeriksa Keuangan Perwakilan Kalimantan Utara,kantor-layanan,,3.3214661,117.5759151,osm,https://www.openstreetmap.org/way/1565338836,OpenStreetMap contributors (Overpass API),2026-12-21
+Badan Pendapatan Daerah Kabupaten Bulungan,kantor-layanan,,2.84316,117.3720646,osm,https://www.openstreetmap.org/way/849683317,OpenStreetMap contributors (Overpass API),2026-12-21
+Balai Desa Karang Anyar,kantor-layanan,,3.3143716,117.5879413,osm,https://www.openstreetmap.org/way/575715744,OpenStreetMap contributors (Overpass API),2026-12-21
+Balai Desa Mambulu,kantor-layanan,,3.7935662,116.8290508,osm,https://www.openstreetmap.org/way/679619340,OpenStreetMap contributors (Overpass API),2026-12-21
+Balai Karantina Pertanian Kelas II Tarakan Wilayah Kerja Tanjung Selor,kantor-layanan,,2.8493673,117.3679891,osm,https://www.openstreetmap.org/way/1369863814,OpenStreetMap contributors (Overpass API),2026-12-21
+Balai Pengendalian dan Pengawasan Mutu Hasil Kelautan dan Perikanan Tarakan,kantor-layanan,,3.3463457,117.5687936,osm,https://www.openstreetmap.org/way/577190733,OpenStreetMap contributors (Overpass API),2026-12-21
+Balai Penyuluh Pertanian Kec. Krayan,kantor-layanan,,3.9059006,115.7012596,osm,https://www.openstreetmap.org/way/576138103,OpenStreetMap contributors (Overpass API),2026-12-21
+Balai Prasarana Permukiman Wilayah Kalimantan Utara,kantor-layanan,,2.8359234,117.3662358,osm,https://www.openstreetmap.org/way/1327249389,OpenStreetMap contributors (Overpass API),2026-12-21
+Bappeda,kantor-layanan,,3.5996417,116.9071352,osm,https://www.openstreetmap.org/node/12066603712,OpenStreetMap contributors (Overpass API),2026-12-21
+Bawaslu,kantor-layanan,,3.6040067,116.91622,osm,https://www.openstreetmap.org/node/12066603753,OpenStreetMap contributors (Overpass API),2026-12-21
+Bawaslu Kota Tarakan,kantor-layanan,,3.3077417,117.6035266,osm,https://www.openstreetmap.org/way/1593195655,OpenStreetMap contributors (Overpass API),2026-12-21
+Bea Cukai Kota Tarakan,kantor-layanan,,3.2839005,117.5968705,osm,https://www.openstreetmap.org/way/1455908333,OpenStreetMap contributors (Overpass API),2026-12-21
+BKPSDM,kantor-layanan,,3.6027855,116.9092023,osm,https://www.openstreetmap.org/node/12066603734,OpenStreetMap contributors (Overpass API),2026-12-21
+BPBD,kantor-layanan,,3.6027597,116.9088071,osm,https://www.openstreetmap.org/node/12066603735,OpenStreetMap contributors (Overpass API),2026-12-21
+BPD dan BUMDes Ardi Mulyo,kantor-layanan,,3.097564,117.2298562,osm,https://www.openstreetmap.org/way/737883899,OpenStreetMap contributors (Overpass API),2026-12-21
+BPKAD,kantor-layanan,,3.6050853,116.9086859,osm,https://www.openstreetmap.org/node/12066603738,OpenStreetMap contributors (Overpass API),2026-12-21
+BPS Kota Tarakan,kantor-layanan,,3.3141178,117.6066275,osm,https://www.openstreetmap.org/way/573024848,OpenStreetMap contributors (Overpass API),2026-12-21
+Dekranasda,kantor-layanan,,3.6087391,116.9109215,osm,https://www.openstreetmap.org/node/12066603741,OpenStreetMap contributors (Overpass API),2026-12-21
+Depo Arsip Dinas Perpustakaan dan Kearsipan Kab. Bulungan,kantor-layanan,,2.8395909,117.3886676,osm,https://www.openstreetmap.org/way/1308395324,OpenStreetMap contributors (Overpass API),2026-12-21
+Dinas Kelautan dan Perikanan Kabupaten Bulungan,kantor-layanan,,2.842356,117.3716401,osm,https://www.openstreetmap.org/way/1295119270,OpenStreetMap contributors (Overpass API),2026-12-21
+Dinas Kependudukan dan Catatan Sipil Kabupaten Nunukan,kantor-layanan,,4.1318034,117.6609713,osm,https://www.openstreetmap.org/way/679399754,OpenStreetMap contributors (Overpass API),2026-12-21
+Dinas Kependudukan dan Pencatatan Sipil Kabupaten Bulungan,kantor-layanan,,2.8400863,117.3727042,osm,https://www.openstreetmap.org/way/849683339,OpenStreetMap contributors (Overpass API),2026-12-21
+Dinas Kesehatan Kab. Bulungan,kantor-layanan,,2.840066,117.3888051,osm,https://www.openstreetmap.org/way/1308395323,OpenStreetMap contributors (Overpass API),2026-12-21
+Dinas Kesehatan Kota Tarakan,kantor-layanan,,3.2993114,117.6100832,osm,https://www.openstreetmap.org/way/576518165,OpenStreetMap contributors (Overpass API),2026-12-21
+Dinas Komunikasi dan Informasi Kabupaten Nunukan,kantor-layanan,,4.1326181,117.6610688,osm,https://www.openstreetmap.org/way/679399757,OpenStreetMap contributors (Overpass API),2026-12-21
+"Dinas Koperasi, UMKM, Perindustrian, dan Perdagangan Kab. Bulungan",kantor-layanan,,2.8450306,117.3658399,osm,https://www.openstreetmap.org/way/849687475,OpenStreetMap contributors (Overpass API),2026-12-21
+Dinas Lingkungan Hidup,kantor-layanan,,3.5997866,116.9066866,osm,https://www.openstreetmap.org/node/12066603708,OpenStreetMap contributors (Overpass API),2026-12-21
+Dinas Lingkungan Hidup Kab. Bulungan,kantor-layanan,,2.8411926,117.3893196,osm,https://www.openstreetmap.org/way/1308395321,OpenStreetMap contributors (Overpass API),2026-12-21
+Dinas Pekerjaan Umum Kalimantan Utara,kantor-layanan,,2.8423353,117.3747897,osm,https://www.openstreetmap.org/way/849683288,OpenStreetMap contributors (Overpass API),2026-12-21
+Dinas Pemadam Kebakaran,kantor-layanan,Jl. P. Banda,3.3212929,117.610145,osm,https://www.openstreetmap.org/node/5031399391,OpenStreetMap contributors (Overpass API),2026-12-21
+Dinas Pemberdayaan Masyarakat dan Desa Kabupaten Bulungan,kantor-layanan,,2.8420064,117.3729493,osm,https://www.openstreetmap.org/way/849683304,OpenStreetMap contributors (Overpass API),2026-12-21
+Dinas Pemuda dan Olahraga Kabupaten Bulungan,kantor-layanan,,2.8417916,117.3809035,osm,https://www.openstreetmap.org/way/1295119282,OpenStreetMap contributors (Overpass API),2026-12-21
+Dinas Pendidikan Kabupaten Bulungan,kantor-layanan,,2.8435571,117.3718976,osm,https://www.openstreetmap.org/relation/11650219,OpenStreetMap contributors (Overpass API),2026-12-21
+Dinas Pendidikan Kota Tarakan,kantor-layanan,,3.3109816,117.5937244,osm,https://www.openstreetmap.org/way/1593182314,OpenStreetMap contributors (Overpass API),2026-12-21
+Dinas Perhubungan Kabupaten Nunukan,kantor-layanan,,4.13221,117.6616074,osm,https://www.openstreetmap.org/way/679399755,OpenStreetMap contributors (Overpass API),2026-12-21
+Dinas Perpustakaan,kantor-layanan,,3.6041122,116.9085766,osm,https://www.openstreetmap.org/node/12066603752,OpenStreetMap contributors (Overpass API),2026-12-21
+Dinas Perpustakaan dan Kearsipan Kabupaten Nunukan,kantor-layanan,,4.1405755,117.6516778,osm,https://www.openstreetmap.org/way/1148762874,OpenStreetMap contributors (Overpass API),2026-12-21
+Dinas Pertanian Kab. Bulungan,kantor-layanan,,2.8447851,117.3654719,osm,https://www.openstreetmap.org/relation/19669838,OpenStreetMap contributors (Overpass API),2026-12-21
+Dinas Perumahan Rakyat dan Kawasan Permukiman Kabupaten Bulungan,kantor-layanan,,2.8400216,117.3724914,osm,https://www.openstreetmap.org/way/849683338,OpenStreetMap contributors (Overpass API),2026-12-21
+Dinas PUPRPKP,kantor-layanan,,3.6079943,116.9092396,osm,https://www.openstreetmap.org/node/12066603751,OpenStreetMap contributors (Overpass API),2026-12-21
+Dinas Transmigrasi dan Tenaga Kerja Kab. Bulungan,kantor-layanan,,2.8404802,117.3885725,osm,https://www.openstreetmap.org/way/1308395322,OpenStreetMap contributors (Overpass API),2026-12-21
+Dinkes,kantor-layanan,,3.6001954,116.9065637,osm,https://www.openstreetmap.org/node/12066603706,OpenStreetMap contributors (Overpass API),2026-12-21
+DinsosPMD,kantor-layanan,,3.5998888,116.9075596,osm,https://www.openstreetmap.org/node/12066603711,OpenStreetMap contributors (Overpass API),2026-12-21
+Disdikbud,kantor-layanan,,3.6021448,116.9074061,osm,https://www.openstreetmap.org/node/12066603730,OpenStreetMap contributors (Overpass API),2026-12-21
+Disdukcapil,kantor-layanan,,3.6000189,116.9073493,osm,https://www.openstreetmap.org/node/12066603710,OpenStreetMap contributors (Overpass API),2026-12-21
+Diskominfo,kantor-layanan,,3.5999018,116.9064632,osm,https://www.openstreetmap.org/node/12066603707,OpenStreetMap contributors (Overpass API),2026-12-21
+Disparpora,kantor-layanan,,3.6000467,116.9069676,osm,https://www.openstreetmap.org/node/12066603709,OpenStreetMap contributors (Overpass API),2026-12-21
+Disperindagkop,kantor-layanan,,3.600357,116.906977,osm,https://www.openstreetmap.org/node/12066603704,OpenStreetMap contributors (Overpass API),2026-12-21
+DPMPTSP,kantor-layanan,,3.6004871,116.9067647,osm,https://www.openstreetmap.org/node/12066603705,OpenStreetMap contributors (Overpass API),2026-12-21
+Eks Kantor Kecamatan Tarakan Barat,kantor-layanan,,3.3058534,117.5847097,osm,https://www.openstreetmap.org/way/678078019,OpenStreetMap contributors (Overpass API),2026-12-21
+Gedung DPRD Kota Tarakan,kantor-layanan,,3.3110378,117.5941677,osm,https://www.openstreetmap.org/way/575175231,OpenStreetMap contributors (Overpass API),2026-12-21
+Gedung Gabungan Dinas Kalimantan Utara,kantor-layanan,,2.8430951,117.3739378,osm,https://www.openstreetmap.org/way/849683289,OpenStreetMap contributors (Overpass API),2026-12-21
+Gedung Gadis Kota Tarakan,kantor-layanan,,3.3100087,117.596586,osm,https://www.openstreetmap.org/way/575175215,OpenStreetMap contributors (Overpass API),2026-12-21
+Gedung Pertemuan Disdikbud,kantor-layanan,,3.60256,116.9078521,osm,https://www.openstreetmap.org/node/12069195953,OpenStreetMap contributors (Overpass API),2026-12-21
+Gedung Serbaguna Pemkot Tarakan,kantor-layanan,,3.3138143,117.60466,osm,https://www.openstreetmap.org/way/574530182,OpenStreetMap contributors (Overpass API),2026-12-21
+Gedung Serbaguna Pemkot Tarakan,kantor-layanan,,3.3135706,117.6045483,osm,https://www.openstreetmap.org/way/578691547,OpenStreetMap contributors (Overpass API),2026-12-21
+Inspektorat,kantor-layanan,,3.5857168,116.910884,osm,https://www.openstreetmap.org/way/1353048321,OpenStreetMap contributors (Overpass API),2026-12-21
+Inspektorat Daerah Provinsi Kalimantan Utara,kantor-layanan,,2.7921116,117.4026114,osm,https://www.openstreetmap.org/node/8633418837,OpenStreetMap contributors (Overpass API),2026-12-21
+Inspektorat Daerah Provinsi Kalimantan Utara,kantor-layanan,,2.7931919,117.4023229,osm,https://www.openstreetmap.org/way/1314280709,OpenStreetMap contributors (Overpass API),2026-12-21
+Inspektorat Kabupaten Bulungan,kantor-layanan,,2.8420214,117.3746247,osm,https://www.openstreetmap.org/way/849683297,OpenStreetMap contributors (Overpass API),2026-12-21
+Inspektorat Kota Tarakan,kantor-layanan,,3.3039851,117.6071396,osm,https://www.openstreetmap.org/way/1593195658,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Bersama Samsat Bulungan,kantor-layanan,,2.8439307,117.3762976,osm,https://www.openstreetmap.org/way/1295119274,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Bupati Bulungan,kantor-layanan,,2.8406484,117.3980744,osm,https://www.openstreetmap.org/node/11993318193,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Bupati Kabupaten Bulungan,kantor-layanan,,2.8399524,117.3980768,osm,https://www.openstreetmap.org/way/1293778108,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Bupati Malinau,kantor-layanan,,3.5520121,116.6221551,osm,https://www.openstreetmap.org/relation/21368508,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Bupati Nunukan,kantor-layanan,,4.0769045,117.7188259,osm,https://www.openstreetmap.org/way/631300728,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Bupati Tana Tidung,kantor-layanan,,3.6077404,116.9031507,osm,https://www.openstreetmap.org/way/679618118,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Camat Kayan Hilir,kantor-layanan,,1.9958653,115.1342427,osm,https://www.openstreetmap.org/way/729834552,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Camat Malinau Kota,kantor-layanan,,3.587376,116.622981,osm,https://www.openstreetmap.org/node/6856353437,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Camat Mentarang Hulu,kantor-layanan,,3.8123816,116.1884341,osm,https://www.openstreetmap.org/way/1563968836,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Camat Tarakan Barat,kantor-layanan,,3.3046669,117.5849971,osm,https://www.openstreetmap.org/way/1580029609,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Aji Kuning,kantor-layanan,,4.1645729,117.8552223,osm,https://www.openstreetmap.org/way/678542125,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Ambalat,kantor-layanan,,3.3062695,117.0770821,osm,https://www.openstreetmap.org/way/678366850,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Anjar Arip,kantor-layanan,,3.304102,117.0770692,osm,https://www.openstreetmap.org/way/678366841,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Antutan,kantor-layanan,,2.7562526,117.2993097,osm,https://www.openstreetmap.org/way/680007849,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Apau Ping,kantor-layanan,,3.1022076,115.8182468,osm,https://www.openstreetmap.org/way/244039207,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Ardi Mulyo,kantor-layanan,,3.0977199,117.2299046,osm,https://www.openstreetmap.org/way/676972996,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Atap,kantor-layanan,,3.8563051,117.0422719,osm,https://www.openstreetmap.org/way/384319341,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Balansiku,kantor-layanan,,4.0433241,117.8465593,osm,https://www.openstreetmap.org/way/631292015,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Bambang,kantor-layanan,,3.3047207,117.0767575,osm,https://www.openstreetmap.org/way/678366847,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Bambangan,kantor-layanan,,4.1554478,117.7139112,osm,https://www.openstreetmap.org/way/678566135,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Bandan Bikis,kantor-layanan,,3.5604338,117.2007051,osm,https://www.openstreetmap.org/way/631571221,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Batu Lidung,kantor-layanan,,3.5513067,116.6519157,osm,https://www.openstreetmap.org/way/679986142,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Bebakung,kantor-layanan,,3.4780136,116.992486,osm,https://www.openstreetmap.org/way/679403734,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Bebatu,kantor-layanan,,3.5416189,117.1899316,osm,https://www.openstreetmap.org/way/631571220,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Bekiliu,kantor-layanan,Jl. Trans Kalimantan,3.319494,117.0657675,osm,https://www.openstreetmap.org/way/678366887,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Belayan,kantor-layanan,,3.6568255,116.6725925,osm,https://www.openstreetmap.org/way/679638418,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Belayan Ari,kantor-layanan,,3.4768622,116.7216206,osm,https://www.openstreetmap.org/way/679407823,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Binalawan,kantor-layanan,,4.0923802,117.7753329,osm,https://www.openstreetmap.org/way/631292008,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Binusan,kantor-layanan,,4.0883838,117.6227284,osm,https://www.openstreetmap.org/way/679399794,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Bukit Aru Indah,kantor-layanan,,4.1241513,117.9199536,osm,https://www.openstreetmap.org/way/678542124,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Bukit Harapan,kantor-layanan,,4.1378234,117.8458674,osm,https://www.openstreetmap.org/way/631291989,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Bulan-Bulan,kantor-layanan,,3.7858009,116.7275682,osm,https://www.openstreetmap.org/way/679620680,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Bumi Rahayu,kantor-layanan,,2.7911433,117.4569416,osm,https://www.openstreetmap.org/way/1293552624,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Bunau,kantor-layanan,,3.3073082,117.0778685,osm,https://www.openstreetmap.org/way/678366853,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Buong Baru,kantor-layanan,,3.494119,117.017059,osm,https://www.openstreetmap.org/way/631571219,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Gunung Putih,kantor-layanan,,2.8345013,117.3393045,osm,https://www.openstreetmap.org/way/680007855,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Gunung Seriang,kantor-layanan,,2.8062759,117.3464021,osm,https://www.openstreetmap.org/way/680007834,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Jelarai Selor,kantor-layanan,,2.8164485,117.4086212,osm,https://www.openstreetmap.org/way/632096016,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Kaliamok,kantor-layanan,,3.6184702,116.6413061,osm,https://www.openstreetmap.org/way/384323425,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Kapuak,kantor-layanan,,3.573146,116.8144645,osm,https://www.openstreetmap.org/way/679407742,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Karang Agung,kantor-layanan,,3.0404554,117.2118339,osm,https://www.openstreetmap.org/way/676972998,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Kelapis,kantor-layanan,,3.6310882,116.6692968,osm,https://www.openstreetmap.org/way/679638419,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Kelembunan,kantor-layanan,,3.3230192,117.06253,osm,https://www.openstreetmap.org/way/678366880,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Kelincauan,kantor-layanan,,3.3076782,117.0776585,osm,https://www.openstreetmap.org/way/678366857,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Kelising,kantor-layanan,Jl. Trans Kalimantan,3.3249838,117.0615586,osm,https://www.openstreetmap.org/way/384555443,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Kendari,kantor-layanan,,3.3063661,117.0741491,osm,https://www.openstreetmap.org/way/678366863,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Keriting,kantor-layanan,,3.3077669,117.076137,osm,https://www.openstreetmap.org/way/678366860,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Kuala Lapang,kantor-layanan,,3.5275079,116.6127641,osm,https://www.openstreetmap.org/way/679992029,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Kujau,kantor-layanan,,3.4743156,116.9943556,osm,https://www.openstreetmap.org/way/679403733,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Lapri,kantor-layanan,,4.1517572,117.8854733,osm,https://www.openstreetmap.org/way/631291990,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Liagu,kantor-layanan,,3.3214973,117.3814024,osm,https://www.openstreetmap.org/way/1363028682,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Liang Bunyu,kantor-layanan,,4.1177148,117.7433947,osm,https://www.openstreetmap.org/way/678566133,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Libang,kantor-layanan,,3.7099813,116.7125717,osm,https://www.openstreetmap.org/way/679620674,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Lidung Kemenci,kantor-layanan,,3.517701,116.5148185,osm,https://www.openstreetmap.org/way/679993487,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Limbu Sedulun,kantor-layanan,,3.6055364,116.8957504,osm,https://www.openstreetmap.org/way/679415475,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Long Bawan,kantor-layanan,,3.906255,115.7012661,osm,https://www.openstreetmap.org/way/576138106,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Long Bila,kantor-layanan,,3.4785986,116.4844276,osm,https://www.openstreetmap.org/way/679992018,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Long Bisai,kantor-layanan,,3.5291612,116.5019084,osm,https://www.openstreetmap.org/way/679993489,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Long Gafid,kantor-layanan,,3.528016,116.50196,osm,https://www.openstreetmap.org/way/679993490,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Long Kenipe,kantor-layanan,,3.4972954,116.4886943,osm,https://www.openstreetmap.org/way/679992019,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Long Liku,kantor-layanan,,3.5147871,116.5125599,osm,https://www.openstreetmap.org/way/679993485,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Long Nawang,kantor-layanan,,1.7870715,114.9046925,osm,https://www.openstreetmap.org/way/1150889743,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Lubak Manis,kantor-layanan,,3.6188253,116.6516936,osm,https://www.openstreetmap.org/way/679638421,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Luso,kantor-layanan,,3.60361,116.598271,osm,https://www.openstreetmap.org/way/679638423,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Malinau Hilir,kantor-layanan,,3.5788007,116.6543621,osm,https://www.openstreetmap.org/way/679986140,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Malinau Hulu,kantor-layanan,,3.5663255,116.604934,osm,https://www.openstreetmap.org/way/679986137,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Malinau Kota,kantor-layanan,,3.5805481,116.6297133,osm,https://www.openstreetmap.org/way/679986138,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Malinau Seberang,kantor-layanan,,3.5961259,116.6240476,osm,https://www.openstreetmap.org/way/631604178,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Maning,kantor-layanan,,3.4688477,117.0076701,osm,https://www.openstreetmap.org/way/679403732,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Mansalong,kantor-layanan,,3.7594236,116.7447866,osm,https://www.openstreetmap.org/way/679620675,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Maritam,kantor-layanan,,3.3200494,117.0635133,osm,https://www.openstreetmap.org/way/678366884,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Maspul,kantor-layanan,,4.146794,117.8325502,osm,https://www.openstreetmap.org/way/631291992,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Mendupo,kantor-layanan,,3.469461,116.9821087,osm,https://www.openstreetmap.org/way/1180595570,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Menjelutung,kantor-layanan,,3.6404967,117.1892734,osm,https://www.openstreetmap.org/way/631571222,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Padaidi,kantor-layanan,,4.094944,117.9107572,osm,https://www.openstreetmap.org/way/678542121,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Pagaluyon,kantor-layanan,,3.7990297,116.8174056,osm,https://www.openstreetmap.org/way/679619342,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Panca Agung,kantor-layanan,,3.0797722,117.2121373,osm,https://www.openstreetmap.org/way/676972997,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Paru Abang,kantor-layanan,Jl. Trans Kalimantan,3.3258477,117.0599806,osm,https://www.openstreetmap.org/way/384555445,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Pejalin,kantor-layanan,,2.8194611,117.32146,osm,https://www.openstreetmap.org/way/680007851,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Pelita Kanaan,kantor-layanan,,3.575524,116.6128586,osm,https://www.openstreetmap.org/way/679986136,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Pembeliangan,kantor-layanan,,4.0050526,117.0327571,osm,https://www.openstreetmap.org/way/580056587,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Pentian,kantor-layanan,,3.1811559,117.1716196,osm,https://www.openstreetmap.org/way/678350711,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Pimping,kantor-layanan,,3.0054126,117.2176076,osm,https://www.openstreetmap.org/way/676972999,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Pulau Sapi,kantor-layanan,,3.527734,116.5109602,osm,https://www.openstreetmap.org/way/679993488,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Punan Dulau,kantor-layanan,,3.3196935,117.070448,osm,https://www.openstreetmap.org/way/678366873,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Pungit,kantor-layanan,,3.1704677,117.1715626,osm,https://www.openstreetmap.org/way/678350710,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Putat,kantor-layanan,,3.6515114,116.6827126,osm,https://www.openstreetmap.org/way/384323427,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Respen Tubu,kantor-layanan,,3.5969279,116.6131792,osm,https://www.openstreetmap.org/way/679638424,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Rian,kantor-layanan,,3.5737151,116.8234839,osm,https://www.openstreetmap.org/way/631588442,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Rian Rayo,kantor-layanan,,3.5161367,116.8028454,osm,https://www.openstreetmap.org/way/679407818,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Saduman,kantor-layanan,,3.7988144,116.8172816,osm,https://www.openstreetmap.org/way/679619341,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Salap,kantor-layanan,,3.6556905,116.6939111,osm,https://www.openstreetmap.org/way/679638417,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Samaenre Semaja,kantor-layanan,,4.2136191,117.3087142,osm,https://www.openstreetmap.org/way/573371131,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Sapari,kantor-layanan,,3.5297441,116.8408308,osm,https://www.openstreetmap.org/way/679407817,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Sebawang,kantor-layanan,,3.5806719,116.9560906,osm,https://www.openstreetmap.org/way/631571224,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Seberang,kantor-layanan,,4.1607453,117.8766279,osm,https://www.openstreetmap.org/way/631291991,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Sebidai,kantor-layanan,,3.5978299,116.9218302,osm,https://www.openstreetmap.org/way/631588447,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Sebidai,kantor-layanan,,3.5952794,116.9241696,osm,https://www.openstreetmap.org/way/679415470,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Sedulun,kantor-layanan,,3.6048077,116.8946164,osm,https://www.openstreetmap.org/way/631588446,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Sekaduyan Taka,kantor-layanan,,4.2034839,117.3937407,osm,https://www.openstreetmap.org/way/629940754,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Sekatak Bengara,kantor-layanan,,3.1679543,117.1762221,osm,https://www.openstreetmap.org/way/678350709,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Sekatak Buji,kantor-layanan,,3.3162726,117.0684092,osm,https://www.openstreetmap.org/way/678366867,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Seludau,kantor-layanan,,3.5694767,117.0009981,osm,https://www.openstreetmap.org/way/631571225,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Sembuak Warod,kantor-layanan,,3.615083,116.5813415,osm,https://www.openstreetmap.org/way/679638422,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Semengaris,kantor-layanan,,3.6176344,116.6561554,osm,https://www.openstreetmap.org/way/679638420,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Sempayang,kantor-layanan,,3.5107242,116.6461214,osm,https://www.openstreetmap.org/way/679992030,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Sengkong,kantor-layanan,,3.6173729,117.1547851,osm,https://www.openstreetmap.org/way/631571223,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Sentaban,kantor-layanan,,3.4884132,116.4894145,osm,https://www.openstreetmap.org/way/679992017,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Sepala Dalung,kantor-layanan,,3.5844648,117.0111734,osm,https://www.openstreetmap.org/way/631571226,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Seputuk,kantor-layanan,,3.5166065,116.7392641,osm,https://www.openstreetmap.org/way/631588441,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Seruyung,kantor-layanan,,3.6914655,116.714353,osm,https://www.openstreetmap.org/way/679638416,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Sesayap,kantor-layanan,,3.5851347,117.0073976,osm,https://www.openstreetmap.org/way/631571227,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Sesayap Selor,kantor-layanan,,3.5633277,116.9772342,osm,https://www.openstreetmap.org/way/679618114,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Sesua,kantor-layanan,,3.4767651,116.6532229,osm,https://www.openstreetmap.org/way/679992032,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Setabu,kantor-layanan,,4.0747658,117.8076607,osm,https://www.openstreetmap.org/way/631292009,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Setulang,kantor-layanan,,3.4546786,116.5015513,osm,https://www.openstreetmap.org/way/631596230,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Sri Nanti,kantor-layanan,,4.1520834,117.2787623,osm,https://www.openstreetmap.org/way/573364968,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Sungai Limau,kantor-layanan,,4.1600292,117.8217618,osm,https://www.openstreetmap.org/way/631291993,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Sungai Manurung,kantor-layanan,,4.0683478,117.9217826,osm,https://www.openstreetmap.org/way/678542120,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Sungai Nyamuk,kantor-layanan,,4.1427997,117.9126815,osm,https://www.openstreetmap.org/way/631292016,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Sungai Pancang,kantor-layanan,,4.1563346,117.9037299,osm,https://www.openstreetmap.org/way/631291988,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Tabur Lestari,kantor-layanan,,4.1549974,117.2638678,osm,https://www.openstreetmap.org/way/573067104,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Tanjung Aru,kantor-layanan,,4.1122212,117.9205296,osm,https://www.openstreetmap.org/way/631291996,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Tanjung Harapan,kantor-layanan,,4.1305873,117.9205219,osm,https://www.openstreetmap.org/way/678542123,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Tanjung Hilir,kantor-layanan,,3.7746293,116.7398174,osm,https://www.openstreetmap.org/way/679620679,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Tanjung Karang,kantor-layanan,,4.0637433,117.9121942,osm,https://www.openstreetmap.org/way/631292014,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Tanjung Keranjang,kantor-layanan,,3.5691582,116.6538644,osm,https://www.openstreetmap.org/way/679986141,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Tanjung Lapang,kantor-layanan,,3.5350014,116.5971349,osm,https://www.openstreetmap.org/way/679992028,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Taras,kantor-layanan,,3.5208807,116.554489,osm,https://www.openstreetmap.org/way/679992020,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Temalang,kantor-layanan,,3.514764,116.5125222,osm,https://www.openstreetmap.org/way/679993486,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Tenggiling,kantor-layanan,,3.3224786,117.0660463,osm,https://www.openstreetmap.org/way/678366877,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Tengkapak,kantor-layanan,,2.8205599,117.420133,osm,https://www.openstreetmap.org/way/632096015,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Teras Baru,kantor-layanan,,2.8699189,117.3339466,osm,https://www.openstreetmap.org/way/680007852,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Terindak,kantor-layanan,,3.3047353,117.0775809,osm,https://www.openstreetmap.org/way/678366844,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Tideng Pale,kantor-layanan,,3.5864315,116.9103165,osm,https://www.openstreetmap.org/way/631588448,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Tideng Pale Timur,kantor-layanan,,3.6077484,116.9134885,osm,https://www.openstreetmap.org/way/631588449,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Turung,kantor-layanan,,3.3220097,117.0669544,osm,https://www.openstreetmap.org/way/678366870,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Desa Ujang,kantor-layanan,Jl. Trans Kalimantan,3.3231095,117.0635421,osm,https://www.openstreetmap.org/way/384555447,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Dinas Ketahanan Pangan Kab. Bulungan,kantor-layanan,,2.8496065,117.3833616,osm,https://www.openstreetmap.org/way/1308395281,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor DPRD Kab. Bulungan,kantor-layanan,,2.8398675,117.3732517,osm,https://www.openstreetmap.org/way/849683334,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor DPRD Kab. Nunukan,kantor-layanan,,4.1026631,117.6974338,osm,https://www.openstreetmap.org/way/1454651482,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor DPRD Kabupaten Tana Tidung,kantor-layanan,,3.6067898,116.9118718,osm,https://www.openstreetmap.org/way/1353048319,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Gubernur Kalimantan Utara,kantor-layanan,,2.8418631,117.3740593,osm,https://www.openstreetmap.org/way/849683286,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Gubernur Kalimantan Utara,kantor-layanan,,2.8414706,117.3735387,osm,https://www.openstreetmap.org/way/849683287,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kecamatan Bahau Hulu,kantor-layanan,,2.919511,115.8474303,osm,https://www.openstreetmap.org/way/684535083,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kecamatan Betayau,kantor-layanan,,3.4924773,116.9752748,osm,https://www.openstreetmap.org/way/679403735,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kecamatan Kayan Hulu,kantor-layanan,,1.793286,114.899184,osm,https://www.openstreetmap.org/way/315870059,OpenStreetMap contributors (Overpass API),2026-12-21
+KANTOR KECAMATAN KAYAN SELATAN,kantor-layanan,,1.7235682,114.9616845,osm,https://www.openstreetmap.org/way/726020778,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kecamatan Krayan,kantor-layanan,,3.9110083,115.6974069,osm,https://www.openstreetmap.org/way/318491065,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kecamatan Krayan Barat,kantor-layanan,,3.9613408,115.7559499,osm,https://www.openstreetmap.org/way/967793606,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kecamatan Krayan Selatan,kantor-layanan,,3.6183844,115.7007777,osm,https://www.openstreetmap.org/way/967793605,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kecamatan Lumbis,kantor-layanan,,3.7529221,116.7408756,osm,https://www.openstreetmap.org/way/384319342,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kecamatan Lumbis Ogong,kantor-layanan,,3.9813504,116.5332853,osm,https://www.openstreetmap.org/way/631605838,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kecamatan Lumbis Pansiangan,kantor-layanan,,4.3016908,116.4230832,osm,https://www.openstreetmap.org/way/1362008800,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kecamatan Malinau Barat,kantor-layanan,,3.5279188,116.5989318,osm,https://www.openstreetmap.org/way/679992027,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kecamatan Malinau Kota,kantor-layanan,,3.5873539,116.6229164,osm,https://www.openstreetmap.org/way/679986121,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kecamatan Malinau Utara,kantor-layanan,,3.6114922,116.630283,osm,https://www.openstreetmap.org/way/384323429,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kecamatan Mentarang,kantor-layanan,,3.5269038,116.5095424,osm,https://www.openstreetmap.org/way/631598371,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kecamatan Muruk Rian,kantor-layanan,,3.5754327,116.8264224,osm,https://www.openstreetmap.org/way/631588444,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kecamatan Nunukan,kantor-layanan,,4.1344783,117.6451659,osm,https://www.openstreetmap.org/way/679399793,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kecamatan Nunukan Selatan,kantor-layanan,,4.0533606,117.7278285,osm,https://www.openstreetmap.org/way/679391559,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kecamatan Pujungan,kantor-layanan,,2.5891906,115.796469,osm,https://www.openstreetmap.org/way/632505929,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kecamatan Sebatik,kantor-layanan,,4.0650763,117.922401,osm,https://www.openstreetmap.org/way/631291999,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kecamatan Sebatik Barat,kantor-layanan,,4.1003728,117.7654452,osm,https://www.openstreetmap.org/way/631292010,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kecamatan Sebatik Tengah,kantor-layanan,,4.1525794,117.8312452,osm,https://www.openstreetmap.org/way/631292013,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kecamatan Sebatik Timur,kantor-layanan,,4.1221873,117.8695102,osm,https://www.openstreetmap.org/way/631292011,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kecamatan Sebatik Utara,kantor-layanan,,4.1665187,117.8871319,osm,https://www.openstreetmap.org/way/631292004,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kecamatan Sebuku,kantor-layanan,,3.9667898,117.0153199,osm,https://www.openstreetmap.org/way/582465270,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kecamatan Sei Menggaris,kantor-layanan,,4.154031,117.2799368,osm,https://www.openstreetmap.org/way/573364920,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kecamatan Sekatak,kantor-layanan,,3.3094033,117.0667629,osm,https://www.openstreetmap.org/way/678366836,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kecamatan Sembakung Atulai,kantor-layanan,,3.7931,116.8201497,osm,https://www.openstreetmap.org/way/679619336,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kecamatan Sesayap,kantor-layanan,,3.6010653,116.9073264,osm,https://www.openstreetmap.org/way/631588443,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kecamatan Sesayap Hilir,kantor-layanan,,3.5791563,117.0023402,osm,https://www.openstreetmap.org/way/631571228,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kecamatan Tanjung Palas,kantor-layanan,,2.8364193,117.3379415,osm,https://www.openstreetmap.org/way/680007848,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kecamatan Tanjung Palas Utara,kantor-layanan,,3.0568244,117.2214857,osm,https://www.openstreetmap.org/way/676972995,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kecamatan Tanjung Selor,kantor-layanan,,2.835824,117.3926972,osm,https://www.openstreetmap.org/way/632095995,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kecamatan Tarakan Tengah,kantor-layanan,,3.3116086,117.6019064,osm,https://www.openstreetmap.org/way/678091646,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kecamatan Tarakan Timur,kantor-layanan,,3.2986273,117.6240789,osm,https://www.openstreetmap.org/way/678098917,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kecamatan Tarakan Utara,kantor-layanan,,3.41777,117.546815,osm,https://www.openstreetmap.org/way/581146057,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kecamatan Tulin Onsoi,kantor-layanan,,4.0943449,116.9887839,osm,https://www.openstreetmap.org/way/582473971,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kelurahan Gunung Lingkas,kantor-layanan,,3.2942047,117.5989764,osm,https://www.openstreetmap.org/way/678098926,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kelurahan Juata Kerikil,kantor-layanan,,3.3780773,117.5513368,osm,https://www.openstreetmap.org/way/678059793,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kelurahan Juata Laut,kantor-layanan,,3.4330719,117.5461946,osm,https://www.openstreetmap.org/way/678059795,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kelurahan Juata Permai,kantor-layanan,,3.3787531,117.5461569,osm,https://www.openstreetmap.org/way/678059794,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kelurahan Kampung 1 Skip,kantor-layanan,,3.3155767,117.607219,osm,https://www.openstreetmap.org/way/678091639,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kelurahan Kampung Empat,kantor-layanan,,3.3009626,117.6220834,osm,https://www.openstreetmap.org/way/678098921,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kelurahan Kampung Enam,kantor-layanan,,3.3084692,117.6214026,osm,https://www.openstreetmap.org/way/678098920,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kelurahan Karang Anyar,kantor-layanan,,2.8359146,117.3492935,osm,https://www.openstreetmap.org/way/1294623479,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kelurahan Karang Anyar,kantor-layanan,,3.3120053,117.5849536,osm,https://www.openstreetmap.org/way/678078022,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kelurahan Karang Anyar Pantai,kantor-layanan,,3.3210816,117.5692184,osm,https://www.openstreetmap.org/way/678078024,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kelurahan Karang Balik,kantor-layanan,,3.3057,117.5854354,osm,https://www.openstreetmap.org/way/678078021,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kelurahan Karang Harapan,kantor-layanan,,3.3542007,117.5696037,osm,https://www.openstreetmap.org/way/678078026,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kelurahan Karang Rejo,kantor-layanan,,3.3049492,117.5839634,osm,https://www.openstreetmap.org/way/678078018,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kelurahan Lingkas Ujung,kantor-layanan,,3.2886756,117.591659,osm,https://www.openstreetmap.org/way/678098927,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kelurahan Mamburungan,kantor-layanan,,3.287986,117.6259936,osm,https://www.openstreetmap.org/way/678098922,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kelurahan Mamburungan Timur,kantor-layanan,,3.2732684,117.6299288,osm,https://www.openstreetmap.org/way/678098924,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kelurahan Mansapa,kantor-layanan,,4.057511,117.7190113,osm,https://www.openstreetmap.org/way/679391568,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kelurahan Nunukan Barat,kantor-layanan,,4.1410134,117.6456703,osm,https://www.openstreetmap.org/way/679399792,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kelurahan Nunukan Selatan,kantor-layanan,,4.0946746,117.707725,osm,https://www.openstreetmap.org/way/679391560,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kelurahan Nunukan Tengah,kantor-layanan,,4.1320966,117.6607601,osm,https://www.openstreetmap.org/way/679399791,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kelurahan Nunukan Timur,kantor-layanan,,4.144768,117.6593459,osm,https://www.openstreetmap.org/way/679399790,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kelurahan Nunukan Utara,kantor-layanan,,4.1437496,117.6511643,osm,https://www.openstreetmap.org/way/679399789,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kelurahan Pamusian,kantor-layanan,,3.3040505,117.6025196,osm,https://www.openstreetmap.org/way/678091638,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kelurahan Pantai Amal,kantor-layanan,,3.3052253,117.6544814,osm,https://www.openstreetmap.org/way/678098918,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kelurahan Sebengkok,kantor-layanan,,3.3011605,117.593987,osm,https://www.openstreetmap.org/way/678098919,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kelurahan Selisun,kantor-layanan,,4.1238309,117.6733502,osm,https://www.openstreetmap.org/way/679391561,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kelurahan Selumit,kantor-layanan,,3.3000621,117.5879215,osm,https://www.openstreetmap.org/way/678091634,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kelurahan Selumit Pantai,kantor-layanan,,3.2983361,117.5850599,osm,https://www.openstreetmap.org/way/678091631,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kelurahan Tanjung Harapan,kantor-layanan,,4.0243727,117.7285378,osm,https://www.openstreetmap.org/way/679391572,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kelurahan Tanjung Palas Hilir,kantor-layanan,,2.8468734,117.3507448,osm,https://www.openstreetmap.org/way/680007858,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kelurahan Tanjung Palas Hulu,kantor-layanan,,2.8235964,117.3592886,osm,https://www.openstreetmap.org/way/680007861,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kelurahan Tanjung Palas Tengah,kantor-layanan,,2.8345994,117.3569553,osm,https://www.openstreetmap.org/way/680007860,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kelurahan Tanjung Selor Hilir,kantor-layanan,,2.8451319,117.366265,osm,https://www.openstreetmap.org/way/632096013,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kelurahan Tanjung Selor Hulu,kantor-layanan,Jalan Sutoyo,2.8349077,117.3631483,osm,https://www.openstreetmap.org/way/1410907376,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kelurahan Tanjung Selor Timur,kantor-layanan,,2.8460945,117.4205807,osm,https://www.openstreetmap.org/way/632486599,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kementerian Agama,kantor-layanan,,3.5860804,116.910501,osm,https://www.openstreetmap.org/way/1353048320,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kementerian Agama Kota Tarakan,kantor-layanan,,3.3163372,117.6132432,osm,https://www.openstreetmap.org/way/573682737,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kesyahbandaran dan Otoritas Pelabuhan Kelas III Tarakan,kantor-layanan,,3.2859161,117.5938475,osm,https://www.openstreetmap.org/way/577715888,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Pertanahan Kota Tarakan,kantor-layanan,,3.3007406,117.6087322,osm,https://www.openstreetmap.org/way/1093035226,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Perwakilan BPKP Provinsi Kalimantan Utara,kantor-layanan,,2.7918019,117.4024036,osm,https://www.openstreetmap.org/node/13673670992,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Perwakilan Daerah Kab. Malinau Kota Tarakan,kantor-layanan,,3.3023004,117.6081008,osm,https://www.openstreetmap.org/way/1593195665,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Perwakilan Daerah Kab. Nunukan Kota Tarakan,kantor-layanan,,3.3112263,117.5965248,osm,https://www.openstreetmap.org/way/575654726,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Perwakilan Daerah Kab. Tana Tidung Kota Tarakan,kantor-layanan,,3.3435868,117.5719104,osm,https://www.openstreetmap.org/node/14480351866,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Perwakilan Pajak,kantor-layanan,,3.6052774,116.9086602,osm,https://www.openstreetmap.org/node/12066603737,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor PKK Kec. Tanjung Selor,kantor-layanan,,2.8355527,117.3924214,osm,https://www.openstreetmap.org/way/1434814139,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor PKK Prov. Kalimantan Utara,kantor-layanan,,2.8403948,117.3648232,osm,https://www.openstreetmap.org/way/1312946776,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor PMK,kantor-layanan,,3.5849885,116.911488,osm,https://www.openstreetmap.org/way/1302896479,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Pos Malinau Kota,kantor-layanan,,3.588005,116.6213329,osm,https://www.openstreetmap.org/way/1180926125,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Pos Nunukan,kantor-layanan,,4.1447247,117.6527698,osm,https://www.openstreetmap.org/way/1543936413,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Pos Sembakung,kantor-layanan,,3.8557703,117.0453828,osm,https://www.openstreetmap.org/way/576646544,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Pos Tanjung Palas,kantor-layanan,,2.832227,117.3428649,osm,https://www.openstreetmap.org/way/1293613787,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Pos Tanjung Selor,kantor-layanan,,2.8446384,117.364391,osm,https://www.openstreetmap.org/way/1293613775,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Pos Tarakan,kantor-layanan,,3.3108321,117.5931482,osm,https://www.openstreetmap.org/way/575175227,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Unit Penyelenggara Pelabuhan Kelas II Sungai Nyamuk,kantor-layanan,,4.154635,117.9045484,osm,https://www.openstreetmap.org/way/575844977,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor UPB Binalatung,kantor-layanan,UPB Rawasari No. 01,3.3414491,117.568554,osm,https://www.openstreetmap.org/way/1433033368,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Urusan Agama Kec. Malinau Kota,kantor-layanan,,3.5881684,116.6227725,osm,https://www.openstreetmap.org/way/728289770,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Urusan Agama Kec. Tarakan Tengah,kantor-layanan,,3.3108813,117.5934922,osm,https://www.openstreetmap.org/way/1593182313,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Wilayah Kementerian Agama Kalimantan Utara,kantor-layanan,,2.8453079,117.3651805,osm,https://www.openstreetmap.org/way/1295119288,OpenStreetMap contributors (Overpass API),2026-12-21
+Kanwil Ditjen Perbendaharaan Prov. Kalimantan Utara,kantor-layanan,,3.3020566,117.5944545,osm,https://www.openstreetmap.org/way/575175122,OpenStreetMap contributors (Overpass API),2026-12-21
+Kejaksaan Negeri Kalimantan Utara,kantor-layanan,,2.8360358,117.3641658,osm,https://www.openstreetmap.org/way/1327249390,OpenStreetMap contributors (Overpass API),2026-12-21
+Kesbangpol,kantor-layanan,,3.6035364,116.9093837,osm,https://www.openstreetmap.org/node/12066603736,OpenStreetMap contributors (Overpass API),2026-12-21
+KP2KP Nunukan,kantor-layanan,,4.1421932,117.6531863,osm,https://www.openstreetmap.org/way/1543936410,OpenStreetMap contributors (Overpass API),2026-12-21
+KP2KP Tanjung Selor,kantor-layanan,,2.845504,117.3673966,osm,https://www.openstreetmap.org/way/1369863800,OpenStreetMap contributors (Overpass API),2026-12-21
+KPP Mikro Tanjung Selor,kantor-layanan,Jl. Kolonel H. Soetadji,2.8455935,117.3669192,osm,https://www.openstreetmap.org/node/7118689879,OpenStreetMap contributors (Overpass API),2026-12-21
+KPU,kantor-layanan,,3.6084181,116.9109694,osm,https://www.openstreetmap.org/node/12066603740,OpenStreetMap contributors (Overpass API),2026-12-21
+Majelis Ulama Indonesia Kota Tarakan,kantor-layanan,,3.301561,117.608571,osm,https://www.openstreetmap.org/way/1593195662,OpenStreetMap contributors (Overpass API),2026-12-21
+Mal Pelayanan Publik Kabupaten Bulungan,kantor-layanan,,2.8406991,117.3729455,osm,https://www.openstreetmap.org/way/1295119264,OpenStreetMap contributors (Overpass API),2026-12-21
+Mal Pelayanan Publik Kota Tarakan,kantor-layanan,,3.3206453,117.5765368,osm,https://www.openstreetmap.org/way/573233613,OpenStreetMap contributors (Overpass API),2026-12-21
+Pemadam Kebakaran dan Penyelamatan Sektor Barat Kota Tarakan,kantor-layanan,,3.3056942,117.5852688,osm,https://www.openstreetmap.org/node/14053246572,OpenStreetMap contributors (Overpass API),2026-12-21
+Pendopo Djafarudin,kantor-layanan,,3.6064464,116.9116568,osm,https://www.openstreetmap.org/way/679415463,OpenStreetMap contributors (Overpass API),2026-12-21
+Polair Wilayah II Tarakan,kantor-layanan,,3.4284451,117.5372905,osm,https://www.openstreetmap.org/way/514088030,OpenStreetMap contributors (Overpass API),2026-12-21
+Polda Kalimantan Utara,kantor-layanan,,2.7867474,117.4476763,osm,https://www.openstreetmap.org/node/12104388451,OpenStreetMap contributors (Overpass API),2026-12-21
+POLRES MALINAU,kantor-layanan,Jl. Pusat Pemerintahan,3.5546147,116.622068,osm,https://www.openstreetmap.org/way/725225914,OpenStreetMap contributors (Overpass API),2026-12-21
+Polres Tana Tidung,kantor-layanan,,3.5664028,116.9674392,osm,https://www.openstreetmap.org/way/1302896473,OpenStreetMap contributors (Overpass API),2026-12-21
+Polres Tarakan,kantor-layanan,,3.3069492,117.5837585,osm,https://www.openstreetmap.org/way/575094845,OpenStreetMap contributors (Overpass API),2026-12-21
+Polresta Bulungan,kantor-layanan,,2.8429156,117.3748383,osm,https://www.openstreetmap.org/way/849683292,OpenStreetMap contributors (Overpass API),2026-12-21
+Polsek Krayan Induk,kantor-layanan,,3.9055924,115.698075,osm,https://www.openstreetmap.org/way/577200787,OpenStreetMap contributors (Overpass API),2026-12-21
+POLSEK MALINAU KOTA,kantor-layanan,,3.5884955,116.6219676,osm,https://www.openstreetmap.org/way/726595555,OpenStreetMap contributors (Overpass API),2026-12-21
+POLSEK Malinau Utara,kantor-layanan,Jalan Trans Kalimantan,3.6112665,116.6301266,osm,https://www.openstreetmap.org/way/726595554,OpenStreetMap contributors (Overpass API),2026-12-21
+Polsek Mentarang,kantor-layanan,,3.5237287,116.5160425,osm,https://www.openstreetmap.org/way/1545301980,OpenStreetMap contributors (Overpass API),2026-12-21
+Polsek Nunukan,kantor-layanan,,4.140863,117.6515072,osm,https://www.openstreetmap.org/way/679399782,OpenStreetMap contributors (Overpass API),2026-12-21
+Polsek Peso,kantor-layanan,,2.7022214,116.7898441,osm,https://www.openstreetmap.org/way/1348921389,OpenStreetMap contributors (Overpass API),2026-12-21
+Polsek Sebatik Barat,kantor-layanan,,4.1075537,117.7595443,osm,https://www.openstreetmap.org/node/12011211548,OpenStreetMap contributors (Overpass API),2026-12-21
+Polsek Sebuku,kantor-layanan,,4.0027272,117.0363923,osm,https://www.openstreetmap.org/way/580073850,OpenStreetMap contributors (Overpass API),2026-12-21
+Polsek Sekatak,kantor-layanan,,3.3155004,117.0654062,osm,https://www.openstreetmap.org/way/678366806,OpenStreetMap contributors (Overpass API),2026-12-21
+Polsek Sembakung,kantor-layanan,,3.854098,117.0493764,osm,https://www.openstreetmap.org/way/576646884,OpenStreetMap contributors (Overpass API),2026-12-21
+Polsek Sesayap,kantor-layanan,,3.6076365,116.9079477,osm,https://www.openstreetmap.org/node/6362047945,OpenStreetMap contributors (Overpass API),2026-12-21
+Polsek Sesayap Hilir,kantor-layanan,,3.574176,117.0014039,osm,https://www.openstreetmap.org/node/6363759783,OpenStreetMap contributors (Overpass API),2026-12-21
+Polsek Tanjung Palas,kantor-layanan,,2.8389444,117.3384019,osm,https://www.openstreetmap.org/way/1294626080,OpenStreetMap contributors (Overpass API),2026-12-21
+Polsek Tanjung Palas Utara,kantor-layanan,,3.0566911,117.2207719,osm,https://www.openstreetmap.org/way/678055327,OpenStreetMap contributors (Overpass API),2026-12-21
+Polsek Tarakan Barat,kantor-layanan,,3.3111004,117.5905141,osm,https://www.openstreetmap.org/way/678078014,OpenStreetMap contributors (Overpass API),2026-12-21
+Polsek Tarakan Utara,kantor-layanan,,3.4173838,117.5470201,osm,https://www.openstreetmap.org/way/581146047,OpenStreetMap contributors (Overpass API),2026-12-21
+Polsubsektor Sebatik Tengah,kantor-layanan,,4.1659269,117.8614335,osm,https://www.openstreetmap.org/way/667398535,OpenStreetMap contributors (Overpass API),2026-12-21
+Pos Dermaga Bambangan Dinas Perhubungan Kab. Nunukan,kantor-layanan,,4.1611285,117.7079841,osm,https://www.openstreetmap.org/way/1455900282,OpenStreetMap contributors (Overpass API),2026-12-21
+Puskesmas Pembantu,kantor-layanan,,3.0983205,117.2294797,osm,https://www.openstreetmap.org/node/6909203326,OpenStreetMap contributors (Overpass API),2026-12-21
+Ruang Pertemuan BPK,kantor-layanan,,3.6048933,116.9087201,osm,https://www.openstreetmap.org/node/12066603739,OpenStreetMap contributors (Overpass API),2026-12-21
+Ruang Pertemuan Umum Bepokot,kantor-layanan,,3.6012613,116.9075744,osm,https://www.openstreetmap.org/way/1304346221,OpenStreetMap contributors (Overpass API),2026-12-21
+Rumah Dinas Bupati,kantor-layanan,,3.6068523,116.9099173,osm,https://www.openstreetmap.org/node/12066603743,OpenStreetMap contributors (Overpass API),2026-12-21
+Satgas Kebakaran Hutan,kantor-layanan,Jl. P. Banda,3.3208217,117.6103381,osm,https://www.openstreetmap.org/node/5031399392,OpenStreetMap contributors (Overpass API),2026-12-21
+Satpol PP,kantor-layanan,,3.5853337,116.9112053,osm,https://www.openstreetmap.org/way/1353048322,OpenStreetMap contributors (Overpass API),2026-12-21
+Satuan Brimob Batalyon A Pelopor Kompi I Bulungan,kantor-layanan,,2.808983,117.4070281,osm,https://www.openstreetmap.org/way/1293552635,OpenStreetMap contributors (Overpass API),2026-12-21
+Sekretariat Kantor DPRD Provinsi Kalimantan Utara,kantor-layanan,,2.8446887,117.3687374,osm,https://www.openstreetmap.org/way/1369863797,OpenStreetMap contributors (Overpass API),2026-12-21
+Tarakan Mayor's Office,kantor-layanan,,3.3134594,117.6049626,osm,https://www.openstreetmap.org/way/574530181,OpenStreetMap contributors (Overpass API),2026-12-21
+UPT BPD Kaltara Samsat Nunukan,kantor-layanan,,4.1390066,117.6462465,osm,https://www.openstreetmap.org/way/1543936403,OpenStreetMap contributors (Overpass API),2026-12-21
+UPTD Perlindungan Perempuan dan Anak,kantor-layanan,,2.787261,117.3957446,osm,https://www.openstreetmap.org/way/1314280699,OpenStreetMap contributors (Overpass API),2026-12-21
+UPTD. LPMHP Dinas Perikanan Kota Tarakan,kantor-layanan,,3.2853527,117.5950666,osm,https://www.openstreetmap.org/way/577715895,OpenStreetMap contributors (Overpass API),2026-12-21
+Dinas Perpustakaan dan Kearsipan Kota Tarakan,perpustakaan,Jalan Sei Sesayap,3.299404,117.6204064,osm,https://www.openstreetmap.org/way/1124246961,OpenStreetMap contributors (Overpass API),2026-12-21
+Alun-Alun Kota Nunukan,taman,,4.1403885,117.6511431,osm,https://www.openstreetmap.org/way/679194864,OpenStreetMap contributors (Overpass API),2026-12-21
+doggie verifies grief,taman,,2.1922458,116.1887412,osm,https://www.openstreetmap.org/node/14285885257,OpenStreetMap contributors (Overpass API),2026-12-21
+Kafe Taman Perbatasan,taman,,4.1775444,117.4491272,osm,https://www.openstreetmap.org/way/1455366605,OpenStreetMap contributors (Overpass API),2026-12-21
+Kebun Raya Bunda Hayati,taman,,2.8440204,117.3831751,osm,https://www.openstreetmap.org/way/1308395266,OpenStreetMap contributors (Overpass API),2026-12-21
+Lapangan Agatish,taman,,2.8406357,117.3743423,osm,https://www.openstreetmap.org/way/1293613770,OpenStreetMap contributors (Overpass API),2026-12-21
+Lapangan Olah Laga,taman,,3.4564424,116.4974477,osm,https://www.openstreetmap.org/way/243215444,OpenStreetMap contributors (Overpass API),2026-12-21
+lapangan voli,taman,,2.7552005,117.4972569,osm,https://www.openstreetmap.org/way/369324559,OpenStreetMap contributors (Overpass API),2026-12-21
+Oval Park Ladang,taman,,3.3125518,117.6015971,osm,https://www.openstreetmap.org/way/1092589793,OpenStreetMap contributors (Overpass API),2026-12-21
+Oval Park Lingkas Ujung,taman,,3.2846435,117.5963416,osm,https://www.openstreetmap.org/way/1093034342,OpenStreetMap contributors (Overpass API),2026-12-21
+RTH Joesoef Abdullah,taman,,3.6087999,116.9097843,osm,https://www.openstreetmap.org/way/1302896482,OpenStreetMap contributors (Overpass API),2026-12-21
+RTH Limbu Sedulun,taman,,3.6058808,116.8958364,osm,https://www.openstreetmap.org/way/1303193052,OpenStreetMap contributors (Overpass API),2026-12-21
+Taman Abdul Aziz TPT,taman,,3.6074478,116.912965,osm,https://www.openstreetmap.org/way/1304346216,OpenStreetMap contributors (Overpass API),2026-12-21
+Taman Berkampung,taman,,3.2995503,117.6191649,osm,https://www.openstreetmap.org/way/1092589795,OpenStreetMap contributors (Overpass API),2026-12-21
+Taman Berlabuh,taman,,3.2864857,117.5921589,osm,https://www.openstreetmap.org/way/894711892,OpenStreetMap contributors (Overpass API),2026-12-21
+Taman Burung Enggang,taman,,2.8400808,117.3787121,osm,https://www.openstreetmap.org/way/1293613768,OpenStreetMap contributors (Overpass API),2026-12-21
+Taman Jojo Malinau Seberang,taman,,3.5924417,116.6201275,osm,https://www.openstreetmap.org/way/726591574,OpenStreetMap contributors (Overpass API),2026-12-21
+Bigmart,pusat-belanja,,3.3754919,117.5504743,osm,https://www.openstreetmap.org/node/13800437895,OpenStreetMap contributors (Overpass API),2026-12-21
+Family Mart,pusat-belanja,Jalan Sengkawit,2.8550586,117.3660913,osm,https://www.openstreetmap.org/node/13864400428,OpenStreetMap contributors (Overpass API),2026-12-21
+Family Mart,pusat-belanja,Jalan Sengkawit,2.855057,117.3660922,osm,https://www.openstreetmap.org/way/1313633102,OpenStreetMap contributors (Overpass API),2026-12-21
+Kebalen Jaya Supermarket,pusat-belanja,,4.1434348,117.9125755,osm,https://www.openstreetmap.org/way/678542109,OpenStreetMap contributors (Overpass API),2026-12-21
+KitaMart Swalayan,pusat-belanja,Jalan Padat Karya No. 81,2.8517724,117.4061176,osm,https://www.openstreetmap.org/node/11155214635,OpenStreetMap contributors (Overpass API),2026-12-21
+KitaMart Swalayan,pusat-belanja,Jalan Padat Karya No. 81,2.8517725,117.4061199,osm,https://www.openstreetmap.org/way/1203394564,OpenStreetMap contributors (Overpass API),2026-12-21
+Panen Square,pusat-belanja,Jalan Sengkawit,2.8526515,117.3761671,osm,https://www.openstreetmap.org/node/13864400429,OpenStreetMap contributors (Overpass API),2026-12-21
+Panen Square,pusat-belanja,,2.8526498,117.3761621,osm,https://www.openstreetmap.org/way/1308395287,OpenStreetMap contributors (Overpass API),2026-12-21
+Pasar Agropolitan Tanjung Palas,pusat-belanja,,2.8343054,117.3552438,osm,https://www.openstreetmap.org/way/1294626088,OpenStreetMap contributors (Overpass API),2026-12-21
+Pasar Buah,pusat-belanja,,3.5786801,116.619758,osm,https://www.openstreetmap.org/way/725275582,OpenStreetMap contributors (Overpass API),2026-12-21
+PASAR INDUK MALINAU,pusat-belanja,,3.5861205,116.6463517,osm,https://www.openstreetmap.org/way/725275593,OpenStreetMap contributors (Overpass API),2026-12-21
+Pasar Induk Tanjung Selor,pusat-belanja,,2.854279,117.3741014,osm,https://www.openstreetmap.org/node/11991733985,OpenStreetMap contributors (Overpass API),2026-12-21
+Pasar Induk Tanjung Selor,pusat-belanja,,2.8550398,117.3738359,osm,https://www.openstreetmap.org/way/1293613777,OpenStreetMap contributors (Overpass API),2026-12-21
+Pasar Muara Sungai,pusat-belanja,,4.0953947,117.7686637,osm,https://www.openstreetmap.org/way/1296218405,OpenStreetMap contributors (Overpass API),2026-12-21
+Pasar Rakyat Kampung 4,pusat-belanja,,3.2968085,117.6212936,osm,https://www.openstreetmap.org/way/1465196856,OpenStreetMap contributors (Overpass API),2026-12-21
+Pasar Rakyat Tanjung Palas,pusat-belanja,,2.8341594,117.3549718,osm,https://www.openstreetmap.org/way/1314280635,OpenStreetMap contributors (Overpass API),2026-12-21
+Pasar Rakyat Tenguyun,pusat-belanja,,3.300073,117.605873,osm,https://www.openstreetmap.org/way/1593195671,OpenStreetMap contributors (Overpass API),2026-12-21
+Pasar Rejo Agung,pusat-belanja,,3.0438317,117.216656,osm,https://www.openstreetmap.org/way/678055339,OpenStreetMap contributors (Overpass API),2026-12-21
+Pasar Sedadap,pusat-belanja,,4.0837841,117.7219522,osm,https://www.openstreetmap.org/way/679391558,OpenStreetMap contributors (Overpass API),2026-12-21
+Pasar Sentral Nunukan,pusat-belanja,,4.1443833,117.6521478,osm,https://www.openstreetmap.org/way/1543936414,OpenStreetMap contributors (Overpass API),2026-12-21
+PASAR TRADISIONAL DAYAK ( INAI ),pusat-belanja,,3.537917,116.6095074,osm,https://www.openstreetmap.org/way/726599005,OpenStreetMap contributors (Overpass API),2026-12-21
+Plaza THM,pusat-belanja,,3.3090398,117.583957,osm,https://www.openstreetmap.org/way/574501280,OpenStreetMap contributors (Overpass API),2026-12-21
+Pujasera Tanjung Selor,pusat-belanja,,2.8358455,117.3622596,osm,https://www.openstreetmap.org/way/1293613776,OpenStreetMap contributors (Overpass API),2026-12-21
+Ramayana Gusher Plaza,pusat-belanja,,3.3056954,117.5794983,osm,https://www.openstreetmap.org/node/10023571272,OpenStreetMap contributors (Overpass API),2026-12-21
+Sentra UMKM Malinau,pusat-belanja,,3.5827429,116.6180995,osm,https://www.openstreetmap.org/way/1542776839,OpenStreetMap contributors (Overpass API),2026-12-21
+Tarakan Mall,pusat-belanja,,3.3087332,117.5831468,osm,https://www.openstreetmap.org/way/575095050,OpenStreetMap contributors (Overpass API),2026-12-21
+TOKO FORTUNA,pusat-belanja,Jalan Haji Maskur Tanjung Selor No. 71,2.8422777,117.3625649,osm,https://www.openstreetmap.org/node/4543864889,OpenStreetMap contributors (Overpass API),2026-12-21
+Warung Pak Gunawan,pusat-belanja,,2.8450538,117.4380155,osm,https://www.openstreetmap.org/node/13673719803,OpenStreetMap contributors (Overpass API),2026-12-21
+Balai Sidang Jemaat Kristus,tempat-ibadah,,3.3113015,117.6006802,osm,https://www.openstreetmap.org/way/522771670,OpenStreetMap contributors (Overpass API),2026-12-21
+Cristian Center,tempat-ibadah,,3.5239065,116.6018447,osm,https://www.openstreetmap.org/node/1994922965,OpenStreetMap contributors (Overpass API),2026-12-21
+GBI Jemaat Sapari,tempat-ibadah,,3.5307284,116.8428503,osm,https://www.openstreetmap.org/way/679407811,OpenStreetMap contributors (Overpass API),2026-12-21
+GBI Pasir Putih,tempat-ibadah,,3.3295688,117.5833183,osm,https://www.openstreetmap.org/way/576967104,OpenStreetMap contributors (Overpass API),2026-12-21
+GBI Rock,tempat-ibadah,,3.3347028,117.5851039,osm,https://www.openstreetmap.org/way/1587197605,OpenStreetMap contributors (Overpass API),2026-12-21
+GBI Siloam Tarakan,tempat-ibadah,,3.3349982,117.5723194,osm,https://www.openstreetmap.org/way/572944500,OpenStreetMap contributors (Overpass API),2026-12-21
+Gereja Bethany Indonesia Pelita Kanaan,tempat-ibadah,,3.5748078,116.6141794,osm,https://www.openstreetmap.org/way/1546228223,OpenStreetMap contributors (Overpass API),2026-12-21
+Gereja Bethel Indonesia Kalvari Kharismatik Tarakan,tempat-ibadah,,3.3145113,117.5980334,osm,https://www.openstreetmap.org/way/522771757,OpenStreetMap contributors (Overpass API),2026-12-21
+Gereja Gerakan Pentakosta,tempat-ibadah,,3.3147407,117.5973674,osm,https://www.openstreetmap.org/way/575654927,OpenStreetMap contributors (Overpass API),2026-12-21
+Gereja GKII Jelarai Tengah,tempat-ibadah,,2.8157877,117.4089059,osm,https://www.openstreetmap.org/way/1312946772,OpenStreetMap contributors (Overpass API),2026-12-21
+Gereja Katedral Tanjung Selor,tempat-ibadah,,2.8400504,117.3642038,osm,https://www.openstreetmap.org/way/1312946773,OpenStreetMap contributors (Overpass API),2026-12-21
+Gereja Katholik,tempat-ibadah,Jl. Raja Pandita,3.5740457,116.6084769,osm,https://www.openstreetmap.org/way/726599900,OpenStreetMap contributors (Overpass API),2026-12-21
+GEREJA KATHOLIK,tempat-ibadah,,3.5808586,116.6191427,osm,https://www.openstreetmap.org/way/727089688,OpenStreetMap contributors (Overpass API),2026-12-21
+Gereja Katolik Intin,tempat-ibadah,,3.7731728,116.7412019,osm,https://www.openstreetmap.org/way/679620678,OpenStreetMap contributors (Overpass API),2026-12-21
+Gereja Katolik Santa Maria Imaculata Seludau,tempat-ibadah,,3.5702833,116.9981723,osm,https://www.openstreetmap.org/way/679618100,OpenStreetMap contributors (Overpass API),2026-12-21
+Gereja Katolik Santo Markus Stasi Kapuak,tempat-ibadah,,3.5740554,116.8146689,osm,https://www.openstreetmap.org/way/679407771,OpenStreetMap contributors (Overpass API),2026-12-21
+Gereja Katolik St. Carolus Stasi Rian Rayo,tempat-ibadah,,3.5190469,116.7942992,osm,https://www.openstreetmap.org/way/679407819,OpenStreetMap contributors (Overpass API),2026-12-21
+Gereja Katolik St. Fransiskus Assisi,tempat-ibadah,,3.3051502,117.0774655,osm,https://www.openstreetmap.org/way/678366824,OpenStreetMap contributors (Overpass API),2026-12-21
+Gereja Katolik St. Fransiskus Xaverius Stasi Bebakung,tempat-ibadah,,3.4841966,116.9947399,osm,https://www.openstreetmap.org/node/6361933641,OpenStreetMap contributors (Overpass API),2026-12-21
+Gereja Katolik St. Maria,tempat-ibadah,,3.5715539,116.6526228,osm,https://www.openstreetmap.org/node/6366856505,OpenStreetMap contributors (Overpass API),2026-12-21
+Gereja Katolik St. Maria Imakulata,tempat-ibadah,,3.3116107,117.5927807,osm,https://www.openstreetmap.org/way/576132170,OpenStreetMap contributors (Overpass API),2026-12-21
+Gereja Katolik St. Stevanus Stasi Sawui,tempat-ibadah,,3.2590473,117.0936164,osm,https://www.openstreetmap.org/way/678366907,OpenStreetMap contributors (Overpass API),2026-12-21
+Gereja Katolik Stasi Santo Leonardus,tempat-ibadah,,4.160437,117.7559591,osm,https://www.openstreetmap.org/way/578122907,OpenStreetMap contributors (Overpass API),2026-12-21
+Gereja Kemah Injil,tempat-ibadah,,3.6069451,116.900053,osm,https://www.openstreetmap.org/way/966902932,OpenStreetMap contributors (Overpass API),2026-12-21
+Gereja Kemah Injil,tempat-ibadah,,3.5941971,116.9252297,osm,https://www.openstreetmap.org/way/967169125,OpenStreetMap contributors (Overpass API),2026-12-21
+Gereja Kemah Injil Indonesia,tempat-ibadah,,3.4563869,116.4962584,osm,https://www.openstreetmap.org/way/243946503,OpenStreetMap contributors (Overpass API),2026-12-21
+Gereja Kristen Pemancar Injil Jemaat Sebawang,tempat-ibadah,,3.5810944,116.9561848,osm,https://www.openstreetmap.org/way/631571229,OpenStreetMap contributors (Overpass API),2026-12-21
+Gereja Pantekosta,tempat-ibadah,,3.606573,116.8982057,osm,https://www.openstreetmap.org/way/966902935,OpenStreetMap contributors (Overpass API),2026-12-21
+Gereja St. Stanislaus,tempat-ibadah,,4.2529286,117.3543698,osm,https://www.openstreetmap.org/way/573203240,OpenStreetMap contributors (Overpass API),2026-12-21
+Gereja Stasi Santo Yohanes,tempat-ibadah,,3.0035821,117.218227,osm,https://www.openstreetmap.org/way/1452554965,OpenStreetMap contributors (Overpass API),2026-12-21
+Gereja Toraja Jemaat Betlehem,tempat-ibadah,,3.3128383,117.5954222,osm,https://www.openstreetmap.org/way/575654785,OpenStreetMap contributors (Overpass API),2026-12-21
+Gereja Toraja Jemaat Efrata Malinau,tempat-ibadah,Jl. TK Kasih Bunda,3.5587028,116.6229372,osm,https://www.openstreetmap.org/way/725225918,OpenStreetMap contributors (Overpass API),2026-12-21
+Gereja Toraja Jemaat Sion Tanjung Selor,tempat-ibadah,,2.8480018,117.369189,osm,https://www.openstreetmap.org/way/1369863804,OpenStreetMap contributors (Overpass API),2026-12-21
+GGP Eben Haezer,tempat-ibadah,,3.3324163,117.5761245,osm,https://www.openstreetmap.org/way/576961646,OpenStreetMap contributors (Overpass API),2026-12-21
+GKII,tempat-ibadah,,3.5346421,116.6118925,osm,https://www.openstreetmap.org/way/188677623,OpenStreetMap contributors (Overpass API),2026-12-21
+GKII,tempat-ibadah,,3.5349702,116.587934,osm,https://www.openstreetmap.org/way/188855439,OpenStreetMap contributors (Overpass API),2026-12-21
+GKII Jemaat Bebakung,tempat-ibadah,,3.4779265,116.9935257,osm,https://www.openstreetmap.org/way/679403731,OpenStreetMap contributors (Overpass API),2026-12-21
+GKII Jemaat Imanuel Malinau Hilir,tempat-ibadah,,3.5806763,116.6557896,osm,https://www.openstreetmap.org/way/679986098,OpenStreetMap contributors (Overpass API),2026-12-21
+GKII Jemaat Seputuk,tempat-ibadah,,3.5186834,116.738517,osm,https://www.openstreetmap.org/way/679407820,OpenStreetMap contributors (Overpass API),2026-12-21
+GKII Jemaat Tanjung Belimbing,tempat-ibadah,,3.5573471,116.6196389,osm,https://www.openstreetmap.org/way/679986116,OpenStreetMap contributors (Overpass API),2026-12-21
+GKII Jemaat Tanjung Selor,tempat-ibadah,,2.8363322,117.3641186,osm,https://www.openstreetmap.org/way/1327249391,OpenStreetMap contributors (Overpass API),2026-12-21
+GKII Jemaat Teluk Selimau,tempat-ibadah,,2.8554178,117.4229039,osm,https://www.openstreetmap.org/way/632486598,OpenStreetMap contributors (Overpass API),2026-12-21
+GKII Jemaat Turung,tempat-ibadah,,3.3217835,117.0672575,osm,https://www.openstreetmap.org/node/6351880366,OpenStreetMap contributors (Overpass API),2026-12-21
+GKII Kanaan,tempat-ibadah,,2.8096203,117.4084012,osm,https://www.openstreetmap.org/way/1293552632,OpenStreetMap contributors (Overpass API),2026-12-21
+GKII Long Nawang,tempat-ibadah,,1.7857502,114.9046552,osm,https://www.openstreetmap.org/way/1150883715,OpenStreetMap contributors (Overpass API),2026-12-21
+GKII Malinau Kota,tempat-ibadah,,3.5876444,116.621766,osm,https://www.openstreetmap.org/way/728289771,OpenStreetMap contributors (Overpass API),2026-12-21
+GKII Pelita Kanaan,tempat-ibadah,,3.574538,116.6133606,osm,https://www.openstreetmap.org/way/679986130,OpenStreetMap contributors (Overpass API),2026-12-21
+GKII Sabanar Baru,tempat-ibadah,,2.8520004,117.4097935,osm,https://www.openstreetmap.org/way/1293778120,OpenStreetMap contributors (Overpass API),2026-12-21
+GKII Sekalayan,tempat-ibadah,,4.2651564,117.3334402,osm,https://www.openstreetmap.org/way/906558052,OpenStreetMap contributors (Overpass API),2026-12-21
+GKII Sempayang Baru,tempat-ibadah,,3.5113255,116.6450391,osm,https://www.openstreetmap.org/way/679992023,OpenStreetMap contributors (Overpass API),2026-12-21
+GKII Singai Terang,tempat-ibadah,,3.5276871,116.4990349,osm,https://www.openstreetmap.org/way/1545301958,OpenStreetMap contributors (Overpass API),2026-12-21
+GKII Teras Baru,tempat-ibadah,,2.8696633,117.3333467,osm,https://www.openstreetmap.org/way/680007847,OpenStreetMap contributors (Overpass API),2026-12-21
+GKP Pondok Daud Tarakan,tempat-ibadah,,3.3358844,117.5726914,osm,https://www.openstreetmap.org/way/572944451,OpenStreetMap contributors (Overpass API),2026-12-21
+GKPI,tempat-ibadah,,3.5382782,116.612103,osm,https://www.openstreetmap.org/node/1992782417,OpenStreetMap contributors (Overpass API),2026-12-21
+GKPI,tempat-ibadah,,3.5353162,116.6109204,osm,https://www.openstreetmap.org/way/188704369,OpenStreetMap contributors (Overpass API),2026-12-21
+GKPI Jemaat Eben Haezer Sapari,tempat-ibadah,,3.5324759,116.853269,osm,https://www.openstreetmap.org/way/679407825,OpenStreetMap contributors (Overpass API),2026-12-21
+GKPI Jemaat Intin,tempat-ibadah,,3.7743292,116.7399742,osm,https://www.openstreetmap.org/way/580665313,OpenStreetMap contributors (Overpass API),2026-12-21
+GKPI Jemaat Maranatha,tempat-ibadah,,3.7908165,116.8224298,osm,https://www.openstreetmap.org/way/679619338,OpenStreetMap contributors (Overpass API),2026-12-21
+GKPI Pelita Kanaan,tempat-ibadah,,3.5752438,116.6144423,osm,https://www.openstreetmap.org/node/6862346732,OpenStreetMap contributors (Overpass API),2026-12-21
+GKPI Tanjung Lapang,tempat-ibadah,,3.5311335,116.5860537,osm,https://www.openstreetmap.org/way/727203090,OpenStreetMap contributors (Overpass API),2026-12-21
+GPdI,tempat-ibadah,,3.5359127,116.6069237,osm,https://www.openstreetmap.org/way/188683489,OpenStreetMap contributors (Overpass API),2026-12-21
+GPdI El-Gibor,tempat-ibadah,,3.5715562,116.998708,osm,https://www.openstreetmap.org/way/679618101,OpenStreetMap contributors (Overpass API),2026-12-21
+GPI Sidang Tarakan,tempat-ibadah,,3.3205777,117.574517,osm,https://www.openstreetmap.org/way/515796996,OpenStreetMap contributors (Overpass API),2026-12-21
+GPIB,tempat-ibadah,,3.5363052,116.6141737,osm,https://www.openstreetmap.org/node/1992723383,OpenStreetMap contributors (Overpass API),2026-12-21
+GPIB Immanuel Tarakan,tempat-ibadah,,3.3117939,117.5944327,osm,https://www.openstreetmap.org/way/678091649,OpenStreetMap contributors (Overpass API),2026-12-21
+GPIB Long Nawang,tempat-ibadah,,1.7887529,114.9017927,osm,https://www.openstreetmap.org/way/316914440,OpenStreetMap contributors (Overpass API),2026-12-21
+GPIB Pos Pelkes Marturia Sungai Uma,tempat-ibadah,,2.9837448,117.2126863,osm,https://www.openstreetmap.org/way/1511791917,OpenStreetMap contributors (Overpass API),2026-12-21
+GPIB Sion,tempat-ibadah,,4.1344107,117.6517597,osm,https://www.openstreetmap.org/way/1449301232,OpenStreetMap contributors (Overpass API),2026-12-21
+GPSdI,tempat-ibadah,,3.5397198,116.6129195,osm,https://www.openstreetmap.org/way/188683331,OpenStreetMap contributors (Overpass API),2026-12-21
+GPSI El-Shaddai II Tarakan,tempat-ibadah,,3.3355121,117.5752689,osm,https://www.openstreetmap.org/way/530487224,OpenStreetMap contributors (Overpass API),2026-12-21
+GPT Kristus Ajaib,tempat-ibadah,,3.3117561,117.6341822,osm,https://www.openstreetmap.org/way/1448350536,OpenStreetMap contributors (Overpass API),2026-12-21
+GSJA Charismatic,tempat-ibadah,,2.8471483,117.3780575,osm,https://www.openstreetmap.org/way/1308395271,OpenStreetMap contributors (Overpass API),2026-12-21
+Islamic Center Malinau,tempat-ibadah,,3.6013922,116.6270327,osm,https://www.openstreetmap.org/way/679638400,OpenStreetMap contributors (Overpass API),2026-12-21
+Islamic Center Nunukan,tempat-ibadah,,4.0786181,117.7270975,osm,https://www.openstreetmap.org/way/631300730,OpenStreetMap contributors (Overpass API),2026-12-21
+Islamic Centre Tarakan,tempat-ibadah,,3.2982006,117.6188604,osm,https://www.openstreetmap.org/way/575839696,OpenStreetMap contributors (Overpass API),2026-12-21
+Kelenteng Kong Hu Cu Toa Pek Kong,tempat-ibadah,,3.3056238,117.6021365,osm,https://www.openstreetmap.org/way/522767625,OpenStreetMap contributors (Overpass API),2026-12-21
+Keuskupan Tanjung Selor,tempat-ibadah,,2.8360159,117.4013181,osm,https://www.openstreetmap.org/way/1451856036,OpenStreetMap contributors (Overpass API),2026-12-21
+KRISTIAN CENTER,tempat-ibadah,,3.5240824,116.6014657,osm,https://www.openstreetmap.org/way/188855159,OpenStreetMap contributors (Overpass API),2026-12-21
+Langgar Al Ihsan,tempat-ibadah,,2.8403019,117.3550294,osm,https://www.openstreetmap.org/way/1314280629,OpenStreetMap contributors (Overpass API),2026-12-21
+Langgar Al Ikhlas,tempat-ibadah,,2.8367186,117.3672789,osm,https://www.openstreetmap.org/way/1558973056,OpenStreetMap contributors (Overpass API),2026-12-21
+Langgar Al-Mujahidin,tempat-ibadah,,3.1707819,117.1719902,osm,https://www.openstreetmap.org/way/678350700,OpenStreetMap contributors (Overpass API),2026-12-21
+Langgar Al-Munawwarah,tempat-ibadah,,3.7393656,116.7303095,osm,https://www.openstreetmap.org/way/679620671,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Agung,tempat-ibadah,,3.5699874,116.6040938,osm,https://www.openstreetmap.org/way/725275578,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Agung Al Ma'arif,tempat-ibadah,,3.3020689,117.5856887,osm,https://www.openstreetmap.org/way/199624091,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Agung Al Mujahidin,tempat-ibadah,,4.1420133,117.6527148,osm,https://www.openstreetmap.org/way/1148762870,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Agung At-Taqwa,tempat-ibadah,,3.6085866,116.9053928,osm,https://www.openstreetmap.org/way/679415467,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Agung Istiqomah,tempat-ibadah,,2.8442458,117.3652412,osm,https://www.openstreetmap.org/way/849687471,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Al A'la,tempat-ibadah,,3.30183,117.6012663,osm,https://www.openstreetmap.org/way/1578387703,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Al Anshar,tempat-ibadah,,2.8690447,117.3883867,osm,https://www.openstreetmap.org/way/1308395305,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Al Aqsa,tempat-ibadah,,2.8369723,117.4003545,osm,https://www.openstreetmap.org/way/1293803710,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Al Aqsho,tempat-ibadah,,3.3224968,117.6079419,osm,https://www.openstreetmap.org/way/522761541,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Al Asnawiyah,tempat-ibadah,,2.8350109,117.3476981,osm,https://www.openstreetmap.org/way/1294623478,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Al Awwabin,tempat-ibadah,,3.3057862,117.5875083,osm,https://www.openstreetmap.org/way/575137975,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Al Bahri,tempat-ibadah,,3.2860354,117.5941466,osm,https://www.openstreetmap.org/way/577715889,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Al Falaq,tempat-ibadah,,3.3157233,117.5847426,osm,https://www.openstreetmap.org/way/580053251,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Al Fattah,tempat-ibadah,,3.0061199,117.2168978,osm,https://www.openstreetmap.org/way/1511791911,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Al Furqon,tempat-ibadah,,4.165875,116.9903593,osm,https://www.openstreetmap.org/node/13347275155,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Al Furqon,tempat-ibadah,,2.8473705,117.371641,osm,https://www.openstreetmap.org/way/1369863776,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Al Hidayah,tempat-ibadah,,3.3168778,117.6009189,osm,https://www.openstreetmap.org/way/573682923,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Al Hikmah,tempat-ibadah,,2.8550161,117.4217795,osm,https://www.openstreetmap.org/way/1451856070,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Al Huda,tempat-ibadah,,3.3088541,117.598415,osm,https://www.openstreetmap.org/way/574738390,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Al Ihsan,tempat-ibadah,,3.2950373,117.6262071,osm,https://www.openstreetmap.org/way/577916829,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Al Ikhlas,tempat-ibadah,,3.612758,117.156045,osm,https://www.openstreetmap.org/way/1580083441,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Al Ikhlas,tempat-ibadah,,3.3147582,117.5814104,osm,https://www.openstreetmap.org/way/493354625,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Al Ikhlas,tempat-ibadah,,3.3052318,117.6557875,osm,https://www.openstreetmap.org/way/574630927,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Al Ikhlas,tempat-ibadah,,3.2950602,117.5899855,osm,https://www.openstreetmap.org/way/576356326,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Al Istiqlal,tempat-ibadah,,3.303029,117.6244581,osm,https://www.openstreetmap.org/way/575538290,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Al Kautsar,tempat-ibadah,,3.3083861,117.5789787,osm,https://www.openstreetmap.org/way/575138646,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Al Kautsar,tempat-ibadah,,3.3068576,117.5756676,osm,https://www.openstreetmap.org/way/575139199,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Al Kautsar,tempat-ibadah,,3.579551,116.6193796,osm,https://www.openstreetmap.org/way/727089687,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Al Maghfirah,tempat-ibadah,,4.1898147,117.4326562,osm,https://www.openstreetmap.org/way/906534565,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Al Mubarok,tempat-ibadah,,4.1588271,117.4822076,osm,https://www.openstreetmap.org/way/906531902,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Al Muhajirin,tempat-ibadah,,3.4621732,117.8654057,osm,https://www.openstreetmap.org/way/1351984348,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Al Muharram,tempat-ibadah,,3.3095584,117.6028812,osm,https://www.openstreetmap.org/way/574738264,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Al Mujahidin,tempat-ibadah,,4.0990937,117.76518,osm,https://www.openstreetmap.org/way/578142880,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Al Mujahidinq,tempat-ibadah,,3.8549629,117.0480545,osm,https://www.openstreetmap.org/way/576646962,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Al Muttaqin,tempat-ibadah,,2.8507406,117.4144152,osm,https://www.openstreetmap.org/way/1451856064,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Al Muttaqin,tempat-ibadah,,3.3456482,117.5695209,osm,https://www.openstreetmap.org/way/577190758,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Al Wakiil,tempat-ibadah,,3.2990637,117.6091198,osm,https://www.openstreetmap.org/way/576518187,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Al-Aqsha,tempat-ibadah,,4.1624786,117.8624313,osm,https://www.openstreetmap.org/way/678542136,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Al-Aziz,tempat-ibadah,,4.136266,117.6512058,osm,https://www.openstreetmap.org/way/679399758,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Al-Firdaus,tempat-ibadah,,3.3110626,117.5958536,osm,https://www.openstreetmap.org/way/678091647,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Al-Hidayah,tempat-ibadah,,3.7912629,116.8231669,osm,https://www.openstreetmap.org/way/679619337,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Al-Ikhlas,tempat-ibadah,,4.0707071,117.9204413,osm,https://www.openstreetmap.org/node/6353521851,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Al-Ikhlash,tempat-ibadah,,3.489406,116.6539591,osm,https://www.openstreetmap.org/way/679992021,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Al-Jihad,tempat-ibadah,,3.5165687,116.8009234,osm,https://www.openstreetmap.org/way/679407787,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Al-Jihad,tempat-ibadah,,3.6092848,116.9130445,osm,https://www.openstreetmap.org/way/966904906,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Al-Khairaat,tempat-ibadah,,3.5938317,116.6281057,osm,https://www.openstreetmap.org/way/679986146,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Al-Muhajirin,tempat-ibadah,,3.5782838,116.654173,osm,https://www.openstreetmap.org/way/679986097,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Al-Munawwarah,tempat-ibadah,,2.8368711,117.3358206,osm,https://www.openstreetmap.org/way/1294626078,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Al-Muqaddis,tempat-ibadah,,4.1393546,117.654847,osm,https://www.openstreetmap.org/way/679399774,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid AlMuhajirin,tempat-ibadah,,3.4407707,117.5545118,osm,https://www.openstreetmap.org/way/515461956,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Ammar bin Yasir,tempat-ibadah,,3.3293147,117.5799422,osm,https://www.openstreetmap.org/way/1426648757,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid An Nahl,tempat-ibadah,,3.2942938,117.5959185,osm,https://www.openstreetmap.org/way/1565338798,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid An Nur,tempat-ibadah,,3.3148991,117.5765926,osm,https://www.openstreetmap.org/way/574501809,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid An Nur Bhayangkara,tempat-ibadah,,2.8098491,117.4073085,osm,https://www.openstreetmap.org/way/1293552631,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid An-Nur,tempat-ibadah,,3.5908213,116.6251099,osm,https://www.openstreetmap.org/way/384335298,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid An-Nur,tempat-ibadah,,4.1197431,117.635019,osm,https://www.openstreetmap.org/way/679399752,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Ar Rahman,tempat-ibadah,,3.3026086,117.5929767,osm,https://www.openstreetmap.org/way/575145942,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Ar-Rahman,tempat-ibadah,,4.1370672,117.657223,osm,https://www.openstreetmap.org/way/679399759,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Arafah,tempat-ibadah,,4.1540913,117.7028158,osm,https://www.openstreetmap.org/way/576182345,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid As Sunnah,tempat-ibadah,,3.3437799,117.5720682,osm,https://www.openstreetmap.org/way/573054863,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Asy-Syifa,tempat-ibadah,,3.0403072,117.212452,osm,https://www.openstreetmap.org/way/678055338,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid AT TAQWA,tempat-ibadah,,2.8443166,117.4362422,osm,https://www.openstreetmap.org/node/13673670248,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid At Taqwa,tempat-ibadah,,4.1526791,117.7030771,osm,https://www.openstreetmap.org/way/576178171,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid At Taubah,tempat-ibadah,,3.3270966,117.5764707,osm,https://www.openstreetmap.org/way/573233768,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid At-Taqwa,tempat-ibadah,jalan pulau aji iskandar,3.4321697,117.5422467,osm,https://www.openstreetmap.org/way/521858678,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Babul Khaer,tempat-ibadah,,3.2974711,117.5889969,osm,https://www.openstreetmap.org/way/577900618,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Babunnisa,tempat-ibadah,,3.3130084,117.5941263,osm,https://www.openstreetmap.org/way/575175238,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Baburahman,tempat-ibadah,,3.4366693,117.54569,osm,https://www.openstreetmap.org/way/521858679,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Baburrahim,tempat-ibadah,,3.2848976,117.5974916,osm,https://www.openstreetmap.org/way/577716639,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Babussalam,tempat-ibadah,,4.1245277,117.919599,osm,https://www.openstreetmap.org/way/631291995,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Babussalam,tempat-ibadah,,4.0879511,117.6232402,osm,https://www.openstreetmap.org/way/679399795,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Baitul Makmur,tempat-ibadah,,4.1348722,117.6628463,osm,https://www.openstreetmap.org/way/1449301227,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Baitur Rahman,tempat-ibadah,,2.8504087,117.4495894,osm,https://www.openstreetmap.org/node/13673727143,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Baiturrahman,tempat-ibadah,,2.7551951,117.4964147,osm,https://www.openstreetmap.org/way/369324560,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Baiturrahman,tempat-ibadah,,3.2952551,117.5853576,osm,https://www.openstreetmap.org/way/577907681,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Baiturrahman,tempat-ibadah,,4.2661384,117.2346875,osm,https://www.openstreetmap.org/way/906561837,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Besar Al-Muhajirin,tempat-ibadah,,3.0791786,117.2120787,osm,https://www.openstreetmap.org/way/678055333,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Besar At Taqwa,tempat-ibadah,,3.2975923,117.5917583,osm,https://www.openstreetmap.org/way/574917530,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Besar Hidayatullah,tempat-ibadah,,3.3160824,117.0684754,osm,https://www.openstreetmap.org/way/678366804,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Besar Nurul Huda,tempat-ibadah,,3.757732,116.7482006,osm,https://www.openstreetmap.org/way/679620670,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Daarun Nashihien,tempat-ibadah,,4.0993011,117.7011242,osm,https://www.openstreetmap.org/way/579893391,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Darul Aman,tempat-ibadah,,2.8525219,117.3860315,osm,https://www.openstreetmap.org/way/1308395283,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Darul Faizin,tempat-ibadah,,3.3103216,117.5829694,osm,https://www.openstreetmap.org/way/574711101,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Darul Falah,tempat-ibadah,,3.5582981,116.607556,osm,https://www.openstreetmap.org/way/1546228239,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Darul Falah,tempat-ibadah,,3.3085943,117.6205183,osm,https://www.openstreetmap.org/way/577916205,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Darul Huda,tempat-ibadah,,3.3165265,117.5892281,osm,https://www.openstreetmap.org/way/575716443,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Darul Iman,tempat-ibadah,,3.3152374,117.587192,osm,https://www.openstreetmap.org/way/1565338814,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Darul Insan,tempat-ibadah,,3.3187108,117.5932125,osm,https://www.openstreetmap.org/way/573233123,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Darul Istiqomah,tempat-ibadah,,3.3105481,117.5889857,osm,https://www.openstreetmap.org/way/678078016,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Darul Khulud,tempat-ibadah,,3.523931,116.5187466,osm,https://www.openstreetmap.org/way/1545301973,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Darul Muslimin,tempat-ibadah,,4.1287273,117.7358668,osm,https://www.openstreetmap.org/way/1296218344,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Darussalam,tempat-ibadah,,3.3110829,117.5851738,osm,https://www.openstreetmap.org/way/574711033,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Darussalam,tempat-ibadah,,3.3229329,117.061467,osm,https://www.openstreetmap.org/way/678366792,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Darussalam,tempat-ibadah,,3.5517779,116.6106328,osm,https://www.openstreetmap.org/way/679986110,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Darut Taqwa,tempat-ibadah,,3.3095821,117.5807822,osm,https://www.openstreetmap.org/way/1580029626,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Hujan As Salam,tempat-ibadah,,3.2959349,117.596263,osm,https://www.openstreetmap.org/way/577240517,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Iana Tuthalibin,tempat-ibadah,,2.8444658,117.3722933,osm,https://www.openstreetmap.org/way/849687492,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid ISTIQOMAH,tempat-ibadah,,3.555886,116.6214863,osm,https://www.openstreetmap.org/way/728243546,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Jabal Nur Yakin,tempat-ibadah,,2.8316296,117.3443385,osm,https://www.openstreetmap.org/way/1293613786,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Jabal Nuur,tempat-ibadah,,3.3239786,117.5764836,osm,https://www.openstreetmap.org/way/573233723,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Jabal Rahmah,tempat-ibadah,,3.3389939,117.5826041,osm,https://www.openstreetmap.org/way/574261053,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Jami Al Amin,tempat-ibadah,,2.8461202,117.3509419,osm,https://www.openstreetmap.org/way/1294623505,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Jami Al Ittihad,tempat-ibadah,,3.3032367,117.6233608,osm,https://www.openstreetmap.org/way/575555350,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Jami Al Mukhlisin,tempat-ibadah,,3.3056273,117.5823624,osm,https://www.openstreetmap.org/way/574728131,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Jami Al-Fattah,tempat-ibadah,,2.822472,117.3240644,osm,https://www.openstreetmap.org/way/680007835,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Jami Baiturrahim,tempat-ibadah,,3.2943722,117.5989502,osm,https://www.openstreetmap.org/way/678098925,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Jami Darul Falah,tempat-ibadah,,2.8348642,117.3442119,osm,https://www.openstreetmap.org/way/680007846,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Jami Fastabiqul Khairat,tempat-ibadah,,3.2890078,117.590897,osm,https://www.openstreetmap.org/way/574916886,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Jami Nurul Huda,tempat-ibadah,,3.3106681,117.6233818,osm,https://www.openstreetmap.org/way/575554774,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Jami Nurussalam,tempat-ibadah,,2.8543233,117.3665497,osm,https://www.openstreetmap.org/way/1293783525,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Jami' Habib Ahmad Alkaf,tempat-ibadah,,2.8332344,117.3641571,osm,https://www.openstreetmap.org/way/1293783509,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Maulana Arsy,tempat-ibadah,,4.163903,117.507304,osm,https://www.openstreetmap.org/way/906530426,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Miftahul Jannah,tempat-ibadah,,3.3204412,117.5802426,osm,https://www.openstreetmap.org/way/493482615,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Nur Hasan,tempat-ibadah,,3.3204166,117.5778776,osm,https://www.openstreetmap.org/way/573233435,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Nur Muallaf,tempat-ibadah,,3.3141616,117.5973582,osm,https://www.openstreetmap.org/way/575654861,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Nurul,tempat-ibadah,,3.8481236,117.0291372,osm,https://www.openstreetmap.org/way/582417261,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Nurul Hidayah,tempat-ibadah,,4.1555874,117.2633557,osm,https://www.openstreetmap.org/way/573067096,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Nurul Hidayah,tempat-ibadah,,3.316898,117.6133693,osm,https://www.openstreetmap.org/way/573682735,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Nurul Huda,tempat-ibadah,,4.1470538,117.9093496,osm,https://www.openstreetmap.org/way/575855888,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Nurul Iman,tempat-ibadah,,3.5346079,116.5981847,osm,https://www.openstreetmap.org/node/6366915044,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Nurul Iman,tempat-ibadah,,3.3414958,117.5696156,osm,https://www.openstreetmap.org/way/573060166,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Nurul Iman,tempat-ibadah,,3.2816897,117.6191069,osm,https://www.openstreetmap.org/way/576505073,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Nurul Ukhuwah,tempat-ibadah,,4.1363771,117.8470517,osm,https://www.openstreetmap.org/way/678542129,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Quba,tempat-ibadah,,3.3227922,117.5732905,osm,https://www.openstreetmap.org/way/515930367,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Rahmatullah,tempat-ibadah,,4.2053831,117.3956725,osm,https://www.openstreetmap.org/way/573052273,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Raudhatul Jannah,tempat-ibadah,,3.5950691,116.6346545,osm,https://www.openstreetmap.org/way/1542776835,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Sabilal Muhtadin,tempat-ibadah,,3.3129599,117.5775881,osm,https://www.openstreetmap.org/way/574501680,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Simpadan Al Manshurin,tempat-ibadah,,4.2024087,117.423098,osm,https://www.openstreetmap.org/way/573025291,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Sirojul Huda,tempat-ibadah,,2.8530045,117.411378,osm,https://www.openstreetmap.org/way/1293778118,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Subulussalam,tempat-ibadah,,3.4715686,117.0176011,osm,https://www.openstreetmap.org/node/6361933623,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Sultan Maulana Muhammad Kasimuddin,tempat-ibadah,,2.8302198,117.357307,osm,https://www.openstreetmap.org/way/1293613781,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Surau Gadang,tempat-ibadah,,3.3281012,117.5833312,osm,https://www.openstreetmap.org/way/573233230,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Uswatun Hasanah,tempat-ibadah,,4.1207259,117.649724,osm,https://www.openstreetmap.org/way/1449301231,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Washiatul Islam,tempat-ibadah,,3.5859188,116.6196002,osm,https://www.openstreetmap.org/way/726599901,OpenStreetMap contributors (Overpass API),2026-12-21
+Mesjid,tempat-ibadah,,3.9824836,117.6713053,osm,https://www.openstreetmap.org/way/573266527,OpenStreetMap contributors (Overpass API),2026-12-21
+Mesjid Al Khautsar,tempat-ibadah,,3.9954229,117.7085596,osm,https://www.openstreetmap.org/way/573060779,OpenStreetMap contributors (Overpass API),2026-12-21
+Mesjid Fastabiqul Khairat,tempat-ibadah,,3.6072461,116.9015737,osm,https://www.openstreetmap.org/way/966902933,OpenStreetMap contributors (Overpass API),2026-12-21
+Mesjid Nur Sabil Al Muhtadin,tempat-ibadah,,3.3209775,117.5940151,osm,https://www.openstreetmap.org/way/573233080,OpenStreetMap contributors (Overpass API),2026-12-21
+Mushallah Al Amin,tempat-ibadah,,3.8564446,117.0418106,osm,https://www.openstreetmap.org/way/576647089,OpenStreetMap contributors (Overpass API),2026-12-21
+Mushallah Darul Huda,tempat-ibadah,,3.3288218,117.577026,osm,https://www.openstreetmap.org/way/573233820,OpenStreetMap contributors (Overpass API),2026-12-21
+Mushallah Nur Jannah,tempat-ibadah,,3.2906853,117.6289437,osm,https://www.openstreetmap.org/way/577917038,OpenStreetMap contributors (Overpass API),2026-12-21
+Mushola,tempat-ibadah,,2.7580537,117.4922409,osm,https://www.openstreetmap.org/node/3731222573,OpenStreetMap contributors (Overpass API),2026-12-21
+Mushola,tempat-ibadah,,3.9862659,117.6876352,osm,https://www.openstreetmap.org/way/573094919,OpenStreetMap contributors (Overpass API),2026-12-21
+Mushola Amirul Azzam,tempat-ibadah,,4.1453302,117.9124323,osm,https://www.openstreetmap.org/way/575823511,OpenStreetMap contributors (Overpass API),2026-12-21
+Musholla Al-Hidayah,tempat-ibadah,,3.3065526,117.0770368,osm,https://www.openstreetmap.org/node/6351882222,OpenStreetMap contributors (Overpass API),2026-12-21
+Musholla Al-Hikmah,tempat-ibadah,,3.6105571,116.9158207,osm,https://www.openstreetmap.org/way/967169127,OpenStreetMap contributors (Overpass API),2026-12-21
+Musholla Al-Ikhlas,tempat-ibadah,,3.6897968,116.7143726,osm,https://www.openstreetmap.org/way/679638397,OpenStreetMap contributors (Overpass API),2026-12-21
+Musholla Baiturrahim,tempat-ibadah,,3.1008455,117.2327176,osm,https://www.openstreetmap.org/way/678055326,OpenStreetMap contributors (Overpass API),2026-12-21
+Musholla Baiturrahman,tempat-ibadah,,3.0832665,117.214038,osm,https://www.openstreetmap.org/way/678055330,OpenStreetMap contributors (Overpass API),2026-12-21
+Mushollah Al Hijrah,tempat-ibadah,,2.8082739,117.40893,osm,https://www.openstreetmap.org/way/1293552633,OpenStreetMap contributors (Overpass API),2026-12-21
+Mushollah Al Kautsar,tempat-ibadah,,3.3092775,117.5853812,osm,https://www.openstreetmap.org/node/14382529193,OpenStreetMap contributors (Overpass API),2026-12-21
+Mushollah Al Muhajirin,tempat-ibadah,,3.6023103,116.9128209,osm,https://www.openstreetmap.org/way/1544966352,OpenStreetMap contributors (Overpass API),2026-12-21
+Mushollah Al Mukminun,tempat-ibadah,,4.165778,117.4589907,osm,https://www.openstreetmap.org/way/1455366597,OpenStreetMap contributors (Overpass API),2026-12-21
+Mushollah Darul Fikri,tempat-ibadah,,3.0423542,117.214232,osm,https://www.openstreetmap.org/way/1452554992,OpenStreetMap contributors (Overpass API),2026-12-21
+Mushollah Mbah Seman,tempat-ibadah,,3.3112586,117.5841835,osm,https://www.openstreetmap.org/way/1565338809,OpenStreetMap contributors (Overpass API),2026-12-21
+Pura Agung Jagat Benuanta,tempat-ibadah,,2.8441464,117.3798308,osm,https://www.openstreetmap.org/way/1295119279,OpenStreetMap contributors (Overpass API),2026-12-21
+Surau Darussholah,tempat-ibadah,,4.1392319,117.6486661,osm,https://www.openstreetmap.org/way/1543936404,OpenStreetMap contributors (Overpass API),2026-12-21
+Vihara Bodhi Sasana Jaya,tempat-ibadah,,3.5606712,116.6151104,osm,https://www.openstreetmap.org/way/679986120,OpenStreetMap contributors (Overpass API),2026-12-21
+Vihara Vajra Bhumi Dwipa,tempat-ibadah,,3.3153789,117.5891007,osm,https://www.openstreetmap.org/way/575175239,OpenStreetMap contributors (Overpass API),2026-12-21

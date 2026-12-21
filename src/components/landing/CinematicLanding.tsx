@@ -12,6 +12,7 @@ import {
   type ProfileApiCode,
 } from "@/config/scoring";
 import type { MapPlaceMarker } from "@/components/map/LeafletMapCanvas";
+import { AksesKuLogo } from "@/components/brand/AksesKuLogo";
 
 const LeafletMapCanvas = dynamic(
   () =>
@@ -134,9 +135,7 @@ export function CinematicLanding() {
               href="/"
               className="inline-flex min-h-11 items-center gap-2 rounded-control px-2 font-display text-base font-bold text-ink"
             >
-              <span className="inline-flex h-7 w-7 items-center justify-center rounded-[7px] bg-primary text-xs text-white">
-                A
-              </span>
+              <AksesKuLogo size={28} />
               AksesKu
             </Link>
             <div className="hidden items-center gap-1 md:flex">

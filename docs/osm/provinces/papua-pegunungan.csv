@@ -1,0 +1,221 @@
+name,category_slug,address,latitude,longitude,source,source_url,verified_by,verified_at
+Klinik Advent Wamena,rumah-sakit,,-4.089198,138.9434793,osm,https://www.openstreetmap.org/node/5589001108,OpenStreetMap contributors (Overpass API),2026-12-21
+Klinik Kalvari,rumah-sakit,,-4.0887686,138.9357748,osm,https://www.openstreetmap.org/way/585487524,OpenStreetMap contributors (Overpass API),2026-12-21
+Klinik Putri,rumah-sakit,Jalan Trikora,-4.0979092,138.9494542,osm,https://www.openstreetmap.org/node/5848073973,OpenStreetMap contributors (Overpass API),2026-12-21
+Posyandu Honelama,rumah-sakit,,-4.0997057,138.9249073,osm,https://www.openstreetmap.org/node/5865767636,OpenStreetMap contributors (Overpass API),2026-12-21
+Puskesmas,rumah-sakit,,-4.487599,139.4385085,osm,https://www.openstreetmap.org/node/5428827621,OpenStreetMap contributors (Overpass API),2026-12-21
+Puskesmas Dekai Kota,rumah-sakit,,-4.8875095,139.4778851,osm,https://www.openstreetmap.org/node/5747418868,OpenStreetMap contributors (Overpass API),2026-12-21
+Puskesmas Kebamus,rumah-sakit,,-4.8747784,139.5222801,osm,https://www.openstreetmap.org/node/5747467906,OpenStreetMap contributors (Overpass API),2026-12-21
+Puskesmas Soba,rumah-sakit,,-4.3445155,139.180117,osm,https://www.openstreetmap.org/node/5793844164,OpenStreetMap contributors (Overpass API),2026-12-21
+Puskesmas Walelagama,rumah-sakit,,-4.0852945,138.9852109,osm,https://www.openstreetmap.org/node/5627614013,OpenStreetMap contributors (Overpass API),2026-12-21
+Puskesmas Wamena Kota,rumah-sakit,,-4.094818,138.9435812,osm,https://www.openstreetmap.org/node/5848155233,OpenStreetMap contributors (Overpass API),2026-12-21
+Pustu Kokamo,rumah-sakit,,-4.8865334,139.5575237,osm,https://www.openstreetmap.org/node/5747469924,OpenStreetMap contributors (Overpass API),2026-12-21
+RSUD Dekai,rumah-sakit,,-4.85914,139.4929893,osm,https://www.openstreetmap.org/way/606104704,OpenStreetMap contributors (Overpass API),2026-12-21
+RSUD KAB.NDUGA,rumah-sakit,,-4.6185836,138.3779553,osm,https://www.openstreetmap.org/way/983463866,OpenStreetMap contributors (Overpass API),2026-12-21
+RSUD Wamena,rumah-sakit,,-4.1026391,138.950447,osm,https://www.openstreetmap.org/way/583999108,OpenStreetMap contributors (Overpass API),2026-12-21
+Rumah Dukunan Bayi,rumah-sakit,,-4.4878103,139.4383534,osm,https://www.openstreetmap.org/node/5428825502,OpenStreetMap contributors (Overpass API),2026-12-21
+Rumah Tamu Doctor,rumah-sakit,,-4.4878476,139.4382894,osm,https://www.openstreetmap.org/node/5428825503,OpenStreetMap contributors (Overpass API),2026-12-21
+UGD - RSUD Dekai,rumah-sakit,,-4.8592882,139.4926145,osm,https://www.openstreetmap.org/node/5747433274,OpenStreetMap contributors (Overpass API),2026-12-21
+VCT RSUD Dekai,rumah-sakit,,-4.8590997,139.4930512,osm,https://www.openstreetmap.org/node/5749502124,OpenStreetMap contributors (Overpass API),2026-12-21
+Terminal Pasar Jibama,stasiun,,-4.0693467,138.9397981,osm,https://www.openstreetmap.org/way/618400618,OpenStreetMap contributors (Overpass API),2026-12-21
+HIS Wamena,kampus,,-4.0852061,138.9391595,osm,https://www.openstreetmap.org/way/584474035,OpenStreetMap contributors (Overpass API),2026-12-21
+Hufi Primary School,kampus,,-4.1511071,140.9975864,osm,https://www.openstreetmap.org/way/1501068077,OpenStreetMap contributors (Overpass API),2026-12-21
+KB PAUD Bibina Christian Schooling,kampus,,-4.0808576,138.9333227,osm,https://www.openstreetmap.org/node/13985751101,OpenStreetMap contributors (Overpass API),2026-12-21
+OKMC - Otto Kobak Mission Center,kampus,Jalan Raya Sudirman,-4.8644182,139.4870489,osm,https://www.openstreetmap.org/node/5745504861,OpenStreetMap contributors (Overpass API),2026-12-21
+PKBM Kristen Biji Sesawi,kampus,,-4.0709119,138.9318046,osm,https://www.openstreetmap.org/node/5818227308,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Athahiriyah Yapis Wamena,kampus,SD Percobaan,-4.0928159,138.942346,osm,https://www.openstreetmap.org/way/618751345,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Hemer Helenga,kampus,,-4.389745,139.032546,osm,https://www.openstreetmap.org/node/13985716601,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Hirin Ibelak,kampus,,-4.387242,139.019588,osm,https://www.openstreetmap.org/node/13985713802,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Impres Moai,kampus,,-4.0391397,138.8927271,osm,https://www.openstreetmap.org/way/589568744,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Impres Soba,kampus,,-4.3467283,139.1779931,osm,https://www.openstreetmap.org/way/612008728,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Inpres Ninia,kampus,,-4.363539,139.3022191,osm,https://www.openstreetmap.org/node/13985695101,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Inpres Soba,kampus,,-4.3467,139.177911,osm,https://www.openstreetmap.org/node/13985712901,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Inpres Suntamon,kampus,,-4.805413,140.171371,osm,https://www.openstreetmap.org/node/13985367401,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Inpres Yamin,kampus,,-4.449485,139.293321,osm,https://www.openstreetmap.org/node/13985693601,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Kristen Koinonia,kampus,,-4.0868897,138.9361424,osm,https://www.openstreetmap.org/way/674864479,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Kulagaima,kampus,,-4.0617872,138.8890268,osm,https://www.openstreetmap.org/way/624988990,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Laghairoi YPK Wamena,kampus,,-4.0771576,138.9323222,osm,https://www.openstreetmap.org/way/620526304,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Lagima,kampus,,-4.0491775,138.8604023,osm,https://www.openstreetmap.org/way/623051518,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri 1 Wamena,kampus,Jalan Panjaitan,-4.1002706,138.9486142,osm,https://www.openstreetmap.org/way/585487529,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri Dekai,kampus,,-4.8651949,139.4988089,osm,https://www.openstreetmap.org/way/606044115,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri Gunung Susu,kampus,,-4.0847002,138.9078511,osm,https://www.openstreetmap.org/way/626212463,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri Maruku,kampus,,-4.9377129,139.4760359,osm,https://www.openstreetmap.org/way/606406231,OpenStreetMap contributors (Overpass API),2026-12-21
+SD Negeri Massi,kampus,,-4.837831,139.5500488,osm,https://www.openstreetmap.org/way/606044094,OpenStreetMap contributors (Overpass API),2026-12-21
+SD YPK Metanoia,kampus,,-4.862691,139.506251,osm,https://www.openstreetmap.org/node/13985386601,OpenStreetMap contributors (Overpass API),2026-12-21
+SD YPK Panggema,kampus,,-4.135739,139.37563,osm,https://www.openstreetmap.org/node/13985709501,OpenStreetMap contributors (Overpass API),2026-12-21
+SD YPPG Kiwi,kampus,,-4.6918587,140.7212819,osm,https://www.openstreetmap.org/way/696792665,OpenStreetMap contributors (Overpass API),2026-12-21
+SD YPPGI Ninia,kampus,,-4.36632,139.3021,osm,https://www.openstreetmap.org/node/13985694501,OpenStreetMap contributors (Overpass API),2026-12-21
+SD YPPK Santo Yusuf Wamena,kampus,,-4.1015966,138.9464848,osm,https://www.openstreetmap.org/way/618400616,OpenStreetMap contributors (Overpass API),2026-12-21
+SD YPPK St. Michael Hepuba,kampus,Jalan Wamena - Kurima,-4.1542065,138.9735647,osm,https://www.openstreetmap.org/way/901424046,OpenStreetMap contributors (Overpass API),2026-12-21
+SDN Banga,kampus,,-4.512519,139.522411,osm,https://www.openstreetmap.org/node/13985692301,OpenStreetMap contributors (Overpass API),2026-12-21
+SDN Mugi,kampus,,-4.221906,139.100116,osm,https://www.openstreetmap.org/node/13985736401,OpenStreetMap contributors (Overpass API),2026-12-21
+Sekolah Katolik,kampus,,-4.0525872,138.9371902,osm,https://www.openstreetmap.org/way/587131305,OpenStreetMap contributors (Overpass API),2026-12-21
+Sekolah Menengah Teologi Kristen Imanuel Soba,kampus,,-4.3433741,139.1800495,osm,https://www.openstreetmap.org/node/5793844162,OpenStreetMap contributors (Overpass API),2026-12-21
+Selah Dasar Inpres Lolat,kampus,,-4.4888963,139.4390626,osm,https://www.openstreetmap.org/node/5428830191,OpenStreetMap contributors (Overpass API),2026-12-21
+SLTP Neri Lolat,kampus,,-4.4884084,139.439183,osm,https://www.openstreetmap.org/node/5428830747,OpenStreetMap contributors (Overpass API),2026-12-21
+SMA Kristen Wamena,kampus,"Jalan Muai Hom-Hom, Gang SMA Kristen Wamena",-4.0713372,138.9318475,osm,https://www.openstreetmap.org/way/615272638,OpenStreetMap contributors (Overpass API),2026-12-21
+SMA Kurima,kampus,,-4.2094323,139.0288451,osm,https://www.openstreetmap.org/node/5082498900,OpenStreetMap contributors (Overpass API),2026-12-21
+SMA Negeri 1 Dekai,kampus,,-4.8632871,139.4915856,osm,https://www.openstreetmap.org/node/8398672904,OpenStreetMap contributors (Overpass API),2026-12-21
+SMA Negeri 1 Tiom,kampus,,-3.9270793,138.4543553,osm,https://www.openstreetmap.org/node/8379923146,OpenStreetMap contributors (Overpass API),2026-12-21
+SMA Negeri 1 Wamena,kampus,,-4.0948009,138.939551,osm,https://www.openstreetmap.org/way/584495547,OpenStreetMap contributors (Overpass API),2026-12-21
+SMA Negeri 2 Dekai,kampus,,-4.8647318,139.4883682,osm,https://www.openstreetmap.org/node/8398682204,OpenStreetMap contributors (Overpass API),2026-12-21
+SMA Negeri Tiomneri,kampus,,-3.890076,138.420715,osm,https://www.openstreetmap.org/node/8379916799,OpenStreetMap contributors (Overpass API),2026-12-21
+SMA Negeri Yalengga,kampus,,-3.8916201,138.7893498,osm,https://www.openstreetmap.org/node/8378263901,OpenStreetMap contributors (Overpass API),2026-12-21
+SMA YPPK Santo Thomas Wamena,kampus,,-4.0872705,138.9447584,osm,https://www.openstreetmap.org/way/619028259,OpenStreetMap contributors (Overpass API),2026-12-21
+SMP Kristen Biji Sesawi,kampus,,-4.0711848,138.931354,osm,https://www.openstreetmap.org/node/5818227307,OpenStreetMap contributors (Overpass API),2026-12-21
+SMP Lagima,kampus,,-4.048011,138.8609379,osm,https://www.openstreetmap.org/way/623051520,OpenStreetMap contributors (Overpass API),2026-12-21
+SMP Negeri 1 Dekai,kampus,Jalan Sudirman,-4.8628281,139.4905815,osm,https://www.openstreetmap.org/way/606044103,OpenStreetMap contributors (Overpass API),2026-12-21
+SMP Negeri 1 Wamena,kampus,,-4.0917658,138.9418055,osm,https://www.openstreetmap.org/way/584757620,OpenStreetMap contributors (Overpass API),2026-12-21
+SMP Negeri 2 Wamena,kampus,,-4.0985567,138.9475422,osm,https://www.openstreetmap.org/way/584793490,OpenStreetMap contributors (Overpass API),2026-12-21
+SMP PGRI,kampus,,-4.1013041,138.9336631,osm,https://www.openstreetmap.org/way/617812020,OpenStreetMap contributors (Overpass API),2026-12-21
+SMP Soba,kampus,,-4.343336,139.183055,osm,https://www.openstreetmap.org/node/13985713801,OpenStreetMap contributors (Overpass API),2026-12-21
+SMP Soba,kampus,,-4.3432801,139.1830466,osm,https://www.openstreetmap.org/way/612008730,OpenStreetMap contributors (Overpass API),2026-12-21
+SMP Yakpesmi Maranatha Dekai,kampus,,-4.8742837,139.5209223,osm,https://www.openstreetmap.org/node/5749502130,OpenStreetMap contributors (Overpass API),2026-12-21
+SMP Yasores,kampus,,-4.0843894,138.9361763,osm,https://www.openstreetmap.org/way/615272616,OpenStreetMap contributors (Overpass API),2026-12-21
+SMP YPPG Theo Pigai,kampus,,-4.6909391,140.72131,osm,https://www.openstreetmap.org/way/696792666,OpenStreetMap contributors (Overpass API),2026-12-21
+SMU,kampus,,-4.4885618,139.439074,osm,https://www.openstreetmap.org/node/5428827571,OpenStreetMap contributors (Overpass API),2026-12-21
+SSB Biji Sesawi,kampus,,-4.0710162,138.9315632,osm,https://www.openstreetmap.org/node/5818227309,OpenStreetMap contributors (Overpass API),2026-12-21
+STAK Diaspora Wamena,kampus,Gang Pilamo,-4.0914544,138.9377842,osm,https://www.openstreetmap.org/way/619320319,OpenStreetMap contributors (Overpass API),2026-12-21
+STKIP Abdi Wacana Wamena,kampus,,-4.1057062,138.9301053,osm,https://www.openstreetmap.org/way/622173395,OpenStreetMap contributors (Overpass API),2026-12-21
+STKIP Kristen Wamena,kampus,,-4.0483247,138.9446523,osm,https://www.openstreetmap.org/node/1681028171,OpenStreetMap contributors (Overpass API),2026-12-21
+STKIP Kristen Wamena,kampus,Jalan Pikhe,-4.0480359,138.9457934,osm,https://www.openstreetmap.org/way/584757624,OpenStreetMap contributors (Overpass API),2026-12-21
+STT Arastamar,kampus,,-4.1035738,138.9522687,osm,https://www.openstreetmap.org/node/5848073964,OpenStreetMap contributors (Overpass API),2026-12-21
+YPMK - Sekolah Orin Kidd,kampus,Jalan Gunung,-4.8474167,139.4984142,osm,https://www.openstreetmap.org/way/606406224,OpenStreetMap contributors (Overpass API),2026-12-21
+Badan Kepegawaian,kantor-layanan,,-4.0995627,138.9449161,osm,https://www.openstreetmap.org/node/5845210995,OpenStreetMap contributors (Overpass API),2026-12-21
+Badan Pusat Statistik,kantor-layanan,,-4.0992497,138.9455531,osm,https://www.openstreetmap.org/node/5845210992,OpenStreetMap contributors (Overpass API),2026-12-21
+BMKG Wamena,kantor-layanan,Jalan Gatot Subroto,-4.0960363,138.9500612,osm,https://www.openstreetmap.org/node/5848155069,OpenStreetMap contributors (Overpass API),2026-12-21
+BPD YAHUKIMO,kantor-layanan,Jalan Cenderawasih,-4.8897241,139.5180984,osm,https://www.openstreetmap.org/way/1472161804,OpenStreetMap contributors (Overpass API),2026-12-21
+BPKAD Yahukimo,kantor-layanan,Jalan Cenderawasih No. 03,-4.8890658,139.518833,osm,https://www.openstreetmap.org/node/5747040019,OpenStreetMap contributors (Overpass API),2026-12-21
+Dinas Kehutanan,kantor-layanan,,-4.0991721,138.9448088,osm,https://www.openstreetmap.org/node/5845210994,OpenStreetMap contributors (Overpass API),2026-12-21
+Dinas Kesehatan,kantor-layanan,Jalan Trikora No. 22,-4.1016054,138.9506802,osm,https://www.openstreetmap.org/node/5687844986,OpenStreetMap contributors (Overpass API),2026-12-21
+DINAS Kesehatan Jayawijaya,kantor-layanan,,-4.1018611,138.9500149,osm,https://www.openstreetmap.org/way/585487530,OpenStreetMap contributors (Overpass API),2026-12-21
+Dinas Kesehatan Yahukimo,kantor-layanan,Jalan Seradala,-4.8658995,139.500884,osm,https://www.openstreetmap.org/node/5747278154,OpenStreetMap contributors (Overpass API),2026-12-21
+Dinas Perpustakaan,kantor-layanan,,-4.1002957,138.943355,osm,https://www.openstreetmap.org/node/5845210996,OpenStreetMap contributors (Overpass API),2026-12-21
+Dinas Perpustakaan dan Kearsipan Daerah,kantor-layanan,,-4.891664,139.517248,osm,https://www.openstreetmap.org/node/13985391201,OpenStreetMap contributors (Overpass API),2026-12-21
+DPMK PTSP,kantor-layanan,,-4.099122,138.93832,osm,https://www.openstreetmap.org/node/13985742601,OpenStreetMap contributors (Overpass API),2026-12-21
+DPRD,kantor-layanan,Jalan Yos Sudarso,-4.0972706,138.9468245,osm,https://www.openstreetmap.org/way/584748247,OpenStreetMap contributors (Overpass API),2026-12-21
+DUKCAPIL,kantor-layanan,Jalan Cenderawasih No. 01,-4.8849633,139.5204693,osm,https://www.openstreetmap.org/way/1472156700,OpenStreetMap contributors (Overpass API),2026-12-21
+DUKCAPIL YAHUKIMO,kantor-layanan,Jalan Cenderawasih,-4.8849253,139.5205402,osm,https://www.openstreetmap.org/node/5747040825,OpenStreetMap contributors (Overpass API),2026-12-21
+Gedung Wenehule Hubi,kantor-layanan,Jalan Yos Sudarso,-4.0984293,138.9442149,osm,https://www.openstreetmap.org/way/584748225,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Balai Desa Delpem,kantor-layanan,,-4.6975206,140.7316975,osm,https://www.openstreetmap.org/way/705374309,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Bupati,kantor-layanan,,-4.8906321,140.6399077,osm,https://www.openstreetmap.org/node/13985366101,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Bupati,kantor-layanan,,-4.0991568,138.9429972,osm,https://www.openstreetmap.org/node/5582699379,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Bupati Yahukimo,kantor-layanan,Jalan Cenderawasih No. 002,-4.8870646,139.5201982,osm,https://www.openstreetmap.org/node/5747040824,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Bupati Yahukimo,kantor-layanan,Jalan Cenderawasih No. 02,-4.887236,139.5202229,osm,https://www.openstreetmap.org/way/1472156560,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Distrik Asolokobal,kantor-layanan,Jalan Wamena - Kurima,-4.155024,138.9745174,osm,https://www.openstreetmap.org/node/8373848652,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Distrik Dekai,kantor-layanan,,-4.883438,139.4786487,osm,https://www.openstreetmap.org/node/5747418870,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Distrik Hubikiak,kantor-layanan,,-4.0746333,138.934346,osm,https://www.openstreetmap.org/node/5862594903,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Distrik Talairek,kantor-layanan,,-4.0837243,138.7322161,osm,https://www.openstreetmap.org/node/7090002303,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Distrik Talairek,kantor-layanan,,-4.0837243,138.732216,osm,https://www.openstreetmap.org/node/7090002529,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor DPD LDII Kab. Jayawijaya,kantor-layanan,,-4.090505,138.942212,osm,https://www.openstreetmap.org/node/13985744101,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor DPR Provinsi Papua Pegunungan,kantor-layanan,Jalan Diponegoro No. 1,-4.0979727,138.9484241,osm,https://www.openstreetmap.org/node/5845210672,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kampung Habema,kantor-layanan,,-4.0518289,138.7736428,osm,https://www.openstreetmap.org/node/7090002120,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kampung Habema,kantor-layanan,,-4.0518289,138.7736427,osm,https://www.openstreetmap.org/node/7090229567,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kampung Hom-Hom,kantor-layanan,Jalan SD Percobaan,-4.0773315,138.9309815,osm,https://www.openstreetmap.org/node/5818227250,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kampung Honai Lama 1,kantor-layanan,,-4.0966718,138.928311,osm,https://www.openstreetmap.org/node/5865767666,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kampung Honelama Dua,kantor-layanan,,-4.0913238,138.9365159,osm,https://www.openstreetmap.org/node/5851023844,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kampung Hubikiak,kantor-layanan,,-4.0509008,138.9075515,osm,https://www.openstreetmap.org/node/1308655168,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kampung Husoak,kantor-layanan,,-4.0445301,138.8992748,osm,https://www.openstreetmap.org/node/5901101193,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kampung Kewin,kantor-layanan,,-4.0078946,138.8287542,osm,https://www.openstreetmap.org/node/5502310936,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kampung Kiwi,kantor-layanan,,-4.6928986,140.7212698,osm,https://www.openstreetmap.org/node/6543752483,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kampung Lantipo,kantor-layanan,,-4.1019811,138.9268217,osm,https://www.openstreetmap.org/node/5865767642,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kampung Soba,kantor-layanan,,-4.347284,139.177771,osm,https://www.openstreetmap.org/node/5793844188,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kampung Wesakin,kantor-layanan,,-4.1100964,138.9389731,osm,https://www.openstreetmap.org/node/5848073961,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Kampung Wesakma,kantor-layanan,,-4.1115036,138.9564763,osm,https://www.openstreetmap.org/node/5747257218,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Pajak,kantor-layanan,Jalan Yos Sudarso,-4.100449,138.9384602,osm,https://www.openstreetmap.org/node/14085905118,OpenStreetMap contributors (Overpass API),2026-12-21
+Kantor Pos Wamena,kantor-layanan,Jalan Timor,-4.0950012,138.9486563,osm,https://www.openstreetmap.org/node/5589442596,OpenStreetMap contributors (Overpass API),2026-12-21
+Kelurahan Odika Kantor Desa Odika,kantor-layanan,,-3.8914421,138.6348072,osm,https://www.openstreetmap.org/way/1552208769,OpenStreetMap contributors (Overpass API),2026-12-21
+Kementerian Agama,kantor-layanan,,-4.0990169,138.9451306,osm,https://www.openstreetmap.org/node/5845210993,OpenStreetMap contributors (Overpass API),2026-12-21
+Kementerian Kehutanan,kantor-layanan,,-4.0790365,138.9330629,osm,https://www.openstreetmap.org/node/5818227251,OpenStreetMap contributors (Overpass API),2026-12-21
+KPPN Wamena,kantor-layanan,Jalan Yos Sudarso,-4.097895,138.9436688,osm,https://www.openstreetmap.org/node/5848155227,OpenStreetMap contributors (Overpass API),2026-12-21
+KPU,kantor-layanan,,-4.0948792,138.9432102,osm,https://www.openstreetmap.org/node/5848155134,OpenStreetMap contributors (Overpass API),2026-12-21
+KUA,kantor-layanan,,-4.0991641,138.9457703,osm,https://www.openstreetmap.org/node/5845210991,OpenStreetMap contributors (Overpass API),2026-12-21
+Polres Jayawijaya,kantor-layanan,,-4.0756941,138.9343876,osm,https://www.openstreetmap.org/node/5862594902,OpenStreetMap contributors (Overpass API),2026-12-21
+Polres Jayawijaya,kantor-layanan,,-4.0952877,138.9453821,osm,https://www.openstreetmap.org/way/585487527,OpenStreetMap contributors (Overpass API),2026-12-21
+Polres Pasar Sinakma,kantor-layanan,,-4.1050132,138.9315915,osm,https://www.openstreetmap.org/node/5757571901,OpenStreetMap contributors (Overpass API),2026-12-21
+Polres Yahukimo Dekai,kantor-layanan,Jalan Raya Sudirman,-4.8659296,139.4864587,osm,https://www.openstreetmap.org/node/5747514292,OpenStreetMap contributors (Overpass API),2026-12-21
+Polsek Kota Dekai,kantor-layanan,,-4.8667526,139.4814155,osm,https://www.openstreetmap.org/node/5749502139,OpenStreetMap contributors (Overpass API),2026-12-21
+Pospol Subsektor Kawasan Bandara Dekai,kantor-layanan,,-4.8516349,139.4864539,osm,https://www.openstreetmap.org/node/5749501013,OpenStreetMap contributors (Overpass API),2026-12-21
+SAMSAT Wamena,kantor-layanan,,-4.1017691,138.935808,osm,https://www.openstreetmap.org/node/5845210998,OpenStreetMap contributors (Overpass API),2026-12-21
+SAR Wamena,kantor-layanan,,-4.0858205,138.938376,osm,https://www.openstreetmap.org/node/5856057956,OpenStreetMap contributors (Overpass API),2026-12-21
+Kebun Raya Biologi Wamena,taman,,-4.0833056,138.9046687,osm,https://www.openstreetmap.org/way/624575073,OpenStreetMap contributors (Overpass API),2026-12-21
+Cahaya Yahukimo,pusat-belanja,,-4.8652186,139.4821205,osm,https://www.openstreetmap.org/node/5745504864,OpenStreetMap contributors (Overpass API),2026-12-21
+Mall Wamena,pusat-belanja,,-4.0934622,138.9464355,osm,https://www.openstreetmap.org/way/584793482,OpenStreetMap contributors (Overpass API),2026-12-21
+Pasar Baru,pusat-belanja,,-4.0694423,138.9405251,osm,https://www.openstreetmap.org/way/584757623,OpenStreetMap contributors (Overpass API),2026-12-21
+Pasar baru dekai yahukimo,pusat-belanja,Jalan heluk,-4.8636199,139.4824721,osm,https://www.openstreetmap.org/node/12075467734,OpenStreetMap contributors (Overpass API),2026-12-21
+Pasar Kimbim,pusat-belanja,,-3.9475677,138.7917382,osm,https://www.openstreetmap.org/node/5696866042,OpenStreetMap contributors (Overpass API),2026-12-21
+Pasar Lama Dekai,pusat-belanja,,-4.8651829,139.4855508,osm,https://www.openstreetmap.org/node/5745503298,OpenStreetMap contributors (Overpass API),2026-12-21
+Pasar Missi,pusat-belanja,,-4.1044411,138.949359,osm,https://www.openstreetmap.org/way/584474041,OpenStreetMap contributors (Overpass API),2026-12-21
+Pasar Potikelek,pusat-belanja,,-4.0893814,138.9408988,osm,https://www.openstreetmap.org/way/584474029,OpenStreetMap contributors (Overpass API),2026-12-21
+Pasar Sinakma,pusat-belanja,,-4.1051823,138.9314921,osm,https://www.openstreetmap.org/way/584748227,OpenStreetMap contributors (Overpass API),2026-12-21
+Pasar Soba,pusat-belanja,,-4.3460165,139.1783818,osm,https://www.openstreetmap.org/node/5793842551,OpenStreetMap contributors (Overpass API),2026-12-21
+Ropan Market,pusat-belanja,,-4.0918634,138.9457569,osm,https://www.openstreetmap.org/node/1681025462,OpenStreetMap contributors (Overpass API),2026-12-21
+Yudha Supermarket,pusat-belanja,Jalan Hom-Hom,-4.0787208,138.9351267,osm,https://www.openstreetmap.org/node/6056032686,OpenStreetMap contributors (Overpass API),2026-12-21
+Anugerah,tempat-ibadah,,-4.0852647,138.9365182,osm,https://www.openstreetmap.org/way/622618328,OpenStreetMap contributors (Overpass API),2026-12-21
+Gereja Advent,tempat-ibadah,,-4.8954727,139.4746761,osm,https://www.openstreetmap.org/node/5747418866,OpenStreetMap contributors (Overpass API),2026-12-21
+Gereja Advent Wamena,tempat-ibadah,,-4.0893816,138.9429541,osm,https://www.openstreetmap.org/way/584757621,OpenStreetMap contributors (Overpass API),2026-12-21
+Gereja Baptis,tempat-ibadah,,-4.1081942,138.9224612,osm,https://www.openstreetmap.org/way/622618333,OpenStreetMap contributors (Overpass API),2026-12-21
+Gereja Baptis,tempat-ibadah,,-4.048347,138.8586453,osm,https://www.openstreetmap.org/way/623051505,OpenStreetMap contributors (Overpass API),2026-12-21
+Gereja Baptis Apela,tempat-ibadah,,-4.0643609,138.8934249,osm,https://www.openstreetmap.org/node/5901101229,OpenStreetMap contributors (Overpass API),2026-12-21
+GEREJA BAPTIS BONTO DEKAI,tempat-ibadah,Heluk,-4.8607019,139.4787573,osm,https://www.openstreetmap.org/node/12075467733,OpenStreetMap contributors (Overpass API),2026-12-21
+Gereja baptis Kapur GBK,tempat-ibadah,Gukop Distrik Gamelia,-3.890662,138.6339594,osm,https://www.openstreetmap.org/way/1552207097,OpenStreetMap contributors (Overpass API),2026-12-21
+Gereja Baptis Maranatha,tempat-ibadah,,-4.090238,138.9373718,osm,https://www.openstreetmap.org/way/622497238,OpenStreetMap contributors (Overpass API),2026-12-21
+Gereja Baptis Subaga,tempat-ibadah,,-4.0850339,138.9075226,osm,https://www.openstreetmap.org/node/5901101232,OpenStreetMap contributors (Overpass API),2026-12-21
+Gereja Betel Jemaat Anugerah,tempat-ibadah,Jalan SD Percobaan,-4.0764976,138.9300659,osm,https://www.openstreetmap.org/way/615272626,OpenStreetMap contributors (Overpass API),2026-12-21
+Gereja Bethel,tempat-ibadah,,-4.9008739,139.4731367,osm,https://www.openstreetmap.org/node/5747418865,OpenStreetMap contributors (Overpass API),2026-12-21
+Gereja GIDI Jemaat Emaus Moruku,tempat-ibadah,,-4.9352104,139.4763587,osm,https://www.openstreetmap.org/node/5747418902,OpenStreetMap contributors (Overpass API),2026-12-21
+Gereja GIDI Jemaat Evan Hastia,tempat-ibadah,Jalan Panglima Sudirman,-4.8641248,139.4873921,osm,https://www.openstreetmap.org/node/5747418448,OpenStreetMap contributors (Overpass API),2026-12-21
+Gereja GIDI Jemaat Victori,tempat-ibadah,,-4.8362853,139.5477446,osm,https://www.openstreetmap.org/node/5746974630,OpenStreetMap contributors (Overpass API),2026-12-21
+Gereja GIDI Kokamo,tempat-ibadah,,-4.8865147,139.5578911,osm,https://www.openstreetmap.org/node/5747469925,OpenStreetMap contributors (Overpass API),2026-12-21
+Gereja GIDI Sokamo,tempat-ibadah,,-4.8809375,139.5880951,osm,https://www.openstreetmap.org/node/5747040888,OpenStreetMap contributors (Overpass API),2026-12-21
+Gereja GKII Budliem,tempat-ibadah,,-4.0883177,138.7372074,osm,https://www.openstreetmap.org/node/7087712897,OpenStreetMap contributors (Overpass API),2026-12-21
+Gereja Immanuel Polres Jayawijaya,tempat-ibadah,Jalan Ahmad Yani,-4.0947856,138.9440996,osm,https://www.openstreetmap.org/way/584757619,OpenStreetMap contributors (Overpass API),2026-12-21
+Gereja Katolik,tempat-ibadah,,-4.0712406,138.987124,osm,https://www.openstreetmap.org/node/1681028168,OpenStreetMap contributors (Overpass API),2026-12-21
+Gereja Katolik,tempat-ibadah,,-4.891483,139.4759322,osm,https://www.openstreetmap.org/node/5747418867,OpenStreetMap contributors (Overpass API),2026-12-21
+Gereja Katolik Kristus Jaya,tempat-ibadah,,-4.1008006,138.9472435,osm,https://www.openstreetmap.org/way/618628167,OpenStreetMap contributors (Overpass API),2026-12-21
+Gereja Katolik Kristus Penebus Hepuba,tempat-ibadah,Jalan Wamena - Kurima,-4.154406,138.9751525,osm,https://www.openstreetmap.org/way/1107039308,OpenStreetMap contributors (Overpass API),2026-12-21
+Gereja Katolik Paroki Bunda Maria - Pikhe,tempat-ibadah,,-4.0521768,138.9362905,osm,https://www.openstreetmap.org/node/5696721516,OpenStreetMap contributors (Overpass API),2026-12-21
+Gereja Katolik St Stevanus,tempat-ibadah,,-4.1383573,138.9067784,osm,https://www.openstreetmap.org/way/674864477,OpenStreetMap contributors (Overpass API),2026-12-21
+Gereja Katolik St. Gapriel,tempat-ibadah,,-4.2434864,139.0682239,osm,https://www.openstreetmap.org/node/5082497855,OpenStreetMap contributors (Overpass API),2026-12-21
+Gereja Katolik Yesus Ninom Welago Wamena,tempat-ibadah,,-4.1002046,138.923109,osm,https://www.openstreetmap.org/way/585339886,OpenStreetMap contributors (Overpass API),2026-12-21
+Gereja Kemah Injil Jemaat Betel (KINGMI),tempat-ibadah,Jalan Trikora,-4.0912851,138.9463259,osm,https://www.openstreetmap.org/way/618995474,OpenStreetMap contributors (Overpass API),2026-12-21
+Gereja Kingmi,tempat-ibadah,,-4.8843692,139.4775188,osm,https://www.openstreetmap.org/node/5747418869,OpenStreetMap contributors (Overpass API),2026-12-21
+Gereja Pilipi,tempat-ibadah,,-4.4886931,139.4363201,osm,https://www.openstreetmap.org/node/1681552887,OpenStreetMap contributors (Overpass API),2026-12-21
+Gereja Sidang Jemaat Allah Filadelfia,tempat-ibadah,,-4.1018928,138.9317442,osm,https://www.openstreetmap.org/node/5608195611,OpenStreetMap contributors (Overpass API),2026-12-21
+GEREJA ZION 2,tempat-ibadah,,-4.6055224,138.3971651,osm,https://www.openstreetmap.org/way/1585421223,OpenStreetMap contributors (Overpass API),2026-12-21
+GIDI Damai,tempat-ibadah,,-4.0872114,138.9495569,osm,https://www.openstreetmap.org/way/622618329,OpenStreetMap contributors (Overpass API),2026-12-21
+GIDI Efesus,tempat-ibadah,,-4.0972363,138.9406975,osm,https://www.openstreetmap.org/node/5853185123,OpenStreetMap contributors (Overpass API),2026-12-21
+GIDI Filipi,tempat-ibadah,,-4.0772976,138.9352162,osm,https://www.openstreetmap.org/way/622618324,OpenStreetMap contributors (Overpass API),2026-12-21
+GIDI Jemaat Agape,tempat-ibadah,,-4.1017733,138.930427,osm,https://www.openstreetmap.org/node/5582699372,OpenStreetMap contributors (Overpass API),2026-12-21
+GIDI Jemaat Agape Kiwi,tempat-ibadah,,-4.6978932,140.7221282,osm,https://www.openstreetmap.org/way/705374251,OpenStreetMap contributors (Overpass API),2026-12-21
+GIDI Jemaat Betal,tempat-ibadah,,-4.3485219,139.1890422,osm,https://www.openstreetmap.org/node/5793923909,OpenStreetMap contributors (Overpass API),2026-12-21
+GIDI Jemaat Di Troas,tempat-ibadah,Jalan Muai Hom-Hom,-4.0743631,138.9285742,osm,https://www.openstreetmap.org/way/615272629,OpenStreetMap contributors (Overpass API),2026-12-21
+GIDI Jemaat Imanuel,tempat-ibadah,,-4.3438286,139.1779788,osm,https://www.openstreetmap.org/node/5793844184,OpenStreetMap contributors (Overpass API),2026-12-21
+GIDI Jemaat Kalvari,tempat-ibadah,,-4.0942711,138.9529965,osm,https://www.openstreetmap.org/way/584748211,OpenStreetMap contributors (Overpass API),2026-12-21
+GIDI Jemaat PNIEL Musiama,tempat-ibadah,"Jalan SMA Kristen Wamena, Gang Matahari",-4.0716921,138.9297252,osm,https://www.openstreetmap.org/way/622497234,OpenStreetMap contributors (Overpass API),2026-12-21
+GIDI Jemaat Yerusalem,tempat-ibadah,,-4.0879342,138.9406065,osm,https://www.openstreetmap.org/node/1679933018,OpenStreetMap contributors (Overpass API),2026-12-21
+GIDI Jemaat Yerusalem,tempat-ibadah,,-4.343594,139.1801666,osm,https://www.openstreetmap.org/node/5793844163,OpenStreetMap contributors (Overpass API),2026-12-21
+GIDI Tiranus,tempat-ibadah,,-4.0732475,138.931434,osm,https://www.openstreetmap.org/way/622618325,OpenStreetMap contributors (Overpass API),2026-12-21
+GKI Betlehem Wamena,tempat-ibadah,Jalan Yos Sudarso,-4.0968773,138.947455,osm,https://www.openstreetmap.org/way/584757616,OpenStreetMap contributors (Overpass API),2026-12-21
+GKI Jemaat Effata,tempat-ibadah,,-4.0946895,138.9424449,osm,https://www.openstreetmap.org/way/584793481,OpenStreetMap contributors (Overpass API),2026-12-21
+GKI Smirna Kundikele,tempat-ibadah,Jalan Raya Peyon Walianggen,-3.8907363,139.3188905,osm,https://www.openstreetmap.org/way/778600292,OpenStreetMap contributors (Overpass API),2026-12-21
+GKII Filadelfia,tempat-ibadah,,-4.081863,138.9406328,osm,https://www.openstreetmap.org/node/5818227257,OpenStreetMap contributors (Overpass API),2026-12-21
+GKII Jemaat Anugerah,tempat-ibadah,,-4.5480772,138.9286034,osm,https://www.openstreetmap.org/way/685145405,OpenStreetMap contributors (Overpass API),2026-12-21
+GKII Jemaat Moria Hom-Hom,tempat-ibadah,,-4.0671341,138.9303956,osm,https://www.openstreetmap.org/way/615272642,OpenStreetMap contributors (Overpass API),2026-12-21
+GKII Jemaat Sola Fide Kulekem,tempat-ibadah,,-4.3050826,139.0335026,osm,https://www.openstreetmap.org/node/5802987848,OpenStreetMap contributors (Overpass API),2026-12-21
+GKIP Duma,tempat-ibadah,,-4.0974323,138.9305015,osm,https://www.openstreetmap.org/way/621230749,OpenStreetMap contributors (Overpass API),2026-12-21
+GKIP Kingmi,tempat-ibadah,,-4.1037055,138.9512105,osm,https://www.openstreetmap.org/node/5848738269,OpenStreetMap contributors (Overpass API),2026-12-21
+GKITP Aithousa Betlehem,tempat-ibadah,Jalan Trikora,-4.0970646,138.948201,osm,https://www.openstreetmap.org/node/5082494773,OpenStreetMap contributors (Overpass API),2026-12-21
+GKITP Elim,tempat-ibadah,,-4.1106068,138.9362595,osm,https://www.openstreetmap.org/node/5848073960,OpenStreetMap contributors (Overpass API),2026-12-21
+GKITP Laghairoi,tempat-ibadah,,-4.0779238,138.9327899,osm,https://www.openstreetmap.org/way/584748251,OpenStreetMap contributors (Overpass API),2026-12-21
+GKITP Ukul Ebehunik,tempat-ibadah,Jalan Kimbim - Pyramid,-4.1027525,138.9279818,osm,https://www.openstreetmap.org/way/622618332,OpenStreetMap contributors (Overpass API),2026-12-21
+Goa Maria,tempat-ibadah,,-3.9615726,138.954146,osm,https://www.openstreetmap.org/node/3946860697,OpenStreetMap contributors (Overpass API),2026-12-21
+GPdI El-Shadday,tempat-ibadah,,-4.1028851,138.9521002,osm,https://www.openstreetmap.org/way/618751282,OpenStreetMap contributors (Overpass API),2026-12-21
+GPdI Elroi,tempat-ibadah,,-4.0820161,138.9434695,osm,https://www.openstreetmap.org/node/5862594964,OpenStreetMap contributors (Overpass API),2026-12-21
+GPI Jalan Suci,tempat-ibadah,,-4.0886272,138.9407221,osm,https://www.openstreetmap.org/node/5852590188,OpenStreetMap contributors (Overpass API),2026-12-21
+GSJA Shekinah,tempat-ibadah,Jalan SD Percobaan,-4.0834215,138.9368268,osm,https://www.openstreetmap.org/way/622618327,OpenStreetMap contributors (Overpass API),2026-12-21
+Jemaat Paulus,tempat-ibadah,,-4.1085216,138.9255563,osm,https://www.openstreetmap.org/way/622618337,OpenStreetMap contributors (Overpass API),2026-12-21
+Jemaat Yeriko Muabaga,tempat-ibadah,,-4.1145365,138.8538052,osm,https://www.openstreetmap.org/node/7087713097,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Al Ikhsan Polres Jayawijaya,tempat-ibadah,,-4.095023,138.944861,osm,https://www.openstreetmap.org/way/584793489,OpenStreetMap contributors (Overpass API),2026-12-21
+Masjid Baiturrahman,tempat-ibadah,,-4.0994793,138.941827,osm,https://www.openstreetmap.org/way/619380450,OpenStreetMap contributors (Overpass API),2026-12-21
+MESJID,tempat-ibadah,,-4.613435,138.3907449,osm,https://www.openstreetmap.org/way/1585418112,OpenStreetMap contributors (Overpass API),2026-12-21

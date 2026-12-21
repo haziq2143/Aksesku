@@ -3,6 +3,7 @@ import { getCurrentUser } from "@/server/auth";
 import { LoginForm } from "@/components/auth/LoginForm";
 import { AuthVisual } from "@/components/auth/AuthVisual";
 import Link from "next/link";
+import { AksesKuLogo } from "@/components/brand/AksesKuLogo";
 
 type LoginPageProps = {
   searchParams: Promise<{ callbackUrl?: string; registered?: string }>;
@@ -48,9 +49,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
                 href="/"
                 className="inline-flex min-h-11 items-center gap-2 font-display text-base font-bold text-primary"
               >
-                <span className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] bg-primary text-sm text-white">
-                  A
-                </span>
+                <AksesKuLogo size={32} />
                 AksesKu
               </Link>
             </div>

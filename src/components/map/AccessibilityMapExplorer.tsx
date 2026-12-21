@@ -13,7 +13,6 @@ import {
   Button,
   CheckIcon,
   EmptyState,
-  MapPinIcon,
   PlaceListItem,
   ProfileIcon,
   ProfileSwitcher,
@@ -22,7 +21,13 @@ import {
   XIcon,
 } from "@/components/ui";
 import type { HeaderUser } from "@/components/layout/SiteHeader";
-import type { MapPlaceMarker } from "./LeafletMapCanvas";
+import { AksesKuLogo } from "@/components/brand/AksesKuLogo";
+import {
+  isMapCluster,
+  type MapAutoFit,
+  type MapItem,
+  type MapPlaceMarker,
+} from "./map-types";
 import { FloatingPlaceInspector } from "./FloatingPlaceInspector";
 import { MapLegend } from "./MapLegend";
 import { MapPlaceCard } from "./MapPlaceCard";
@@ -48,6 +53,21 @@ const LeafletMapCanvas = dynamic(
 
 const API_PLACES_URL = "/api/places";
 const API_CATEGORIES_URL = "/api/categories";
+const PAGE_SIZE = 20;
+const MAP_MARKER_LIMIT = 250;
+
+type PlacesApiResponse = {
+  data?: MapItem[];
+  list?: MapPlaceMarker[];
+  meta?: {
+    total?: number;
+    page?: number;
+    pageSize?: number;
+    hasMore?: boolean;
+    mode?: "clusters" | "markers" | "search";
+    truncated?: boolean;
+  };
+};
 
 type CategoryOption = {
   id: string;
@@ -73,10 +93,28 @@ export function AccessibilityMapExplorer({
   const [categories, setCategories] = useState<CategoryOption[]>(() =>
     INITIAL_PLACE_CATEGORIES.map((c) => ({ id: c.slug, slug: c.slug, name: c.name }))
   );
-  const [places, setPlaces] = useState<MapPlaceMarker[]>([]);
+  const [mapItems, setMapItems] = useState<MapItem[]>([]);
+  const [listPlaces, setListPlaces] = useState<MapPlaceMarker[]>([]);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(false);
+  const [mapMode, setMapMode] = useState<"clusters" | "markers" | "search">(
+    "clusters"
+  );
+  const [mapTruncated, setMapTruncated] = useState(false);
+  const [viewport, setViewport] = useState<{
+    bbox: string;
+    zoom: number;
+  } | null>(null);
+  const [debouncedViewport, setDebouncedViewport] = useState<{
+    bbox: string;
+    zoom: number;
+  } | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [loadMoreError, setLoadMoreError] = useState<string | null>(null);
   const [sheetState, setSheetState] = useState<SheetState>("collapsed");
   const [reloadTick, setReloadTick] = useState(0);
   const [profileAnnouncement, setProfileAnnouncement] = useState("");
@@ -109,13 +147,37 @@ export function AccessibilityMapExplorer({
     setReloadTick((t) => t + 1);
   }, []);
 
+  const handleRetryMore = useCallback(() => {
+    setLoadMoreError(null);
+    setReloadTick((t) => t + 1);
+  }, []);
+
+  const handleBoundsChange = useCallback((bbox: string, zoom: number) => {
+    setViewport((prev) =>
+      prev && prev.bbox === bbox && prev.zoom === zoom
+        ? prev
+        : { bbox, zoom }
+    );
+  }, []);
+
   // Debounce pencarian agar tidak membanjiri GET /api/places saat mengetik
   useEffect(() => {
     const timer = window.setTimeout(() => {
       setDebouncedQuery(query.trim());
+      setPage(1);
     }, 250);
     return () => window.clearTimeout(timer);
   }, [query]);
+
+  // Debounce perubahan viewport peta (bbox + zoom) sebelum query server.
+  useEffect(() => {
+    if (!viewport) return;
+    const timer = window.setTimeout(() => {
+      setDebouncedViewport(viewport);
+      setPage(1);
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [viewport]);
 
   // Pintasan keyboard "/" untuk langsung fokus ke kolom cari (desktop)
   useEffect(() => {
@@ -150,17 +212,34 @@ export function AccessibilityMapExplorer({
     return () => controller.abort();
   }, []);
 
-  // Muat lokasi nyata dari GET /api/places?profile=...&q=...&category=...
+  // Muat lokasi nyata dari GET /api/places. Peta memakai bbox viewport + zoom
+  // (cluster di zoom rendah), daftar dipaginasi, dan pencarian `q` nasional.
   useEffect(() => {
     const controller = new AbortController();
+    const isLoadMore = page > 1;
 
     async function fetchPlaces() {
-      setLoading(true);
-      setError(null);
+      if (isLoadMore) {
+        setLoadingMore(true);
+        setLoadMoreError(null);
+      } else {
+        setLoading(true);
+        setError(null);
+        setLoadMoreError(null);
+      }
       try {
-        const params = new URLSearchParams({ profile });
+        const params = new URLSearchParams({
+          profile,
+          page: String(page),
+          pageSize: String(PAGE_SIZE),
+          limit: String(MAP_MARKER_LIMIT),
+        });
         if (debouncedQuery) params.set("q", debouncedQuery);
         if (category) params.set("category", category);
+        if (!debouncedQuery && debouncedViewport) {
+          params.set("bbox", debouncedViewport.bbox);
+          params.set("zoom", String(debouncedViewport.zoom));
+        }
 
         const res = await fetch(`${API_PLACES_URL}?${params.toString()}`, {
           cache: "no-store",
@@ -170,34 +249,84 @@ export function AccessibilityMapExplorer({
           throw new Error("Gagal memuat data lokasi.");
         }
 
-        const json = (await res.json()) as { data?: MapPlaceMarker[] };
+        const json = (await res.json()) as PlacesApiResponse;
         if (controller.signal.aborted) return;
 
-        const nextPlaces = json.data ?? [];
-        setPlaces(nextPlaces);
-        setSelectedId((prev) =>
-          prev && nextPlaces.some((p) => p.id === prev) ? prev : null
+        const nextMapItems = Array.isArray(json.data) ? json.data : [];
+        const nextList = Array.isArray(json.list)
+          ? json.list
+          : nextMapItems.filter(
+              (item): item is MapPlaceMarker => !isMapCluster(item)
+            );
+        const nextTotal =
+          typeof json.meta?.total === "number"
+            ? json.meta.total
+            : nextList.length;
+
+        setMapItems(nextMapItems);
+        if (isLoadMore) {
+          setListPlaces((prev) => {
+            const seen = new Set(prev.map((place) => place.id));
+            return [
+              ...prev,
+              ...nextList.filter((place) => !seen.has(place.id)),
+            ];
+          });
+        } else {
+          setListPlaces(nextList);
+          setSelectedId((prev) => {
+            if (!prev) return null;
+            const stillVisible =
+              nextList.some((place) => place.id === prev) ||
+              nextMapItems.some(
+                (item) => !isMapCluster(item) && item.id === prev
+              );
+            return stillVisible ? prev : null;
+          });
+        }
+        setTotal(nextTotal);
+        setHasMore(Boolean(json.meta?.hasMore));
+        setMapMode(
+          json.meta?.mode ?? (debouncedQuery ? "search" : "markers")
         );
+        setMapTruncated(Boolean(json.meta?.truncated));
         setError(null);
+        setLoadMoreError(null);
       } catch (err) {
         if (controller.signal.aborted) return;
         if (err instanceof DOMException && err.name === "AbortError") return;
-        setPlaces([]);
-        setSelectedId(null);
-        setError("Peta tidak bisa dimuat. Periksa koneksi, lalu coba lagi.");
+        if (isLoadMore) {
+          setLoadMoreError("Gagal memuat halaman berikutnya. Coba lagi.");
+        } else {
+          setMapItems([]);
+          setListPlaces([]);
+          setSelectedId(null);
+          setTotal(0);
+          setHasMore(false);
+          setMapTruncated(false);
+          setError("Peta tidak bisa dimuat. Periksa koneksi, lalu coba lagi.");
+        }
       } finally {
         if (!controller.signal.aborted) {
           setLoading(false);
+          setLoadingMore(false);
         }
       }
     }
 
     void fetchPlaces();
     return () => controller.abort();
-  }, [profile, debouncedQuery, category, reloadTick]);
+  }, [
+    profile,
+    debouncedQuery,
+    category,
+    debouncedViewport,
+    page,
+    reloadTick,
+  ]);
 
   const visiblePlaces = useMemo(() => {
-    return [...places].sort((a, b) => {
+    return [...listPlaces].sort((a, b) => {
       if (a.score === null && b.score === null) {
         return a.name.localeCompare(b.name);
       }
@@ -205,18 +334,40 @@ export function AccessibilityMapExplorer({
       if (b.score === null) return -1;
       return b.score - a.score;
     });
-  }, [places]);
+  }, [listPlaces]);
 
-  const selectedPlace = useMemo(
-    () => visiblePlaces.find((p) => p.id === selectedId) ?? null,
-    [visiblePlaces, selectedId]
-  );
+  const selectedPlace = useMemo(() => {
+    if (!selectedId) return null;
+    return (
+      listPlaces.find((place) => place.id === selectedId) ??
+      mapItems.find(
+        (item): item is MapPlaceMarker =>
+          !isMapCluster(item) && item.id === selectedId
+      ) ??
+      null
+    );
+  }, [listPlaces, mapItems, selectedId]);
+
+  const autoFit = useMemo<MapAutoFit | null>(() => {
+    if (!debouncedQuery || mapMode !== "search") return null;
+    const placesForFit = mapItems.filter(
+      (item): item is MapPlaceMarker => !isMapCluster(item)
+    );
+    if (placesForFit.length === 0) return null;
+    return {
+      key: `search:${debouncedQuery}|${category}|${profile}|${total}`,
+      places: placesForFit,
+    };
+  }, [debouncedQuery, mapMode, mapItems, category, profile, total]);
+
+  const remainingCount = Math.max(total - visiblePlaces.length, 0);
 
   const activeProfileName =
     PROFILES.find((p) => p.apiCode === profile)?.name ?? "Kursi roda";
 
   function handleSelectProfile(nextProfile: ProfileApiCode, name: string) {
     setProfile(nextProfile);
+    setPage(1);
     setProfileAnnouncement(`Menampilkan skor untuk ${name.toLowerCase()}.`);
   }
 
@@ -302,6 +453,12 @@ export function AccessibilityMapExplorer({
     setQuery("");
     setDebouncedQuery("");
     setCategory("");
+    setPage(1);
+  }
+
+  function handleLoadMore() {
+    if (loadingMore || !hasMore) return;
+    setPage((prev) => prev + 1);
   }
 
   function cycleMobileSheet() {
@@ -333,12 +490,7 @@ export function AccessibilityMapExplorer({
               href="/"
               className="inline-flex min-h-11 items-center gap-2.5 rounded-control no-underline"
             >
-              <span
-                aria-hidden="true"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-card bg-primary text-white"
-              >
-                <MapPinIcon size={18} />
-              </span>
+              <AksesKuLogo size={36} />
               <span className="flex flex-col leading-tight">
                 <span className="font-display text-lg font-bold text-ink">
                   AksesKu
@@ -527,7 +679,7 @@ export function AccessibilityMapExplorer({
               <p aria-live="polite" className="text-[13px] text-ink-muted">
                 {loading
                   ? "Memuat lokasi…"
-                  : `${visiblePlaces.length} tempat · ${activeProfileName}`}
+                  : `${total.toLocaleString("id-ID")} tempat · ${activeProfileName}`}
               </p>
             </div>
           </div>
@@ -539,7 +691,10 @@ export function AccessibilityMapExplorer({
             <select
               id="desktop-category"
               value={category}
-              onChange={(e) => setCategory(e.target.value)}
+              onChange={(e) => {
+                setCategory(e.target.value);
+                setPage(1);
+              }}
               className="min-h-11 flex-1 rounded-control border border-line-strong bg-surface px-3 text-sm font-bold text-ink"
             >
               <option value="">Semua kategori</option>
@@ -592,15 +747,41 @@ export function AccessibilityMapExplorer({
               }
             />
           ) : (
-            visiblePlaces.map((place) => (
-              <MapPlaceCard
-                key={place.id}
-                place={place}
-                profile={profile}
-                selected={place.id === selectedId}
-                onSelect={handleSelectPlace}
-              />
-            ))
+            <>
+              {visiblePlaces.map((place) => (
+                <MapPlaceCard
+                  key={place.id}
+                  place={place}
+                  profile={profile}
+                  selected={place.id === selectedId}
+                  onSelect={handleSelectPlace}
+                />
+              ))}
+              {loadMoreError && (
+                <div className="rounded-card border border-score-hard bg-score-hard-tint p-3 text-sm text-ink">
+                  <p className="font-bold">{loadMoreError}</p>
+                  <div className="mt-2">
+                    <Button variant="secondary" onClick={handleRetryMore}>
+                      Coba lagi
+                    </Button>
+                  </div>
+                </div>
+              )}
+              {hasMore && (
+                <div className="pt-1">
+                  <Button
+                    variant="secondary"
+                    loading={loadingMore}
+                    loadingLabel="Memuat halaman…"
+                    onClick={handleLoadMore}
+                    className="w-full"
+                  >
+                    Muat lebih banyak ({remainingCount.toLocaleString("id-ID")}{" "}
+                    lagi)
+                  </Button>
+                </div>
+              )}
+            </>
           )}
         </div>
       </section>
@@ -651,7 +832,10 @@ export function AccessibilityMapExplorer({
                 <select
                   id="mobile-category"
                   value={category}
-                  onChange={(e) => setCategory(e.target.value)}
+                  onChange={(e) => {
+                    setCategory(e.target.value);
+                    setPage(1);
+                  }}
                   className="min-h-11 min-w-0 flex-1 rounded-control border border-line-strong bg-surface px-3 text-base font-bold text-ink"
                 >
                   <option value="">Semua kategori</option>
@@ -699,9 +883,11 @@ export function AccessibilityMapExplorer({
 
           {/* Peta Leaflet terang bersih */}
           <LeafletMapCanvas
-            places={visiblePlaces}
+            places={mapItems}
             selectedId={selectedId}
             onSelectPlace={handleSelectPlace}
+            onBoundsChange={handleBoundsChange}
+            autoFit={autoFit}
             showFloatingZoom={true}
           />
 
@@ -717,7 +903,14 @@ export function AccessibilityMapExplorer({
           )}
 
           {/* Legenda ringkas di kiri bawah peta */}
-          <div className="pointer-events-none absolute bottom-24 left-3 z-[420] lg:bottom-4 lg:left-4">
+          <div className="pointer-events-none absolute bottom-24 left-3 z-[420] space-y-2 lg:bottom-4 lg:left-4">
+            {mapTruncated && !loading && (
+              <p className="pointer-events-auto max-w-[230px] rounded-card border border-line bg-surface/95 px-3 py-2 text-[12px] font-bold text-ink shadow-float backdrop-blur-xs">
+                Menampilkan {mapItems.length.toLocaleString("id-ID")} dari{" "}
+                {total.toLocaleString("id-ID")} tempat di area ini. Perbesar
+                peta untuk melihat sisanya.
+              </p>
+            )}
             <MapLegend />
           </div>
         </div>
@@ -761,7 +954,7 @@ export function AccessibilityMapExplorer({
                   <span className="font-display text-base font-bold text-ink">
                     {loading
                       ? "Memuat lokasi…"
-                      : `${visiblePlaces.length} tempat · ${activeProfileName}`}
+                      : `${total.toLocaleString("id-ID")} tempat · ${activeProfileName}`}
                   </span>
                   <span className="text-sm font-bold text-primary">
                     {sheetState === "collapsed" ? "Lihat daftar" : "Tutup"}
@@ -810,22 +1003,48 @@ export function AccessibilityMapExplorer({
                       />
                     </div>
                   ) : (
-                    <ul>
-                      {visiblePlaces.map((place) => (
-                        <li key={place.id}>
-                          <PlaceListItem
-                            id={place.id}
-                            name={place.name}
-                            categoryName={place.category.name}
-                            score={place.score}
-                            dataLimited={place.data_limited}
-                            contributorCount={place.contributor_count}
-                            selected={place.id === selectedId}
-                            onSelect={handleSelectPlace}
-                          />
-                        </li>
-                      ))}
-                    </ul>
+                    <>
+                      <ul>
+                        {visiblePlaces.map((place) => (
+                          <li key={place.id}>
+                            <PlaceListItem
+                              id={place.id}
+                              name={place.name}
+                              categoryName={place.category.name}
+                              score={place.score}
+                              dataLimited={place.data_limited}
+                              contributorCount={place.contributor_count}
+                              selected={place.id === selectedId}
+                              onSelect={handleSelectPlace}
+                            />
+                          </li>
+                        ))}
+                      </ul>
+                      {loadMoreError && (
+                        <div className="mx-3 mb-3 rounded-card border border-score-hard bg-score-hard-tint p-3 text-sm text-ink">
+                          <p className="font-bold">{loadMoreError}</p>
+                          <div className="mt-2">
+                            <Button variant="secondary" onClick={handleRetryMore}>
+                              Coba lagi
+                            </Button>
+                          </div>
+                        </div>
+                      )}
+                      {hasMore && (
+                        <div className="p-3">
+                          <Button
+                            variant="secondary"
+                            loading={loadingMore}
+                            loadingLabel="Memuat halaman…"
+                            onClick={handleLoadMore}
+                            className="w-full"
+                          >
+                            Muat lebih banyak (
+                            {remainingCount.toLocaleString("id-ID")} lagi)
+                          </Button>
+                        </div>
+                      )}
+                    </>
                   )}
                 </div>
               )}

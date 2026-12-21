@@ -7,7 +7,7 @@ Metode: review kode manual pada proxy/auth, Server Actions, Route Handlers, serv
 
 - Tidak ditemukan secret atau file `.env` yang terlacak git (`.env*` di-ignore, kecuali `.env.example`).
 - Otorisasi server-side ada di setiap lapisan: `src/proxy.ts` (pengganti `middleware.ts` Next.js 16) hanya lapis pertama; Server Action dan halaman admin tetap memanggil `requireUser()` / `requireRole("ADMIN")`; query publik memfilter `status: APPROVED`.
-- Validasi Zod dipakai pada payload registrasi, proposal tempat, checklist, moderasi, dan query `GET /api/places` (termasuk batas `limit` 1–200 dan format `bbox`).
+- Validasi Zod dipakai pada payload registrasi, proposal tempat, checklist, moderasi, dan query `GET /api/places` (termasuk batas `limit` 1–500, `zoom` 0–19, `page`, `pageSize`, dan format `bbox`).
 - Respons error publik memakai pesan generik; detail error hanya dicatat di log server.
 - Data fiktif demo (`public/mock/places.json`, `db:seed:demo`) dipisahkan dari API/impor terverifikasi dan diberi label simulasi.
 
@@ -34,7 +34,7 @@ Metode: review kode manual pada proxy/auth, Server Actions, Route Handlers, serv
 2. **CSP belum diatur.** Tidak ada Content-Security-Policy; menambahkannya memerlukan pengujian inline script Next.js/Leaflet secara manual. Disarankan CSP report-only terlebih dahulu.
 3. **HSTS bergantung pada Vercel.** Pastikan header `Strict-Transport-Security` ada di respons domain produksi saat smoke test.
 4. **Halaman login belum memiliki lockout/verifikasi email/pemulihan password** (di luar cakupan P0 saat ini; catat sebagai batasan).
-5. **Skema belum menyimpan provenance impor** (`source_url`, `verified_by`, `verified_at`) dan belum memiliki unique constraint DB `(name, categoryId)`; importer memitigasi dengan validasi CSV, batas 2 kandidat, transaksi, dan pembatalan konflik. Jalankan impor sebagai langkah tunggal, bukan paralel.
+5. **Unique constraint `(name, categoryId)` belum ada untuk baris non-OSM** (elemen OSM sudah unik lewat `(osmType, osmId)`); importer memitigasi dengan validasi CSV, batas 2 kandidat non-OSM, pemeriksaan konflik sebelum penulisan, dan data `FIELD` tidak pernah ditimpa. Jalankan impor sebagai langkah tunggal, bukan paralel; bila error tulis terjadi di tengah batch, jalankan ulang (idempoten untuk OSM). Migrasi `20261221090000_osm_identity` sudah menyimpan provenance (`sourceUrl`, `verifiedBy`, `verifiedAt`, `osmSnapshotAt`, `provinceSlug`) di `Place` dan membuat `OsmImportBatch`; `CREATE EXTENSION pg_trgm` membutuhkan izin pada database produksi.
 6. **`trustHost: true`** berarti aplikasi memercayai header `Host`; aman di Vercel/reverse proxy yang menetapkan Host, tetapi jangan mengekspos server langsung tanpa proxy tepercaya dan set `AUTH_URL` produksi.
 7. **`npm run build` di Windows lokal** dapat gagal saat `prisma generate` terkena `EPERM` karena DLL query engine terkunci proses lain; `npx next build` adalah verifikasi build yang berhasil di lingkungan ini. Ini masalah lingkungan, bukan temuan keamanan.
 8. **`npm audit` belum dijalankan** pada sesi ini.
@@ -48,7 +48,8 @@ Metode: review kode manual pada proxy/auth, Server Actions, Route Handlers, serv
 - PostgreSQL lokal: `npx prisma migrate deploy` menerapkan 2 migrasi; indeks `Submission_userId_placeId_active_key` terkonfirmasi; uji transisi/race/registrasi live lulus dan data sementara dibersihkan kembali ke baseline.
 - HTTP/Auth.js lokal (`next start`): landing/API publik/header keamanan, redirect tamu, login benar/salah/email tak dikenal, RBAC `/admin` 403, `/places/new` & `/me/submissions` 200, detail hilang 404, logout menghapus sesi — lulus dengan akun sementara yang dibersihkan.
 - `npm run db:import-seed` — menolak CSV header-only dengan exit code 1 (sesuai harapan).
-- **Belum dijalankan:** pengujian browser/SR/axe/kontras/zoom 200%/320px, impor data nyata, smoke test produksi, dan `npm audit`.
+- Pembaruan 21 Desember 2026 (P1 OSM lokal): `npm run typecheck`/`npm run lint` lulus; `npm test` 17 file/122 test lulus; `npx next build` lulus; 3 migrasi lokal diterapkan; impor 38 provinsi menghasilkan 175.489 `Place` unik `APPROVED`/`OSM` tanpa skor/submission; HTTP build produksi lokal untuk `/map`, API cluster/pencarian/paginasi, detail OSM, dan validasi 400 lulus. Temuan rate limit login/API publik, CSP, lockout login, `trustHost`, dan `npm audit` di atas masih terbuka.
+- **Belum dijalankan:** pengujian browser/SR/axe/kontras/zoom 200%/320px, impor ke database produksi, smoke test produksi, dan `npm audit`.
 
 ## Rekomendasi sebelum deploy publik
 

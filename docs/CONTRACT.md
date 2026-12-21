@@ -68,20 +68,37 @@ Diimplementasikan menggunakan Next.js Route Handlers di `src/app/api/**/route.ts
 
 ### 3.1 `GET /api/places`
 
-Mengembalikan **hanya field yang dibutuhkan marker peta** (FR-11), dibaca dari `Place` (`status = APPROVED`) dan `PlaceScore`.
+Mengembalikan item peta (`data`), halaman daftar tempat (`list`), dan metadata (`meta`), dibaca dari `Place` (`status = APPROVED`) dan `PlaceScore`. Respons tetap memuat field marker yang dibutuhkan peta (FR-11), ditambah item cluster untuk cakupan nasional.
 
 **Query parameters (opsional, divalidasi Zod di server):**
 - `profile`: `wheelchair` (default) | `blind` | `deaf` | `elderly`
-- `q`: string pencarian nama tempat (trim, case-insensitive, maks. 100 karakter)
+- `q`: string pencarian nama tempat (trim, case-insensitive, maks. 100 karakter). **Pencarian bersifat nasional: `bbox` viewport diabaikan** untuk `data`, `list`, `total`, dan `meta`.
 - `category`: slug kategori tempat
 - `min_score`: angka `0`–`100`
 - `bbox`: `minLng,minLat,maxLng,maxLat` (tepat 4 angka valid: `-180 <= minLng <= maxLng <= 180`, `-90 <= minLat <= maxLat <= 90`)
-- `limit`: integer `1`–`200` (default `100`)
+- `zoom`: bilangan bulat `0`–`19` (level zoom peta)
+- `limit`: bilangan bulat `1`–`500` (default `100`) — batas item peta (`data`) yang dikirim
+- `page`: bilangan bulat `1`–`100000` (default `1`) — halaman daftar
+- `pageSize`: bilangan bulat `1`–`100` (default `20`) — ukuran halaman daftar
 
-**Response `200 OK`:**
+**Mode peta:**
+- **Cluster (`mode: "clusters"`):** aktif bila ada `bbox` dan `zoom <= 11`, tanpa `q`/`min_score`. Server mengelompokkan tempat per sel grid `step = 360 / 2^(zoom+1)` derajat (`FLOOR(longitude/step)`, `FLOOR(latitude/step)`), diurutkan `count DESC, gx ASC, gy ASC`, dibatasi `limit`. Sel berisi ≥2 tempat dikirim sebagai `{ kind: "cluster", id: "cluster:<gx>:<gy>", lat, lng, count }`. Sel berisi tepat 1 tempat dikirim sebagai marker individual biasa (bukan cluster "1").
+- **Marker individual (`mode: "markers"`):** bila `zoom >= 12`, atau `q`/`min_score` diisi, atau `bbox`/`zoom` tidak dikirim. `data` berisi `PlaceMarker` dibatasi `limit`; `meta.truncated = true` bila `limit` memotong hasil (`total > data.length`).
+- **Pencarian (`mode: "search"`):** marker individual dengan `q` aktif; `bbox` diabaikan. `meta.truncated` berlaku sama seperti mode marker.
+- `list` selalu berisi `PlaceMarker` untuk halaman `page`/`pageSize` dari hasil filter (di dalam `bbox` untuk mode non-cari; nasional untuk `q`), diurutkan `name ASC, id ASC`.
+- `meta.hasMore = page * pageSize < total`; `meta.count = data.length`; `meta.total` = jumlah total hasil filter; `meta.clusterMaxZoom = 11`.
+
+**Response `200 OK`** (contoh ringkas; array dipersingkat):
 ```json
 {
   "data": [
+    {
+      "kind": "cluster",
+      "id": "cluster:151:-9",
+      "lat": -6.2,
+      "lng": 106.8,
+      "count": 150
+    },
     {
       "id": "cm4abc1230000xyz",
       "name": "Tempat Contoh 1",
@@ -91,18 +108,41 @@ Mengembalikan **hanya field yang dibutuhkan marker peta** (FR-11), dibaca dari `
       },
       "lat": -6.3274,
       "lng": 108.3249,
-      "score": 82.0,
-      "label_key": "very_accessible",
-      "label": "Sangat aksesibel",
-      "color": "#0B7A62",
-      "icon": "circle-check",
-      "data_limited": false,
-      "contributor_count": 4
+      "score": null,
+      "label_key": "unavailable",
+      "label": "Data belum tersedia",
+      "color": "#455A64",
+      "icon": "circle-help",
+      "data_limited": true,
+      "contributor_count": 0
+    }
+  ],
+  "list": [
+    {
+      "id": "cm4abc1230000xyz",
+      "name": "Tempat Contoh 1",
+      "category": { "slug": "rumah-sakit", "name": "Rumah sakit dan puskesmas" },
+      "lat": -6.3274,
+      "lng": 108.3249,
+      "score": null,
+      "label_key": "unavailable",
+      "label": "Data belum tersedia",
+      "color": "#455A64",
+      "icon": "circle-help",
+      "data_limited": true,
+      "contributor_count": 0
     }
   ],
   "meta": {
     "profile": "wheelchair",
-    "count": 1
+    "count": 26,
+    "total": 175489,
+    "page": 1,
+    "pageSize": 20,
+    "hasMore": true,
+    "mode": "clusters",
+    "truncated": false,
+    "clusterMaxZoom": 11
   }
 }
 ```
@@ -111,6 +151,7 @@ Mengembalikan **hanya field yang dibutuhkan marker peta** (FR-11), dibaca dari `
 - Jika `PlaceScore` belum ada untuk lokasi tersebut, kembalikan `score: null`, `label_key: "unavailable"`, `label: "Data belum tersedia"`, `color: "#455A64"`, `icon: "circle-help"`, `data_limited: true`, `contributor_count: 0`. **Jangan mengarang skor.**
 - Tidak boleh mengembalikan field sensitif (email pembuat, catatan privat, status non-approved).
 - `public/mock/places.json` hanya dipakai simulator landing sebagai data fiktif berlabel jelas "Data contoh (simulasi)"; file ini **bukan** fallback `/api/places` dan tidak pernah dicampur dengan `Place` di database.
+- Error validasi query → `400` dengan `{ error: { code: "VALIDATION_ERROR", message, details } }`.
 
 ### 3.2 `GET /api/criteria`
 

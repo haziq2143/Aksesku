@@ -80,26 +80,62 @@ model PlaceCategory {
 }
 
 model Place {
-  id          String      @id @default(cuid())
-  name        String
-  categoryId  String
-  category    PlaceCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
-  address     String?
-  latitude    Float
-  longitude   Float
-  source      PlaceSource @default(FIELD)
-  status      PlaceStatus @default(PENDING)
-  createdById String?
-  createdBy   User?       @relation("PlaceCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
-  createdAt   DateTime    @default(now())
-  updatedAt   DateTime    @updatedAt
+  id           String      @id @default(cuid())
+  name         String
+  categoryId   String
+  category     PlaceCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  address      String?
+  latitude     Float
+  longitude    Float
+  source       PlaceSource @default(FIELD)
+  status       PlaceStatus @default(PENDING)
+  createdById  String?
+  createdBy    User?       @relation("PlaceCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  // Identitas elemen OpenStreetMap (node/way/relation) untuk impor idempoten
+  // dan provenance. NULL untuk data non-OSM atau baris lama sebelum backfill.
+  osmType       String?
+  osmId         String?
+  osmSnapshotAt DateTime?
+  provinceSlug  String?
+  sourceUrl     String?
+  verifiedBy    String?
+  verifiedAt    DateTime?
 
   submissions Submission[]
   scores      PlaceScore[]
 
+  @@unique([osmType, osmId])
   @@index([status, latitude, longitude])
   @@index([status, categoryId])
+  @@index([status, categoryId, latitude, longitude])
   @@index([status, name])
+  @@index([status, provinceSlug])
+  // Indeks GIN trigram untuk pencarian nama nasional dibuat lewat migrasi
+  // 20261221090000_osm_identity; Prisma schema tidak merepresentasikannya.
+}
+
+model OsmImportBatch {
+  id                 String    @id @default(cuid())
+  regionSlug         String
+  regionName         String
+  relationId         Int?
+  snapshotAt         DateTime?
+  fetchedAt          DateTime?
+  appliedAt          DateTime  @default(now())
+  totalElements      Int
+  eligibleCandidates Int
+  csvRows            Int
+  createdCount       Int       @default(0)
+  updatedCount       Int       @default(0)
+  unchangedCount     Int       @default(0)
+  backfilledCount    Int       @default(0)
+  sourceFile         String
+
+  @@unique([regionSlug, snapshotAt])
+  @@index([appliedAt])
 }
 
 model Criterion {

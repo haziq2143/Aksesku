@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { parsePlacesQuery } from "@/server/places/places-query-schema";
-import { listPlaceMarkers } from "@/server/places/list-places";
+import { getPlacesResponse } from "@/server/places/list-places";
 
 export async function GET(request: NextRequest) {
   const parsed = parsePlacesQuery(request.nextUrl.searchParams);
@@ -19,15 +19,8 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const markers = await listPlaceMarkers(parsed.data);
-
-    return NextResponse.json({
-      data: markers,
-      meta: {
-        profile: parsed.data.profile,
-        count: markers.length,
-      },
-    });
+    const result = await getPlacesResponse(parsed.data);
+    return NextResponse.json(result);
   } catch (error) {
     console.error("GET /api/places error:", error);
     return NextResponse.json(
