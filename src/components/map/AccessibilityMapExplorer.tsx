@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import {
   DEFAULT_PROFILE_API,
   INITIAL_PLACE_CATEGORIES,
@@ -59,15 +59,17 @@ type SheetState = "collapsed" | "half" | "full";
 
 export function AccessibilityMapExplorer({
   initialProfile = DEFAULT_PROFILE_API,
+  initialCategory = "",
   user = null,
 }: {
   initialProfile?: ProfileApiCode;
+  initialCategory?: string;
   user?: HeaderUser;
 }) {
   const [profile, setProfile] = useState<ProfileApiCode>(initialProfile);
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
-  const [category, setCategory] = useState("");
+  const [category, setCategory] = useState(initialCategory);
   const [categories, setCategories] = useState<CategoryOption[]>(() =>
     INITIAL_PLACE_CATEGORIES.map((c) => ({ id: c.slug, slug: c.slug, name: c.name }))
   );
@@ -79,6 +81,27 @@ export function AccessibilityMapExplorer({
   const [reloadTick, setReloadTick] = useState(0);
   const [profileAnnouncement, setProfileAnnouncement] = useState("");
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const railProfileRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const mobileSheetToggleRef = useRef<HTMLButtonElement>(null);
+  const lastTriggerRef = useRef<HTMLElement | null>(null);
+  const closingPlaceIdRef = useRef<string | null>(null);
+
+  // Sinkronkan state filter ke URL (?profile=&category=) agar bisa dibagikan/di-reload.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    params.set("profile", profile);
+    if (category) {
+      params.set("category", category);
+    } else {
+      params.delete("category");
+    }
+    const queryString = params.toString();
+    const nextUrl = `${window.location.pathname}${queryString ? `?${queryString}` : ""}${window.location.hash}`;
+    const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    if (currentUrl !== nextUrl) {
+      window.history.replaceState(null, "", nextUrl);
+    }
+  }, [profile, category]);
 
   const handleRetry = useCallback(() => {
     setLoading(true);
@@ -132,6 +155,8 @@ export function AccessibilityMapExplorer({
     const controller = new AbortController();
 
     async function fetchPlaces() {
+      setLoading(true);
+      setError(null);
       try {
         const params = new URLSearchParams({ profile });
         if (debouncedQuery) params.set("q", debouncedQuery);
@@ -150,16 +175,15 @@ export function AccessibilityMapExplorer({
 
         const nextPlaces = json.data ?? [];
         setPlaces(nextPlaces);
-        setSelectedId((prev) => {
-          if (prev && nextPlaces.some((p) => p.id === prev)) {
-            return prev;
-          }
-          return nextPlaces[0]?.id ?? null;
-        });
+        setSelectedId((prev) =>
+          prev && nextPlaces.some((p) => p.id === prev) ? prev : null
+        );
         setError(null);
       } catch (err) {
         if (controller.signal.aborted) return;
         if (err instanceof DOMException && err.name === "AbortError") return;
+        setPlaces([]);
+        setSelectedId(null);
         setError("Peta tidak bisa dimuat. Periksa koneksi, lalu coba lagi.");
       } finally {
         if (!controller.signal.aborted) {
@@ -196,10 +220,83 @@ export function AccessibilityMapExplorer({
     setProfileAnnouncement(`Menampilkan skor untuk ${name.toLowerCase()}.`);
   }
 
-  function handleSelectPlace(id: string) {
+  function handleMobileProfileChange(nextProfile: ProfileApiCode) {
+    const name =
+      PROFILES.find((item) => item.apiCode === nextProfile)?.name ?? "Kursi roda";
+    handleSelectProfile(nextProfile, name);
+  }
+
+  function handleRailProfileKeyDown(
+    event: ReactKeyboardEvent<HTMLButtonElement>,
+    index: number
+  ) {
+    let nextIndex: number | null = null;
+    switch (event.key) {
+      case "ArrowDown":
+      case "ArrowRight":
+        nextIndex = (index + 1) % PROFILES.length;
+        break;
+      case "ArrowUp":
+      case "ArrowLeft":
+        nextIndex = (index - 1 + PROFILES.length) % PROFILES.length;
+        break;
+      case "Home":
+        nextIndex = 0;
+        break;
+      case "End":
+        nextIndex = PROFILES.length - 1;
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+    if (nextIndex === null) return;
+    const next = PROFILES[nextIndex];
+    handleSelectProfile(next.apiCode, next.name);
+    railProfileRefs.current[nextIndex]?.focus();
+  }
+
+  const handleSelectPlace = useCallback((id: string) => {
+    const active = document.activeElement;
+    lastTriggerRef.current = active instanceof HTMLElement ? active : null;
+    closingPlaceIdRef.current = id;
     setSelectedId(id);
     setSheetState("half");
-  }
+  }, []);
+
+  const handleClosePlace = useCallback(() => {
+    const closingId = closingPlaceIdRef.current;
+    setSelectedId(null);
+    setSheetState("collapsed");
+    window.requestAnimationFrame(() => {
+      const trigger = lastTriggerRef.current;
+      const isFocusableTrigger =
+        trigger?.isConnected &&
+        trigger.getClientRects().length > 0 &&
+        trigger.matches(
+          "button, a[href], input, select, textarea, summary, [tabindex]"
+        );
+      if (trigger && isFocusableTrigger) {
+        trigger.focus();
+        return;
+      }
+
+      if (window.matchMedia("(max-width: 1023px)").matches) {
+        mobileSheetToggleRef.current?.focus();
+        return;
+      }
+
+      const marker = closingId
+        ? document.getElementById(`map-marker-${closingId}`)
+        : null;
+      if (marker instanceof HTMLElement) {
+        marker.focus();
+        return;
+      }
+
+      document.querySelector<HTMLElement>(".aksesku-map-container")?.focus();
+    });
+  }, []);
 
   function handleClearFilters() {
     setQuery("");
@@ -269,14 +366,14 @@ export function AccessibilityMapExplorer({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Cari tempat…"
-              className="min-h-11 w-full rounded-control border border-line bg-surface pl-9 pr-9 text-sm text-ink placeholder:text-ink-muted"
+              className="min-h-11 w-full rounded-control border border-line bg-surface pl-9 pr-12 text-sm text-ink placeholder:text-ink-muted"
             />
             {query ? (
               <button
                 type="button"
                 onClick={() => setQuery("")}
                 aria-label="Hapus kata kunci"
-                className="absolute right-1 top-1/2 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-control text-ink-muted hover:text-ink"
+                className="absolute right-0.5 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-control text-ink-muted hover:text-ink"
               >
                 <XIcon size={14} />
               </button>
@@ -303,15 +400,20 @@ export function AccessibilityMapExplorer({
               aria-labelledby="rail-profile-label"
               className="space-y-1"
             >
-              {PROFILES.map((item) => {
+              {PROFILES.map((item, index) => {
                 const active = item.apiCode === profile;
                 return (
                   <button
                     key={item.apiCode}
+                    ref={(element) => {
+                      railProfileRefs.current[index] = element;
+                    }}
                     type="button"
                     role="radio"
                     aria-checked={active}
+                    tabIndex={active ? 0 : -1}
                     onClick={() => handleSelectProfile(item.apiCode, item.name)}
+                    onKeyDown={(event) => handleRailProfileKeyDown(event, index)}
                     className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-control px-3 text-sm font-bold transition-colors ${
                       active
                         ? "border border-line bg-surface text-primary shadow-xs"
@@ -401,7 +503,7 @@ export function AccessibilityMapExplorer({
           </p>
           <Link
             href="/places/new"
-            className="mt-3 inline-flex min-h-10 w-full items-center justify-center rounded-control bg-surface px-3 text-sm font-bold text-primary ring-1 ring-line hover:bg-primary hover:text-white"
+            className="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-control bg-surface px-3 text-sm font-bold text-primary ring-1 ring-line hover:bg-primary hover:text-white"
           >
             Ajukan lokasi baru
           </Link>
@@ -528,26 +630,70 @@ export function AccessibilityMapExplorer({
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Cari nama tempat"
-                  className="min-h-11 w-full rounded-control border border-line-strong bg-surface pl-9 pr-9 text-base text-ink placeholder:text-ink-muted"
+                  className="min-h-11 w-full rounded-control border border-line-strong bg-surface pl-9 pr-12 text-base text-ink placeholder:text-ink-muted"
                 />
                 {query && (
                   <button
                     type="button"
                     onClick={() => setQuery("")}
                     aria-label="Hapus pencarian"
-                    className="absolute right-0.5 top-1/2 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center text-ink-muted"
+                    className="absolute right-0.5 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-control text-ink-muted hover:text-ink"
                   >
                     <XIcon size={16} />
                   </button>
                 )}
               </div>
 
+              <div className="flex items-center gap-2">
+                <label htmlFor="mobile-category" className="sr-only">
+                  Filter kategori
+                </label>
+                <select
+                  id="mobile-category"
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                  className="min-h-11 min-w-0 flex-1 rounded-control border border-line-strong bg-surface px-3 text-base font-bold text-ink"
+                >
+                  <option value="">Semua kategori</option>
+                  {categories.map((cat) => (
+                    <option key={cat.slug} value={cat.slug}>
+                      {cat.name}
+                    </option>
+                  ))}
+                </select>
+                {(query || category) && (
+                  <button
+                    type="button"
+                    onClick={handleClearFilters}
+                    className="inline-flex min-h-11 shrink-0 items-center rounded-control border border-line-strong px-3 text-sm font-bold text-ink hover:bg-canvas"
+                  >
+                    Reset
+                  </button>
+                )}
+              </div>
+
               <ProfileSwitcher
                 value={profile}
-                onChange={setProfile}
+                onChange={handleMobileProfileChange}
                 compact={true}
                 showHeading={false}
               />
+
+              {error && (
+                <div
+                  role="alert"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-score-hard bg-score-hard-tint px-2.5 py-2 text-sm text-ink"
+                >
+                  <span className="font-bold">Gagal memuat lokasi.</span>
+                  <button
+                    type="button"
+                    onClick={handleRetry}
+                    className="inline-flex min-h-11 items-center rounded-control bg-surface px-3 text-sm font-bold text-primary ring-1 ring-line hover:bg-primary-tint"
+                  >
+                    Coba lagi
+                  </button>
+                </div>
+              )}
             </div>
           </div>
 
@@ -561,11 +707,11 @@ export function AccessibilityMapExplorer({
 
           {/* ZONA 4 — 2 Kartu Inspector Mengambang di kanan atas peta (desktop) */}
           {selectedPlace && (
-            <div className="pointer-events-none absolute right-4 top-4 z-[450]">
+            <div className="pointer-events-none absolute right-4 top-4 z-[450] hidden lg:block">
               <FloatingPlaceInspector
                 place={selectedPlace}
                 profile={profile}
-                onClose={() => setSelectedId(null)}
+                onClose={handleClosePlace}
               />
             </div>
           )}
@@ -586,7 +732,7 @@ export function AccessibilityMapExplorer({
                 type="button"
                 onClick={cycleMobileSheet}
                 aria-label="Ubah tinggi panel detail"
-                className="flex min-h-8 w-full shrink-0 items-center justify-center pt-2"
+                className="flex min-h-11 w-full shrink-0 items-center justify-center pt-2"
               >
                 <span className="h-1.5 w-12 rounded-pill bg-line-strong" />
               </button>
@@ -594,19 +740,20 @@ export function AccessibilityMapExplorer({
                 <PlaceQuickDetail
                   place={selectedPlace}
                   profile={profile}
-                  onClose={() => {
-                    setSelectedId(null);
-                    setSheetState("collapsed");
-                  }}
+                  onClose={handleClosePlace}
                 />
               </div>
             </div>
           ) : (
             <>
               <button
+                ref={mobileSheetToggleRef}
                 type="button"
                 onClick={cycleMobileSheet}
                 aria-expanded={sheetState !== "collapsed"}
+                aria-controls={
+                  sheetState !== "collapsed" ? "mobile-place-list" : undefined
+                }
                 className="flex min-h-[82px] w-full shrink-0 flex-col items-center justify-center gap-1.5 px-4 text-left"
               >
                 <span className="h-1.5 w-12 rounded-pill bg-line-strong" />
@@ -623,8 +770,34 @@ export function AccessibilityMapExplorer({
               </button>
 
               {sheetState !== "collapsed" && (
-                <div className="flex-1 overflow-y-auto border-t border-line">
-                  {visiblePlaces.length === 0 ? (
+                <div
+                  id="mobile-place-list"
+                  className="flex-1 overflow-y-auto border-t border-line"
+                >
+                  {error ? (
+                    <div className="p-4">
+                      <ToastAlert tone="error" title="Gagal memuat lokasi">
+                        <p>{error}</p>
+                        <div className="mt-3">
+                          <Button variant="secondary" onClick={handleRetry}>
+                            Coba lagi
+                          </Button>
+                        </div>
+                      </ToastAlert>
+                    </div>
+                  ) : loading ? (
+                    <div
+                      className="space-y-3 p-4"
+                      aria-label="Memuat daftar tempat"
+                    >
+                      {[1, 2, 3].map((n) => (
+                        <div
+                          key={n}
+                          className="h-24 animate-pulse rounded-card border border-line bg-surface"
+                        />
+                      ))}
+                    </div>
+                  ) : visiblePlaces.length === 0 ? (
                     <div className="p-4">
                       <EmptyState
                         title="Tidak ada tempat ditemukan"

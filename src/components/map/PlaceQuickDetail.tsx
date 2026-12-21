@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import {
   PROFILES,
   getScoreLabel,
-  roundScore,
+  toDisplayScore,
   type ProfileApiCode,
   type ScoreLabelKey,
 } from "@/config/scoring";
@@ -49,10 +49,16 @@ export function PlaceQuickDetail({
   const token = getScoreLabel(place.score);
   const profileLabel =
     PROFILES.find((p) => p.apiCode === profile)?.name ?? "Kursi roda";
+  const backButtonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    backButtonRef.current?.focus({ preventScroll: true });
+  }, [place.id]);
 
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape") {
+        e.preventDefault();
         onClose();
       }
     }
@@ -60,8 +66,7 @@ export function PlaceQuickDetail({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [onClose]);
 
-  const roundedScore =
-    place.score === null ? null : Math.round(roundScore(place.score));
+  const roundedScore = toDisplayScore(place.score);
 
   return (
     <div
@@ -72,6 +77,7 @@ export function PlaceQuickDetail({
       {/* Header panel detail */}
       <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
         <button
+          ref={backButtonRef}
           type="button"
           onClick={onClose}
           className="inline-flex min-h-11 items-center gap-1.5 rounded-control px-2.5 text-sm font-bold text-primary hover:bg-primary-tint"
@@ -83,7 +89,7 @@ export function PlaceQuickDetail({
         <button
           type="button"
           onClick={onClose}
-          aria-label="Tutup panel ringkasan tempat"
+          aria-label={`Tutup panel ringkasan ${place.name}`}
           className="inline-flex h-11 w-11 items-center justify-center rounded-control text-ink-muted hover:bg-canvas hover:text-ink"
         >
           <XIcon size={18} />

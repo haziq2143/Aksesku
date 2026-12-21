@@ -26,6 +26,9 @@ export async function submitChecklist(
 
     if (result.ok) {
       revalidatePath("/me/submissions");
+      revalidatePath("/admin");
+      revalidatePath("/map");
+      revalidatePath(`/places/${input.placeId}`);
     }
 
     return result;

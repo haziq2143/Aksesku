@@ -118,7 +118,7 @@ export function LandingMapPreview() {
 
         <div className="flex max-h-[420px] flex-col bg-surface">
           <div className="flex items-center justify-between border-b border-line bg-canvas px-4 py-2.5 text-[13px] font-bold text-ink-muted">
-            <span>Klik tempat untuk memusatkan peta</span>
+            <span>Klik contoh untuk menyorot di peta simulasi</span>
             <span className="text-primary">{places.length} contoh</span>
           </div>
 
@@ -144,10 +144,10 @@ export function LandingMapPreview() {
           {selectedPlace && (
             <div className="border-t border-line bg-canvas p-3">
               <Link
-                href={`/places/${selectedPlace.id}?profile=${profile}`}
+                href={`/map?profile=${profile}`}
                 className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-control border-2 border-primary bg-surface px-4 text-sm font-bold text-primary hover:bg-primary-tint"
               >
-                <span>Lihat rincian {selectedPlace.name.split(" — ")[0]}</span>
+                <span>Cari fasilitas nyata di peta</span>
                 <ChevronRightIcon size={16} />
               </Link>
             </div>

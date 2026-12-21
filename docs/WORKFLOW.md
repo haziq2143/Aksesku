@@ -39,7 +39,7 @@ MVP menggunakan satu aplikasi Next.js. Tidak ada backend NestJS/Express terpisah
 - `src/app/api/` (Route Handlers: `/api/places`, `/api/criteria`, `/api/categories`, `/api/auth/[...nextauth]`)
 - `src/lib/` (termasuk `src/lib/prisma.ts`, helper validasi/rate-limit)
 - `src/config/` (termasuk `src/config/scoring.ts`)
-- `src/auth.ts`, `src/middleware.ts`
+- `src/auth.ts`, `src/auth.config.ts`, `src/proxy.ts`
 - `tests/`
 
 **Tanggung jawab:**
@@ -64,7 +64,7 @@ MVP menggunakan satu aplikasi Next.js. Tidak ada backend NestJS/Express terpisah
 - Halaman detail fasilitas, form checklist 17 item, form ajukan lokasi, `/me/submissions`, login/register, dan tampilan `/admin`.
 - Responsif (360px–1280px), aksesibilitas keyboard & screen reader, loading/error/empty states.
 
-**Tidak mengubah:** `prisma/`, `src/server/`, `src/actions/`, `src/app/api/`, `src/lib/`, `src/config/`, `src/auth.ts`, `src/middleware.ts`. **FE tidak pernah mengimpor Prisma.**
+**Tidak mengubah:** `prisma/`, `src/server/`, `src/actions/`, `src/app/api/`, `src/lib/`, `src/config/`, `src/auth.ts`, `src/auth.config.ts`, `src/proxy.ts`. **FE tidak pernah mengimpor Prisma.**
 
 ### Orang 3 — Integrator / QA / Product (INT)
 **Pemilik:**
@@ -100,26 +100,28 @@ aksesku/
 │   ├── migrations/
 │   └── seed.ts
 ├── public/
-│   └── mock/
-├── scripts/
+│   └── mock/                # data fiktif simulator landing (bukan data fasilitas)
+├── scripts/                 # validasi/impor CSV lokasi terverifikasi
 ├── src/
 │   ├── actions/          # BE — Server Actions mutasi
 │   ├── app/
 │   │   ├── api/          # BE — Route Handlers JSON publik + auth
 │   │   ├── admin/        # FE — halaman moderasi
+│   │   ├── map/          # FE — peta interaktif layar penuh
 │   │   ├── places/       # FE — detail, tambah lokasi, kontribusi
 │   │   ├── me/           # FE — kontribusi saya
 │   │   ├── login/        # FE — halaman login
 │   │   ├── register/     # FE — halaman daftar
 │   │   ├── globals.css   # FE — token CSS & Tailwind
 │   │   ├── layout.tsx    # FE — layout utama
-│   │   └── page.tsx      # FE — halaman peta
-│   ├── components/       # FE — ui/, map/, places/, submissions/
+│   │   └── page.tsx      # FE — landing page + simulator
+│   ├── components/       # FE — ui/, map/, places/, submissions/, landing/
 │   ├── config/           # BE — scoring.ts (sumber konstanta tunggal)
-│   ├── lib/              # BE — prisma.ts, auth/rate-limit helpers
-│   ├── server/           # BE — score/, queries/
-│   ├── auth.ts           # BE — konfigurasi Auth.js v5
-│   └── middleware.ts     # BE — proteksi route /admin/*
+│   ├── lib/              # BE — prisma.ts, auth/rate-limit/scroll helpers
+│   ├── server/           # BE — score/, places/, submissions/, moderation/
+│   ├── auth.ts           # BE — konfigurasi Auth.js v5 + provider Credentials
+│   ├── auth.config.ts    # BE — konfigurasi Auth.js kompatibel Edge
+│   └── proxy.ts          # BE — proteksi route (Next.js 16, pengganti middleware)
 ├── tests/                # BE — unit test Vitest
 ├── .env.example
 ├── package.json
@@ -149,7 +151,8 @@ aksesku/
 
 - Hanya BE yang mengubah `prisma/schema.prisma` dan membuat migrasi.
 - Perubahan schema diumumkan ke FE dan INT sebelum merge.
-- Seed wajib idempotent (`upsert`).
+- Seed wajib idempotent (`upsert`). `db:seed` hanya mengisi data inti + admin dari `SEED_ADMIN_*`; `db:seed:demo` mengisi 10 tempat fiktif dan hanya untuk lokal/demo, bukan produksi.
+- Impor lokasi terverifikasi memakai dry-run default lalu `-- --apply`; baris `FIELD` yang sudah ada tidak pernah ditimpa dan konflik apa pun membatalkan seluruh impor. Provenance (`source_url`, `verified_by`, `verified_at`) divalidasi/diarsipkan di CSV karena belum ada kolom DB.
 - Jangan mengedit migrasi yang sudah di-commit; buat migrasi baru.
 - Jangan jalankan `prisma migrate reset` pada database bersama/produksi.
 

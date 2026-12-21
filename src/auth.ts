@@ -23,6 +23,10 @@ const credentialsSchema = z.object({
   password: z.string().min(1),
 });
 
+// Hash bcrypt valid (cost 12) untuk menyamakan waktu verifikasi saat email tidak ada.
+const DUMMY_PASSWORD_HASH =
+  "$2b$12$46vNRPbpyqmonHmb1pkEQeVEwPHmdh6nEfRXSWThudiY3oKnwVrjK";
+
 export const { handlers, auth, signIn, signOut } = NextAuth({
   ...authConfig,
   providers: [
@@ -51,6 +55,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         });
 
         if (!user) {
+          // Samakan biaya bcrypt agar waktu respons tidak membocorkan
+          // apakah sebuah email terdaftar (user enumeration via timing).
+          await verifyPassword(password, DUMMY_PASSWORD_HASH);
           return null;
         }
 

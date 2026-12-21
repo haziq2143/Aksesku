@@ -5,8 +5,10 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import {
   DEFAULT_PROFILE_API,
+  INITIAL_PLACE_CATEGORIES,
   getScoreLabel,
   PROFILES,
+  toDisplayScore,
   type ProfileApiCode,
 } from "@/config/scoring";
 import type { MapPlaceMarker } from "@/components/map/LeafletMapCanvas";
@@ -46,9 +48,14 @@ const profileLabels: Record<ProfileApiCode, string> = {
 export function CinematicLanding() {
   const [profile, setProfile] =
     useState<ProfileApiCode>(DEFAULT_PROFILE_API);
+  const [category, setCategory] = useState("");
   const [rawPlaces, setRawPlaces] = useState<MapPlaceMarker[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>("contoh-1");
   const [scrollProgress, setScrollProgress] = useState(0);
+
+  const mapHref = `/map?profile=${profile}${
+    category ? `&category=${encodeURIComponent(category)}` : ""
+  }`;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -190,17 +197,20 @@ export function CinematicLanding() {
               <label className="flex min-h-12 flex-1 items-center border-b border-line px-3 text-left sm:border-b-0 sm:border-r">
                 <span className="sr-only">Jenis fasilitas</span>
                 <select
-                  defaultValue=""
+                  value={category}
+                  onChange={(event) => setCategory(event.target.value)}
                   className="w-full bg-transparent text-sm text-ink outline-none"
                 >
                   <option value="">Semua fasilitas</option>
-                  <option value="health">Kesehatan</option>
-                  <option value="education">Pendidikan</option>
-                  <option value="public">Layanan publik</option>
+                  {INITIAL_PLACE_CATEGORIES.map((item) => (
+                    <option key={item.slug} value={item.slug}>
+                      {item.name}
+                    </option>
+                  ))}
                 </select>
               </label>
               <Link
-                href={`/map?profile=${profile}`}
+                href={mapHref}
                 className="inline-flex min-h-12 items-center justify-center rounded-[8px] bg-primary px-5 text-sm font-bold text-white hover:bg-primary-hover sm:min-w-32"
               >
                 Cari lokasi
@@ -213,6 +223,12 @@ export function CinematicLanding() {
             className="reveal px-4 pb-12 sm:px-6 lg:px-10"
           >
             <div className="mx-auto max-w-[1180px]">
+            <p className="mb-3 rounded-card border border-dashed border-line-strong bg-surface px-4 py-2.5 text-sm text-ink-muted">
+              <strong className="text-ink">Simulasi visual:</strong> peta dan
+              kartu di bawah memakai data contoh fiktif untuk memperlihatkan
+              cara kerja profil. Ini bukan data fasilitas nyata dan tidak
+              memengaruhi skor publik.
+            </p>
             <div className="relative h-[480px] overflow-hidden rounded-card border border-line bg-canvas shadow-float sm:h-[560px]">
               <div className="absolute inset-0">
                 {places.length > 0 ? (
@@ -227,6 +243,10 @@ export function CinematicLanding() {
               </div>
               <div className="pointer-events-none absolute inset-0 bg-white/10" />
 
+              <p className="pointer-events-none absolute left-3 top-3 z-30 rounded-pill border border-line bg-surface/95 px-3 py-1.5 text-xs font-bold text-ink shadow-float">
+                Data contoh (simulasi)
+              </p>
+
               {selectedPlace && (
                 <article
                   key={`${selectedPlace.id}-${profile}`}
@@ -234,7 +254,10 @@ export function CinematicLanding() {
                 >
                   <div className="h-28 rounded-[8px] bg-primary-tint bg-[url('/hero-1.jpg')] bg-cover bg-center" />
                   <div className="px-1 pb-1 pt-3">
-                    <div className="flex items-start justify-between gap-2">
+                    <p className="text-[11px] font-bold uppercase tracking-wide text-primary">
+                      Data simulasi
+                    </p>
+                    <div className="mt-1 flex items-start justify-between gap-2">
                       <div>
                         <p className="text-sm font-bold leading-tight text-ink">
                           {selectedPlace.name}
@@ -245,15 +268,15 @@ export function CinematicLanding() {
                       </div>
                       {selectedPlace.score !== null && (
                         <span className="rounded-pill bg-primary px-2 py-1 text-xs font-bold text-white">
-                          {Math.round(selectedPlace.score)}
+                          {toDisplayScore(selectedPlace.score)}
                         </span>
                       )}
                     </div>
                     <Link
-                      href={`/places/${selectedPlace.id}?profile=${profile}`}
+                      href={mapHref}
                       className="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-[6px] bg-ink text-sm font-bold text-white"
                     >
-                      Lihat detail
+                      Cari fasilitas nyata di peta
                     </Link>
                   </div>
                 </article>
@@ -265,7 +288,8 @@ export function CinematicLanding() {
                     key={item.apiCode}
                     type="button"
                     onClick={() => setProfile(item.apiCode)}
-                    className={`min-h-9 rounded-pill px-3 text-xs font-bold ${
+                    aria-pressed={profile === item.apiCode}
+                    className={`min-h-11 rounded-pill px-3 text-xs font-bold ${
                       profile === item.apiCode
                         ? "bg-primary text-white"
                         : "text-ink-muted hover:bg-canvas"
@@ -325,7 +349,7 @@ export function CinematicLanding() {
                 <div className="flex h-full min-h-[460px] items-end bg-gradient-to-t from-ink/75 to-transparent p-7">
                   <div className="text-white">
                     <p className="text-xs font-bold uppercase tracking-[0.16em] text-focus">
-                      Contoh penilaian
+                      Ilustrasi tampilan — data contoh
                     </p>
                     <p className="mt-2 font-display text-3xl font-bold">
                       Fasilitas layanan kesehatan
@@ -378,7 +402,7 @@ export function CinematicLanding() {
               pada setiap lokasi.
             </p>
             <Link
-              href="/map"
+              href={mapHref}
               className="mt-8 inline-flex min-h-12 items-center rounded-control bg-primary px-6 text-sm font-bold text-white"
             >
               Buka peta lengkap
@@ -456,7 +480,7 @@ export function CinematicLanding() {
             memengaruhi skor publik.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
-            <Link href="/map" className="inline-flex min-h-12 items-center rounded-control bg-surface px-6 text-sm font-bold text-primary">
+            <Link href={mapHref} className="inline-flex min-h-12 items-center rounded-control bg-surface px-6 text-sm font-bold text-primary">
               Jelajahi peta
             </Link>
             <Link href="/register" className="inline-flex min-h-12 items-center rounded-control border border-white px-6 text-sm font-bold text-white">

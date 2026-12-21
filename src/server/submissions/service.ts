@@ -14,6 +14,8 @@ import {
   type ActionResult,
 } from "@/server/action-result";
 import type { SessionUser } from "@/server/auth-guards";
+import { lockPlaceRow } from "@/server/place-lock";
+import { recalculatePlace } from "@/server/score/recalculatePlace";
 import {
   getPlaceProposalWindowStart,
   getSubmissionWindowStart,
@@ -39,6 +41,17 @@ export type RegisterUserRepo = {
     passwordHash: string;
   }): Promise<{ id: string }>;
 };
+
+export class SubmissionTargetUnavailableError extends Error {
+  constructor(readonly reason: "not_found" | "not_approved") {
+    super(
+      reason === "not_found"
+        ? "Lokasi tidak ditemukan."
+        : "Lokasi tidak lagi berstatus disetujui."
+    );
+    this.name = "SubmissionTargetUnavailableError";
+  }
+}
 
 export type SubmitChecklistRepo = {
   countRecentSubmissions(userId: string, since: Date): Promise<number>;
@@ -118,7 +131,22 @@ export function createPrismaSubmissionRepos(db: PrismaClient): {
       }) => {
         // FR-09: 1 kontributor = 1 kontribusi aktif per lokasi dalam 1 transaksi Prisma.
         // Riwayat kontribusi lama tetap tersimpan sebagai SUPERSEDED (tidak dihapus).
+        // Kunci baris Place menyerialkan permintaan tulis + recalculatePlace untuk
+        // lokasi ini; partial unique index menjadi pengaman terakhir di PostgreSQL.
         return db.$transaction(async (tx) => {
+          await lockPlaceRow(tx, placeId);
+
+          const place = await tx.place.findUnique({
+            where: { id: placeId },
+            select: { status: true },
+          });
+          if (!place) {
+            throw new SubmissionTargetUnavailableError("not_found");
+          }
+          if (place.status !== PlaceStatus.APPROVED) {
+            throw new SubmissionTargetUnavailableError("not_approved");
+          }
+
           const superseded = await tx.submission.updateMany({
             where: {
               userId,
@@ -147,6 +175,13 @@ export function createPrismaSubmissionRepos(db: PrismaClient): {
             },
             select: { id: true },
           });
+
+          // Submission APPROVED yang baru saja di-SUPERSEDED tidak boleh
+          // tersisa di PlaceScore. Hitung ulang dalam transaksi yang sama agar
+          // PlaceScore selalu = agregat submission berstatus APPROVED.
+          if (superseded.count > 0) {
+            await recalculatePlace(placeId, tx);
+          }
 
           return {
             submissionId: created.id,
@@ -306,12 +341,30 @@ export async function submitChecklistService(
     value: ANSWER_API_TO_PRISMA[apiValue],
   }));
 
-  const created = await repo.createSubmissionWithSupersede({
-    userId: user.id,
-    placeId: place.id,
-    notes,
-    answers: mappedAnswers,
-  });
+  let created: { submissionId: string; supersededCount: number };
+  try {
+    created = await repo.createSubmissionWithSupersede({
+      userId: user.id,
+      placeId: place.id,
+      notes,
+      answers: mappedAnswers,
+    });
+  } catch (error) {
+    if (error instanceof SubmissionTargetUnavailableError) {
+      return error.reason === "not_found"
+        ? actionErr("NOT_FOUND", "Lokasi tidak ditemukan.")
+        : actionErr(
+            "CONFLICT",
+            "Lokasi ini belum disetujui admin sehingga belum dapat dinilai."
+          );
+    }
+    throw error;
+  }
+
+  const successMessage =
+    created.supersededCount > 0
+      ? "Revisi penilaian terkirim. Penilaian lama sudah digantikan dan tidak dihitung dalam skor; penilaian baru akan memengaruhi skor setelah disetujui admin."
+      : "Penilaian terkirim. Admin akan memeriksanya sebelum memengaruhi skor.";
 
   return actionOk(
     {
@@ -319,7 +372,7 @@ export async function submitChecklistService(
       status: "pending",
       supersededCount: created.supersededCount,
     },
-    "Penilaian terkirim. Admin akan memeriksanya sebelum memengaruhi skor."
+    successMessage
   );
 }
 

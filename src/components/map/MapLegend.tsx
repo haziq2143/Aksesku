@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { SCORE_LABELS, type ScoreLabelKey } from "@/config/scoring";
 import { ScoreShapeIcon } from "@/components/ui";
 
@@ -22,6 +22,20 @@ const SWATCH_CLASS: Record<ScoreLabelKey, string> = {
 
 export function MapLegend() {
   const [open, setOpen] = useState(false);
+  const toggleRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setOpen(false);
+        toggleRef.current?.focus();
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [open]);
 
   return (
     <aside
@@ -31,9 +45,11 @@ export function MapLegend() {
       {/* Tombol toggle di ponsel */}
       <div className="lg:hidden">
         <button
+          ref={toggleRef}
           type="button"
           onClick={() => setOpen((prev) => !prev)}
           aria-expanded={open}
+          aria-controls="map-legend-panel"
           className="inline-flex min-h-11 items-center gap-2 rounded-pill border border-line bg-surface px-3.5 text-sm font-bold text-ink shadow-float"
         >
           <ScoreShapeIcon icon="circle-check" size={16} className="text-score-very" />
@@ -42,6 +58,7 @@ export function MapLegend() {
       </div>
 
       <div
+        id="map-legend-panel"
         className={`${
           open ? "mt-2 block" : "hidden"
         } rounded-card border border-line bg-surface/95 p-3 shadow-float backdrop-blur-xs lg:block`}

@@ -4,7 +4,7 @@ import type { HeaderUser } from "@/components/layout/SiteHeader";
 import { AccessibilityMapExplorer } from "@/components/map/AccessibilityMapExplorer";
 
 type MapPageProps = {
-  searchParams: Promise<{ profile?: string }>;
+  searchParams: Promise<{ profile?: string; category?: string }>;
 };
 
 const VALID_PROFILES = new Set<ProfileApiCode>([
@@ -13,13 +13,20 @@ const VALID_PROFILES = new Set<ProfileApiCode>([
   "deaf",
   "elderly",
 ]);
+const CATEGORY_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 export default async function MapPage({ searchParams }: MapPageProps) {
-  const { profile: rawProfile } = await searchParams;
+  const { profile: rawProfile, category: rawCategory } = await searchParams;
   const initialProfile: ProfileApiCode =
     rawProfile && VALID_PROFILES.has(rawProfile as ProfileApiCode)
       ? (rawProfile as ProfileApiCode)
       : DEFAULT_PROFILE_API;
+  const initialCategory =
+    rawCategory &&
+    rawCategory.length <= 60 &&
+    CATEGORY_SLUG_PATTERN.test(rawCategory)
+      ? rawCategory
+      : "";
 
   let user: HeaderUser = null;
   try {
@@ -32,6 +39,10 @@ export default async function MapPage({ searchParams }: MapPageProps) {
   }
 
   return (
-    <AccessibilityMapExplorer initialProfile={initialProfile} user={user} />
+    <AccessibilityMapExplorer
+      initialProfile={initialProfile}
+      initialCategory={initialCategory}
+      user={user}
+    />
   );
 }

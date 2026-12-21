@@ -1,4 +1,4 @@
-import { getScoreLabel, type ScoreLabelKey } from "@/config/scoring";
+import { getScoreLabel, toDisplayScore, type ScoreLabelKey } from "@/config/scoring";
 
 export type CategoryBarProps = {
   code: string;
@@ -26,8 +26,7 @@ export function CategoryBar({
   className = "",
 }: CategoryBarProps) {
   const token = getScoreLabel(score);
-  const clamped =
-    score === null ? 0 : Math.max(0, Math.min(100, Math.round(score)));
+  const clamped = Math.max(0, Math.min(100, toDisplayScore(score) ?? 0));
   const hasCoverage =
     typeof answeredCount === "number" && typeof totalCount === "number";
 

@@ -143,6 +143,16 @@ h3,
   box-shadow: 0 0 0 6px var(--focus);
 }
 
+/**
+ * Cincin fokus untuk opsi checklist: input radio-nya sr-only, jadi fokus
+ * keyboard harus terlihat pada label yang tampil (docs/DESIGN.md §6).
+ */
+.checklist-option:has(input:focus-visible) {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px var(--focus);
+}
+
 /* Skip link untuk navigasi keyboard */
 .skip-link {
   position: absolute;
@@ -192,6 +202,13 @@ h3,
 }
 
 /* Marker kustom SVG */
+.aksesku-map-container .leaflet-marker-icon:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 4px;
+  box-shadow: 0 0 0 6px var(--focus);
+  border-radius: 9999px;
+}
+
 .aksesku-pin-wrapper {
   background: transparent !important;
   border: none !important;

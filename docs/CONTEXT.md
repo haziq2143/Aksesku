@@ -90,8 +90,8 @@ Setiap peran memiliki batas folder jelas agar kerja paralel minim konflik merge:
 | Peran | Boleh mengubah | Tidak boleh mengubah tanpa koordinasi |
 |---|---|---|
 | **INT** (Integrator/QA) | `README.md`, `.env.example`, `.github/`, `docs/`, `scripts/`, konfigurasi deploy (`vercel.json`) | Logika fitur BE (`prisma/`, `src/server/`, `src/actions/`) dan komponen UI FE (`src/components/`) |
-| **BE** (Backend/Data) | `prisma/`, `src/server/`, `src/app/api/`, `src/actions/`, `src/lib/`, `src/config/`, `src/auth.ts`, `src/middleware.ts`, `tests/` | `src/components/`, `src/app/**/page.tsx`, `src/app/**/layout.tsx`, `src/app/globals.css`, `public/` |
-| **FE** (Frontend) | `src/components/`, `src/app/**/page.tsx`, `src/app/**/layout.tsx`, `src/app/globals.css`, `public/`, konfigurasi tema Tailwind | `prisma/`, `src/server/`, `src/actions/`, `src/app/api/`, `src/lib/`, `src/config/`, `src/auth.ts`, `src/middleware.ts` |
+| **BE** (Backend/Data) | `prisma/`, `src/server/`, `src/app/api/`, `src/actions/`, `src/lib/`, `src/config/`, `src/auth.ts`, `src/auth.config.ts`, `src/proxy.ts`, `tests/` | `src/components/`, `src/app/**/page.tsx`, `src/app/**/layout.tsx`, `src/app/globals.css`, `public/` |
+| **FE** (Frontend) | `src/components/`, `src/app/**/page.tsx`, `src/app/**/layout.tsx`, `src/app/globals.css`, `public/`, konfigurasi tema Tailwind | `prisma/`, `src/server/`, `src/actions/`, `src/app/api/`, `src/lib/`, `src/config/`, `src/auth.ts`, `src/auth.config.ts`, `src/proxy.ts` |
 
 **Aturan pemisahan keras:**
 - FE memanggil fungsi server (Server Actions di `src/actions/`, server query di `src/server/`, atau Route Handler di `src/app/api/`) sesuai bentuk di `docs/CONTRACT.md`.
@@ -106,7 +106,7 @@ Setiap peran memiliki batas folder jelas agar kerja paralel minim konflik merge:
 3. **Batasi ruang lingkup.** Ubah hanya file di dalam folder kepemilikan peran dan cakupan tugas.
 4. **Jaga kontrak.** Jangan mengubah nama field, enum, endpoint, atau tanda tangan Server Action tanpa memperbarui `docs/CONTRACT.md` dan persetujuan BE + FE.
 5. **Validasi input di server dengan Zod.** Validasi di browser hanya untuk kenyamanan UX, bukan pengamanan.
-6. **Otorisasi role di server pada setiap aksi terlindungi.** Middleware (`/admin/*`) adalah lapis tambahan, bukan pengganti pemeriksaan `requireUser()` / `requireRole('ADMIN')` di dalam setiap Server Action dan Route Handler.
+6. **Otorisasi role di server pada setiap aksi terlindungi.** `src/proxy.ts` (pengganti `middleware.ts` di Next.js 16) adalah lapis tambahan, bukan pengganti pemeriksaan `requireUser()` / `requireRole('ADMIN')` di dalam setiap Server Action dan Route Handler.
 7. **Prisma hanya di kode server.** Jangan pernah mengimpor Prisma atau rahasia dari Client Component.
 8. **Jangan membuat mekanisme password/session sendiri.** Gunakan Auth.js (`next-auth` v5) + `bcryptjs`.
 9. **Rahasia hanya di `.env`.** Jangan pernah commit `.env`, API key, password produksi, atau menempelkan nilai rahasia ke chat/prompt agent. Commit hanya `.env.example` dengan nilai kosong/placeholder.
@@ -116,6 +116,7 @@ Setiap peran memiliki batas folder jelas agar kerja paralel minim konflik merge:
 13. **Jaga migrasi database.** Jangan mengedit file migrasi yang sudah di-commit; buat migrasi baru. Jangan jalankan `migrate reset` pada database bersama/produksi.
 14. **Uji sebelum selesai.** Jalankan pemeriksaan relevan (`npm run typecheck`, `npm run lint`, `npm run test`, `npm run build`) dan laporkan hasilnya secara jujur.
 15. **Setiap anggota wajib memahami kodenya.** Kode berbantuan AI tetap harus bisa dijelaskan kepada tim dan juri.
+16. **Data demo dan impor terverifikasi dipisahkan.** `npm run db:seed:demo` / `public/mock/places.json` adalah fiksi berlabel simulasi dan tidak boleh dianggap fasilitas terverifikasi. Impor hanya menerima baris CSV dengan `source_url`, `verified_by`, `verified_at` valid, tidak pernah menimpa `FIELD`, dan membatalkan seluruh impor bila ada konflik; ketiga field provenance itu tervalidasi/diarsipkan di CSV/log karena skema `Place` belum menyimpan kolomnya — jangan mengklaim provenance tersimpan di database.
 
 ## 8. Standar Laporan Penyelesaian Tugas
 

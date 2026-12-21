@@ -5,6 +5,7 @@ import { useState } from "react";
 import {
   PROFILES,
   getScoreLabel,
+  toDisplayScore,
   type ProfileApiCode,
   type ScoreLabelKey,
 } from "@/config/scoring";
@@ -38,6 +39,18 @@ const HERO_BADGE_BG: Record<ScoreLabelKey, string> = {
 
 export function PlaceDetailClient({ data }: { data: PlaceDetailData }) {
   const [profile, setProfile] = useState<ProfileApiCode>(data.profile);
+
+  function handleProfileChange(nextProfile: ProfileApiCode) {
+    setProfile(nextProfile);
+    const params = new URLSearchParams(window.location.search);
+    params.set("profile", nextProfile);
+    const queryString = params.toString();
+    window.history.replaceState(
+      null,
+      "",
+      `${window.location.pathname}${queryString ? `?${queryString}` : ""}${window.location.hash}`
+    );
+  }
 
   const activeAllScore = data.all_scores.find((s) => s.profile === profile);
   const activeScore = activeAllScore?.total ?? null;
@@ -105,7 +118,7 @@ export function PlaceDetailClient({ data }: { data: PlaceDetailData }) {
                 >
                   <ScoreShapeIcon icon={token.icon} size={22} />
                   <span className="mt-0.5 font-display text-[32px] font-bold leading-none tabular-nums">
-                    {activeScore === null ? "—" : Math.round(activeScore)}
+                    {toDisplayScore(activeScore) ?? "—"}
                   </span>
                 </div>
                 <div className="min-w-0 space-y-1">
@@ -149,7 +162,7 @@ export function PlaceDetailClient({ data }: { data: PlaceDetailData }) {
         <div className="space-y-6">
           {/* Pemilih profil + ringkasan 4 profil */}
           <section className="space-y-4 rounded-card border border-line bg-surface p-5">
-            <ProfileSwitcher value={profile} onChange={setProfile} />
+            <ProfileSwitcher value={profile} onChange={handleProfileChange} />
 
             <div className="border-t border-line pt-4">
               <h2 className="mb-3 font-display text-lg font-bold text-ink">
@@ -162,7 +175,8 @@ export function PlaceDetailClient({ data }: { data: PlaceDetailData }) {
                     <button
                       key={item.profile}
                       type="button"
-                      onClick={() => setProfile(item.profile)}
+                      onClick={() => handleProfileChange(item.profile)}
+                      aria-pressed={selected}
                       className={`flex flex-col items-start gap-2 rounded-card border-2 p-3 text-left transition-colors ${
                         selected
                           ? "border-primary bg-primary-tint"

@@ -1,6 +1,6 @@
 import {
   getScoreLabel,
-  roundScore,
+  toDisplayScore,
   type ScoreLabelKey,
 } from "@/config/scoring";
 import { ScoreShapeIcon } from "./Icons";
@@ -50,8 +50,8 @@ export function ScoreBadge({
   className = "",
 }: ScoreBadgeProps) {
   const token = getScoreLabel(score);
-  const formattedScore =
-    score === null ? null : Math.round(roundScore(score)).toString();
+  const displayScore = toDisplayScore(score);
+  const formattedScore = displayScore === null ? null : displayScore.toString();
 
   const surfaceClass =
     variant === "solid"

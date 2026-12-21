@@ -69,37 +69,67 @@ function createInMemoryModerationRepo() {
   const recalculatedPlaceIds: string[] = [];
 
   const repo: ModerationRepo = {
-    async findSubmissionById(id) {
-      return submissions.get(id) ?? null;
-    },
-    async approveSubmissionAndRecalculate({ submissionId, placeId }) {
+    async approveSubmissionAndRecalculate({ submissionId }) {
       const target = submissions.get(submissionId);
-      if (target) {
-        target.status = SubmissionStatus.APPROVED;
+      if (!target) return { status: "not_found" };
+      if (target.status === SubmissionStatus.SUPERSEDED) {
+        return { status: "superseded", placeId: target.placeId };
       }
-      recalculatedPlaceIds.push(placeId);
+      if (target.status === SubmissionStatus.APPROVED) {
+        return {
+          status: "approved",
+          placeId: target.placeId,
+          alreadyApproved: true,
+        };
+      }
+      for (const sub of submissions.values()) {
+        if (
+          sub.id !== target.id &&
+          sub.userId === target.userId &&
+          sub.placeId === target.placeId &&
+          sub.status === SubmissionStatus.APPROVED
+        ) {
+          sub.status = SubmissionStatus.SUPERSEDED;
+        }
+      }
+      target.status = SubmissionStatus.APPROVED;
+      recalculatedPlaceIds.push(target.placeId);
+      return {
+        status: "approved",
+        placeId: target.placeId,
+        alreadyApproved: false,
+      };
     },
-    async rejectSubmissionAndMaybeRecalculate({
-      submissionId,
-      placeId,
-      wasApproved,
-    }) {
+    async rejectSubmissionAndMaybeRecalculate({ submissionId }) {
       const target = submissions.get(submissionId);
-      if (target) {
-        target.status = SubmissionStatus.REJECTED;
+      if (!target) return { status: "not_found" };
+      if (target.status === SubmissionStatus.SUPERSEDED) {
+        return { status: "superseded", placeId: target.placeId };
       }
+      if (target.status === SubmissionStatus.REJECTED) {
+        return {
+          status: "rejected",
+          placeId: target.placeId,
+          alreadyRejected: true,
+        };
+      }
+      const wasApproved = target.status === SubmissionStatus.APPROVED;
+      target.status = SubmissionStatus.REJECTED;
       if (wasApproved) {
-        recalculatedPlaceIds.push(placeId);
+        recalculatedPlaceIds.push(target.placeId);
       }
-    },
-    async findPlaceById(id) {
-      return places.get(id) ?? null;
+      return {
+        status: "rejected",
+        placeId: target.placeId,
+        alreadyRejected: false,
+      };
     },
     async updatePlaceStatus(placeId, status) {
       const target = places.get(placeId);
-      if (target) {
-        target.status = status;
-      }
+      if (!target) return { found: false, transitioned: false };
+      const transitioned = target.status !== status;
+      target.status = status;
+      return { found: true, transitioned };
     },
   };
 
@@ -251,6 +281,75 @@ describe("Moderation authorization & business rules (Hari 6 BE)", () => {
     );
     expect(rejectRes.ok).toBe(true);
     expect(places.get("place_approved")?.status).toBe(PlaceStatus.REJECTED);
+  });
+
+  it("returns NOT_FOUND for missing submissions and places", async () => {
+    const { repo } = createInMemoryModerationRepo();
+
+    const approveSub = await approveSubmissionService(
+      ADMIN_USER,
+      { submissionId: "sub_missing" },
+      repo
+    );
+    expect(approveSub.ok).toBe(false);
+    if (!approveSub.ok) expect(approveSub.error.code).toBe("NOT_FOUND");
+
+    const rejectSub = await rejectSubmissionService(
+      ADMIN_USER,
+      { submissionId: "sub_missing" },
+      repo
+    );
+    expect(rejectSub.ok).toBe(false);
+    if (!rejectSub.ok) expect(rejectSub.error.code).toBe("NOT_FOUND");
+
+    const approvePlace = await approvePlaceService(
+      ADMIN_USER,
+      { placeId: "place_missing" },
+      repo
+    );
+    expect(approvePlace.ok).toBe(false);
+    if (!approvePlace.ok) expect(approvePlace.error.code).toBe("NOT_FOUND");
+
+    const rejectPlace = await rejectPlaceService(
+      ADMIN_USER,
+      { placeId: "place_missing" },
+      repo
+    );
+    expect(rejectPlace.ok).toBe(false);
+    if (!rejectPlace.ok) expect(rejectPlace.error.code).toBe("NOT_FOUND");
+  });
+
+  it("maps a race where the submission became SUPERSEDED before the transaction to CONFLICT", async () => {
+    const { repo, recalculatedPlaceIds } = createInMemoryModerationRepo();
+    const racingRepo: ModerationRepo = {
+      ...repo,
+      approveSubmissionAndRecalculate: async () => ({
+        status: "superseded",
+        placeId: "place_1",
+      }),
+      rejectSubmissionAndMaybeRecalculate: async () => ({
+        status: "superseded",
+        placeId: "place_1",
+      }),
+    };
+
+    const approveRace = await approveSubmissionService(
+      ADMIN_USER,
+      { submissionId: "sub_pending" },
+      racingRepo
+    );
+    expect(approveRace.ok).toBe(false);
+    if (!approveRace.ok) expect(approveRace.error.code).toBe("CONFLICT");
+
+    const rejectRace = await rejectSubmissionService(
+      ADMIN_USER,
+      { submissionId: "sub_pending" },
+      racingRepo
+    );
+    expect(rejectRace.ok).toBe(false);
+    if (!rejectRace.ok) expect(rejectRace.error.code).toBe("CONFLICT");
+
+    expect(recalculatedPlaceIds).toHaveLength(0);
   });
 
   it("detects nearby potential duplicate locations accurately with haversineDistanceMeters", () => {

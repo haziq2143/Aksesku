@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import {
   PROFILES,
   getScoreLabel,
-  roundScore,
+  toDisplayScore,
   type ProfileApiCode,
   type ScoreLabelKey,
 } from "@/config/scoring";
@@ -42,13 +42,19 @@ export function FloatingPlaceInspector({
   onClose,
 }: FloatingPlaceInspectorProps) {
   const token = getScoreLabel(place.score);
-  const rounded = place.score === null ? null : Math.round(roundScore(place.score));
+  const rounded = toDisplayScore(place.score);
   const profileName =
     PROFILES.find((p) => p.apiCode === profile)?.name ?? "Kursi roda";
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    closeButtonRef.current?.focus({ preventScroll: true });
+  }, [place.id]);
 
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape") {
+        e.preventDefault();
         onClose();
       }
     }
@@ -138,10 +144,11 @@ export function FloatingPlaceInspector({
               esc
             </kbd>
             <button
+              ref={closeButtonRef}
               type="button"
               onClick={onClose}
-              aria-label="Tutup panel rincian tempat"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-control text-ink-muted hover:bg-canvas hover:text-ink"
+              aria-label={`Tutup panel rincian ${place.name}`}
+              className="inline-flex h-11 w-11 items-center justify-center rounded-control text-ink-muted hover:bg-canvas hover:text-ink"
             >
               <XIcon size={16} />
             </button>

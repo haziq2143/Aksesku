@@ -6,6 +6,7 @@ import {
   getCriterionMultiplier,
 } from "../src/config/scoring";
 import { hashPassword } from "../src/lib/password";
+import { registerUserSchema } from "../src/server/submissions/schemas";
 
 // Muat .env lokal bila dijalankan langsung via tsx (aman di produksi/CI jika .env tidak ada)
 try {
@@ -120,10 +121,26 @@ async function seedAdminAccount() {
     return;
   }
 
-  const passwordHash = await hashPassword(rawPassword);
+  // Samakan batas validasi dengan pendaftaran kontributor (termasuk batas
+  // bcrypt 72 byte) agar kredensial seed tidak diam-diam terpotong.
+  const parsed = registerUserSchema.safeParse({
+    name: "Admin AksesKu",
+    email: rawEmail,
+    password: rawPassword,
+  });
+  if (!parsed.success) {
+    const messages = [
+      ...new Set(parsed.error.issues.map((issue) => issue.message)),
+    ];
+    throw new Error(
+      `SEED_ADMIN_EMAIL/SEED_ADMIN_PASSWORD tidak valid: ${messages.join(" ")}`
+    );
+  }
+
+  const passwordHash = await hashPassword(parsed.data.password);
 
   await prisma.user.upsert({
-    where: { email: rawEmail },
+    where: { email: parsed.data.email },
     update: {
       role: Role.ADMIN,
       trustLevel: 2,
@@ -131,7 +148,7 @@ async function seedAdminAccount() {
     },
     create: {
       name: "Admin AksesKu",
-      email: rawEmail,
+      email: parsed.data.email,
       passwordHash,
       role: Role.ADMIN,
       trustLevel: 2,
