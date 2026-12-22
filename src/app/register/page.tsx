@@ -24,11 +24,11 @@ export default async function RegisterPage({
   if (user) redirect(callbackUrl);
 
   return (
-    <div className="flex flex-1 items-center justify-center bg-canvas px-4 py-8 sm:px-6 sm:py-12">
-      <div className="auth-shell grid w-full max-w-[1040px] overflow-hidden rounded-[24px] border border-line bg-surface p-3 shadow-float lg:grid-cols-[1.08fr_0.92fr] lg:p-4">
-        <div className="auth-form-side order-2 flex items-center px-5 py-10 sm:px-12 lg:order-1 lg:px-16">
+    <div className="flex flex-1 items-center justify-center bg-canvas px-4 py-4 sm:px-6 sm:py-10">
+      <div className="auth-shell grid w-full max-w-[1040px] gap-4 overflow-hidden rounded-[24px] border border-line bg-surface p-3 shadow-float lg:grid-cols-[1.08fr_0.92fr] lg:gap-0 lg:p-4">
+        <div className="auth-form-side order-1 flex items-center px-4 py-6 sm:px-10 sm:py-8 lg:order-1 lg:px-16 lg:py-10">
           <div className="w-full">
-            <div className="mb-8 flex items-center justify-between gap-3">
+            <div className="mb-5 flex items-center justify-between gap-3 sm:mb-8">
               <Link
                 href="/"
                 className="inline-flex min-h-11 items-center gap-2 rounded-control px-1 text-sm font-bold text-ink-muted hover:text-primary"
@@ -47,19 +47,19 @@ export default async function RegisterPage({
                 AksesKu
               </Link>
             </div>
-            <h1 className="font-display text-4xl font-bold tracking-tight text-ink">
+            <h1 className="font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">
               Buat akun kontributor
             </h1>
             <p className="mt-2 text-sm text-ink-muted">
               Bantu orang lain merencanakan kunjungan yang lebih mudah.
             </p>
-            <div className="mt-7">
+            <div className="mt-5 sm:mt-7">
               <RegisterForm callbackUrl={callbackUrl} />
             </div>
           </div>
         </div>
 
-        <div className="order-1 lg:order-2">
+        <div className="order-2 lg:order-2">
           <AuthVisual
             eyebrow="Kontribusi berdampak"
             title="Satu penilaian bisa membantu banyak orang."

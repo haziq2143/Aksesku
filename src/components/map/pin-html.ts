@@ -54,6 +54,21 @@ export function formatClusterCount(count: number): string {
   return String(safe);
 }
 
+/**
+ * Nama aksesibel pin cluster yang selalu diawali teks ringkas yang tampak
+ * (mis. "94,5rb") agar selaras WCAG 2.5.3 Label in Name.
+ */
+export function formatClusterAriaLabel(count: number): string {
+  const safe = Number.isFinite(count) ? Math.max(0, Math.floor(count)) : 0;
+  const shortLabel = formatClusterCount(safe);
+  const exactLabel = safe.toLocaleString("id-ID");
+
+  if (shortLabel !== exactLabel) {
+    return `${shortLabel} (${exactLabel} tempat di area ini). Aktifkan untuk memperbesar peta.`;
+  }
+  return `${exactLabel} tempat di area ini. Aktifkan untuk memperbesar peta.`;
+}
+
 /** Pin cluster jumlah tempat (klik untuk memperbesar peta). */
 export function buildClusterPinHtml(count: number): string {
   const label = escapeHtml(formatClusterCount(count));
@@ -62,7 +77,7 @@ export function buildClusterPinHtml(count: number): string {
 
   return `
     <div class="aksesku-cluster-btn" title="${title}">
-      <svg width="48" height="48" viewBox="0 0 48 48" style="filter: drop-shadow(0 4px 10px rgba(16,34,43,0.28)); overflow: visible;">
+      <svg aria-hidden="true" width="48" height="48" viewBox="0 0 48 48" style="filter: drop-shadow(0 4px 10px rgba(16,34,43,0.28)); overflow: visible;">
         <circle cx="24" cy="24" r="20.5" fill="#0e5a6b" stroke="#FFFFFF" stroke-width="3" />
         <circle cx="24" cy="24" r="15.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="1.5" />
         <text x="24" y="29" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, -apple-system, sans-serif" font-size="${fontSize}" font-weight="800">${label}</text>
@@ -143,7 +158,7 @@ export function buildPinHtml(place: PinPlace, isSelected: boolean): string {
     return `
       <div class="aksesku-poi-wrap" title="${safeTitle}">
         <div class="aksesku-pin-btn aksesku-poi-dot" data-selected="false">
-          <svg width="32" height="32" viewBox="0 0 32 32" style="filter: drop-shadow(0 2px 5px rgba(16,34,43,0.24)); overflow: visible;">
+          <svg aria-hidden="true" width="32" height="32" viewBox="0 0 32 32" style="filter: drop-shadow(0 2px 5px rgba(16,34,43,0.24)); overflow: visible;">
             <circle cx="15" cy="17" r="12.5" fill="${categoryColor}" stroke="#FFFFFF" stroke-width="2.2" />
             <g transform="translate(6.6, 8.6) scale(0.7)" style="color: #FFFFFF;">
               ${categoryIconSvg}
@@ -180,7 +195,7 @@ export function buildPinHtml(place: PinPlace, isSelected: boolean): string {
   return `
     <div class="aksesku-poi-wrap" title="${safeTitle}">
       <div class="aksesku-pin-btn" data-selected="${isSelected ? "true" : "false"}">
-        <svg width="${width}" height="${height}" viewBox="0 0 48 50" style="filter: drop-shadow(0 4px 8px rgba(16,34,43,0.24)); overflow: visible;">
+        <svg aria-hidden="true" width="${width}" height="${height}" viewBox="0 0 48 50" style="filter: drop-shadow(0 4px 8px rgba(16,34,43,0.24)); overflow: visible;">
           ${selectedOuterHalo}
           <path d="${pinBodyPath}" fill="${bodyFill}" stroke="${bodyStroke}" stroke-width="${bodyStrokeWidth}" stroke-linejoin="round" />
           <g transform="translate(11.5, 16) scale(0.79)" style="color: #FFFFFF;">

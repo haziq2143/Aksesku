@@ -49,7 +49,7 @@ export function ChecklistItem({
         {helpText}
       </p>
 
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
         {OPTIONS.map((option) => {
           const isSelected = value === option.value;
           const inputId = `checklist-${code}-${option.value}`;
@@ -57,7 +57,7 @@ export function ChecklistItem({
             <label
               key={option.value}
               htmlFor={inputId}
-              className={`checklist-option relative flex min-h-14 cursor-pointer items-center justify-between gap-2 rounded-control border-2 px-3.5 py-2.5 text-base font-bold transition-colors ${
+              className={`checklist-option relative flex min-h-14 cursor-pointer items-center justify-between gap-1.5 rounded-control border-2 px-2.5 py-2 text-sm font-bold transition-colors sm:gap-2 sm:px-3.5 sm:py-2.5 sm:text-base ${
                 isSelected
                   ? "border-primary bg-primary-tint text-ink"
                   : "border-line-strong bg-surface text-ink hover:bg-canvas"
@@ -73,7 +73,7 @@ export function ChecklistItem({
                 disabled={disabled}
                 className="sr-only"
               />
-              <span>{option.label}</span>
+              <span className="whitespace-nowrap">{option.label}</span>
               <span
                 aria-hidden="true"
                 className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${

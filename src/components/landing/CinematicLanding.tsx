@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   DEFAULT_PROFILE_API,
   INITIAL_PLACE_CATEGORIES,
@@ -53,6 +53,21 @@ export function CinematicLanding() {
   const [rawPlaces, setRawPlaces] = useState<MapPlaceMarker[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>("contoh-1");
   const [scrollProgress, setScrollProgress] = useState(0);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const mobileMenuButtonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setMobileMenuOpen(false);
+        mobileMenuButtonRef.current?.focus();
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [mobileMenuOpen]);
 
   const mapHref = `/map?profile=${profile}${
     category ? `&category=${encodeURIComponent(category)}` : ""
@@ -127,37 +142,155 @@ export function CinematicLanding() {
         className="fixed left-0 top-0 z-[70] h-1 bg-focus"
         style={{ width: `${scrollProgress}%` }}
       />
-          <nav
-            aria-label="Navigasi utama"
-            className="relative z-30 mx-auto mt-4 flex w-[calc(100%-24px)] max-w-[1180px] items-center justify-between rounded-pill border border-line bg-surface/95 px-3 py-2 shadow-float backdrop-blur"
-          >
-            <Link
-              href="/"
-              className="inline-flex min-h-11 items-center gap-2 rounded-control px-2 font-display text-base font-bold text-ink"
+          <header className="relative z-30 mx-auto mt-4 w-[calc(100%-24px)] max-w-[1180px]">
+            <nav
+              aria-label="Navigasi utama"
+              className="flex items-center justify-between gap-2 rounded-pill border border-line bg-surface/95 px-3 py-2 shadow-float backdrop-blur"
             >
-              <AksesKuLogo size={28} />
-              AksesKu
-            </Link>
-            <div className="hidden items-center gap-1 md:flex">
-              <Link href="/" className="inline-flex min-h-11 items-center rounded-control px-3 text-sm font-bold text-primary">
-                Beranda
+              <Link
+                href="/"
+                className="inline-flex min-h-11 items-center gap-2 rounded-control px-2 font-display text-base font-bold text-ink"
+              >
+                <AksesKuLogo size={28} />
+                AksesKu
               </Link>
-              <Link href="/map" className="inline-flex min-h-11 items-center rounded-control px-3 text-sm text-ink-muted hover:bg-canvas">
-                Peta
-              </Link>
-              <Link href="/places/new" className="inline-flex min-h-11 items-center rounded-control px-3 text-sm text-ink-muted hover:bg-canvas">
-                Tambah lokasi
-              </Link>
-            </div>
-            <div className="flex items-center gap-2">
-              <Link href="/login" className="hidden min-h-11 items-center rounded-control px-3 text-sm font-bold text-ink sm:inline-flex">
-                Masuk
-              </Link>
-              <Link href="/register" className="inline-flex min-h-11 items-center rounded-[7px] bg-ink px-4 text-sm font-bold text-white">
-                Gabung
-              </Link>
-            </div>
-          </nav>
+              <div className="hidden items-center gap-1 md:flex">
+                <Link
+                  href="/"
+                  aria-current="page"
+                  className="inline-flex min-h-11 items-center rounded-control px-3 text-sm font-bold text-primary"
+                >
+                  Beranda
+                </Link>
+                <Link
+                  href="/map"
+                  className="inline-flex min-h-11 items-center rounded-control px-3 text-sm text-ink-muted hover:bg-canvas"
+                >
+                  Peta
+                </Link>
+                <Link
+                  href="/places/new"
+                  className="inline-flex min-h-11 items-center rounded-control px-3 text-sm text-ink-muted hover:bg-canvas"
+                >
+                  Tambah lokasi
+                </Link>
+              </div>
+              <div className="flex items-center gap-2">
+                <Link
+                  href="/login"
+                  className="hidden min-h-11 items-center rounded-control px-3 text-sm font-bold text-ink sm:inline-flex"
+                >
+                  Masuk
+                </Link>
+                <Link
+                  href="/register"
+                  className="inline-flex min-h-11 items-center rounded-[7px] bg-ink px-4 text-sm font-bold text-white"
+                >
+                  Gabung
+                </Link>
+                <button
+                  ref={mobileMenuButtonRef}
+                  type="button"
+                  aria-expanded={mobileMenuOpen}
+                  aria-controls="landing-mobile-nav"
+                  aria-label={
+                    mobileMenuOpen ? "Tutup menu navigasi" : "Buka menu navigasi"
+                  }
+                  onClick={() => setMobileMenuOpen((prev) => !prev)}
+                  className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-control border border-line-strong bg-surface text-ink hover:bg-canvas md:hidden"
+                >
+                  {mobileMenuOpen ? (
+                    <svg
+                      width="20"
+                      height="20"
+                      viewBox="0 0 20 20"
+                      fill="none"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="M4.5 4.5l11 11M15.5 4.5l-11 11"
+                        stroke="currentColor"
+                        strokeWidth="2.2"
+                        strokeLinecap="round"
+                      />
+                    </svg>
+                  ) : (
+                    <svg
+                      width="20"
+                      height="20"
+                      viewBox="0 0 20 20"
+                      fill="none"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="M3 5.5h14M3 10h14M3 14.5h14"
+                        stroke="currentColor"
+                        strokeWidth="2.2"
+                        strokeLinecap="round"
+                      />
+                    </svg>
+                  )}
+                </button>
+              </div>
+            </nav>
+
+            {mobileMenuOpen && (
+              <nav
+                id="landing-mobile-nav"
+                aria-label="Navigasi utama ponsel"
+                className="mt-2 rounded-card border border-line bg-surface p-3 shadow-float md:hidden"
+              >
+                <ul className="flex flex-col gap-1">
+                  <li>
+                    <Link
+                      href="/"
+                      aria-current="page"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex min-h-11 items-center rounded-control border-l-4 border-primary bg-primary-tint px-3.5 text-base font-bold text-primary"
+                    >
+                      Beranda
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      href="/map"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex min-h-11 items-center rounded-control px-3.5 text-base font-bold text-ink hover:bg-canvas"
+                    >
+                      Peta
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      href="/places/new"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex min-h-11 items-center rounded-control px-3.5 text-base font-bold text-ink hover:bg-canvas"
+                    >
+                      Tambah lokasi
+                    </Link>
+                  </li>
+                  <li className="mt-2 border-t border-line pt-2">
+                    <Link
+                      href="/login"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex min-h-11 items-center rounded-control px-3.5 text-base font-bold text-ink hover:bg-canvas"
+                    >
+                      Masuk
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      href="/register"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex min-h-11 items-center rounded-control border border-primary px-3.5 text-base font-bold text-primary hover:bg-primary-tint"
+                    >
+                      Daftar
+                    </Link>
+                  </li>
+                </ul>
+              </nav>
+            )}
+          </header>
 
           <section className="px-4 pb-8 pt-14 text-center sm:px-8 sm:pt-16">
             <p className="mx-auto inline-flex min-h-8 items-center rounded-pill border border-line bg-surface px-3 text-xs font-bold text-primary">
@@ -177,14 +310,17 @@ export function CinematicLanding() {
             </p>
 
             <div className="mx-auto mt-8 flex max-w-[820px] flex-col gap-2 rounded-[12px] border border-line bg-surface p-2 shadow-float sm:flex-row sm:items-center">
-              <label className="flex min-h-12 flex-1 items-center border-b border-line px-3 text-left sm:border-b-0 sm:border-r">
-                <span className="sr-only">Profil kebutuhan</span>
+              <div className="relative flex-1 border-b border-line text-left sm:border-b-0 sm:border-r">
+                <label htmlFor="landing-profile-select" className="sr-only">
+                  Profil kebutuhan
+                </label>
                 <select
+                  id="landing-profile-select"
                   value={profile}
                   onChange={(event) =>
                     setProfile(event.target.value as ProfileApiCode)
                   }
-                  className="w-full bg-transparent text-sm font-bold text-ink outline-none"
+                  className="aksesku-select aksesku-select-lg h-12 min-h-12 w-full appearance-none rounded-control bg-transparent pl-3 pr-9 text-base font-bold text-ink"
                 >
                   {PROFILES.map((item) => (
                     <option key={item.apiCode} value={item.apiCode}>
@@ -192,13 +328,32 @@ export function CinematicLanding() {
                     </option>
                   ))}
                 </select>
-              </label>
-              <label className="flex min-h-12 flex-1 items-center border-b border-line px-3 text-left sm:border-b-0 sm:border-r">
-                <span className="sr-only">Jenis fasilitas</span>
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  aria-hidden="true"
+                  className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-ink-muted"
+                >
+                  <path
+                    d="M6 9l6 6 6-6"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </div>
+              <div className="relative flex-1 border-b border-line text-left sm:border-b-0 sm:border-r">
+                <label htmlFor="landing-category-select" className="sr-only">
+                  Jenis fasilitas
+                </label>
                 <select
+                  id="landing-category-select"
                   value={category}
                   onChange={(event) => setCategory(event.target.value)}
-                  className="w-full bg-transparent text-sm text-ink outline-none"
+                  className="aksesku-select aksesku-select-lg h-12 min-h-12 w-full appearance-none rounded-control bg-transparent pl-3 pr-9 text-base text-ink"
                 >
                   <option value="">Semua fasilitas</option>
                   {INITIAL_PLACE_CATEGORIES.map((item) => (
@@ -207,7 +362,23 @@ export function CinematicLanding() {
                     </option>
                   ))}
                 </select>
-              </label>
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  aria-hidden="true"
+                  className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-ink-muted"
+                >
+                  <path
+                    d="M6 9l6 6 6-6"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </div>
               <Link
                 href={mapHref}
                 className="inline-flex min-h-12 items-center justify-center rounded-[8px] bg-primary px-5 text-sm font-bold text-white hover:bg-primary-hover sm:min-w-32"
@@ -228,28 +399,49 @@ export function CinematicLanding() {
               cara kerja profil. Ini bukan data fasilitas nyata dan tidak
               memengaruhi skor publik.
             </p>
-            <div className="relative h-[480px] overflow-hidden rounded-card border border-line bg-canvas shadow-float sm:h-[560px]">
-              <div className="absolute inset-0">
-                {places.length > 0 ? (
-                  <LeafletMapCanvas
-                    places={places}
-                    selectedId={selectedId}
-                    onSelectPlace={setSelectedId}
-                  />
-                ) : (
-                  <div className="h-full bg-[url('/hero-1.jpg')] bg-cover bg-center opacity-45" />
-                )}
-              </div>
-              <div className="pointer-events-none absolute inset-0 bg-white/10" />
+            <div className="relative">
+              <div className="relative h-[320px] overflow-hidden rounded-card border border-line bg-canvas shadow-float sm:h-[380px] lg:h-[560px]">
+                <div className="absolute inset-0">
+                  {places.length > 0 ? (
+                    <LeafletMapCanvas
+                      places={places}
+                      selectedId={selectedId}
+                      onSelectPlace={setSelectedId}
+                      controlsBottomClass="!bottom-7 !right-3"
+                    />
+                  ) : (
+                    <div className="h-full bg-[url('/hero-1.jpg')] bg-cover bg-center opacity-45" />
+                  )}
+                </div>
+                <div className="pointer-events-none absolute inset-0 bg-white/10" />
 
-              <p className="pointer-events-none absolute left-3 top-3 z-30 rounded-pill border border-line bg-surface/95 px-3 py-1.5 text-xs font-bold text-ink shadow-float">
-                Data contoh (simulasi)
-              </p>
+                <p className="pointer-events-none absolute left-3 top-3 z-30 rounded-pill border border-line bg-surface/95 px-3 py-1.5 text-xs font-bold text-ink shadow-float">
+                  Data contoh (simulasi)
+                </p>
+              </div>
+
+              <div className="mt-3 grid grid-cols-2 gap-1.5 rounded-card border border-line bg-surface p-1.5 shadow-float sm:grid-cols-4 lg:absolute lg:bottom-4 lg:left-1/2 lg:z-20 lg:mt-0 lg:flex lg:-translate-x-1/2 lg:rounded-pill">
+                {PROFILES.map((item) => (
+                  <button
+                    key={item.apiCode}
+                    type="button"
+                    onClick={() => setProfile(item.apiCode)}
+                    aria-pressed={profile === item.apiCode}
+                    className={`min-h-11 whitespace-nowrap rounded-pill px-3 text-xs font-bold ${
+                      profile === item.apiCode
+                        ? "bg-primary text-white"
+                        : "text-ink-muted hover:bg-canvas"
+                    }`}
+                  >
+                    {profileLabels[item.apiCode]}
+                  </button>
+                ))}
+              </div>
 
               {selectedPlace && (
                 <article
                   key={`${selectedPlace.id}-${profile}`}
-                  className="landing-place-card absolute left-1/2 top-1/2 z-20 w-[240px] -translate-x-1/2 -translate-y-1/2 rounded-[12px] border border-line bg-surface p-2 shadow-float sm:left-auto sm:right-6 sm:top-6 sm:w-[280px] sm:translate-x-0 sm:translate-y-0"
+                  className="landing-place-card mt-3 rounded-[12px] border border-line bg-surface p-3 shadow-float lg:absolute lg:right-6 lg:top-6 lg:z-20 lg:mt-0 lg:w-[280px] lg:p-2"
                 >
                   <div className="h-28 rounded-[8px] bg-primary-tint bg-[url('/hero-1.jpg')] bg-cover bg-center" />
                   <div className="px-1 pb-1 pt-3">
@@ -280,24 +472,6 @@ export function CinematicLanding() {
                   </div>
                 </article>
               )}
-
-              <div className="absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 gap-1.5 rounded-pill border border-line bg-surface p-1.5 shadow-float">
-                {PROFILES.map((item) => (
-                  <button
-                    key={item.apiCode}
-                    type="button"
-                    onClick={() => setProfile(item.apiCode)}
-                    aria-pressed={profile === item.apiCode}
-                    className={`min-h-11 rounded-pill px-3 text-xs font-bold ${
-                      profile === item.apiCode
-                        ? "bg-primary text-white"
-                        : "text-ink-muted hover:bg-canvas"
-                    }`}
-                  >
-                    {profileLabels[item.apiCode]}
-                  </button>
-                ))}
-              </div>
             </div>
             </div>
           </section>
@@ -468,7 +642,7 @@ export function CinematicLanding() {
           data-reveal
           className="reveal mx-auto flex min-h-[620px] max-w-[1180px] flex-col items-center justify-center px-5 py-24 text-center text-white"
         >
-          <p className="text-xs font-bold uppercase tracking-[0.18em] text-focus">
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-score-fair-tint">
             Mulai dari satu kunjungan
           </p>
           <h2 className="mt-4 max-w-4xl font-display text-5xl font-bold leading-[0.96] tracking-tight sm:text-7xl">

@@ -3,6 +3,7 @@ import {
   buildClusterPinHtml,
   buildPinHtml,
   escapeHtml,
+  formatClusterAriaLabel,
   formatClusterCount,
 } from "@/components/map/pin-html";
 import { CATEGORY_ICON_ITEMS } from "@/components/map/category-icons";
@@ -134,6 +135,43 @@ describe("pin peta", () => {
     const html = buildClusterPinHtml(12345);
     expect(html).toContain(">12,3rb</text>");
     expect(html).toContain("12.345 tempat");
+    expect(html).toContain('<svg aria-hidden="true"');
     expect(html).not.toContain("<script");
+  });
+
+  it("menyertakan teks tampak pada nama aksesibel cluster dan menandai SVG dekoratif", () => {
+    const largeLabel = formatClusterAriaLabel(94520);
+    expect(largeLabel.startsWith("94,5rb")).toBe(true);
+    expect(largeLabel).toContain("94.520 tempat di area ini");
+
+    const smallLabel = formatClusterAriaLabel(150);
+    expect(smallLabel).toBe(
+      "150 tempat di area ini. Aktifkan untuk memperbesar peta."
+    );
+
+    const unratedPinHtml = buildPinHtml(
+      {
+        name: "Fasilitas Uji",
+        score: null,
+        label: "Data belum tersedia",
+        label_key: "unavailable",
+        color: "#455A64",
+        categorySlug: "rumah-sakit",
+      },
+      false
+    );
+    const ratedPinHtml = buildPinHtml(
+      {
+        name: "Fasilitas Uji",
+        score: 88,
+        label: "Sangat aksesibel",
+        label_key: "very_accessible",
+        color: "#0B7A62",
+        categorySlug: "rumah-sakit",
+      },
+      false
+    );
+    expect(unratedPinHtml).toContain('<svg aria-hidden="true"');
+    expect(ratedPinHtml).toContain('<svg aria-hidden="true"');
   });
 });
