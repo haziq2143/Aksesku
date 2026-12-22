@@ -7,6 +7,7 @@
 2. Pengujian browser E2E alur tulis (`E2E-06` s.d. `E2E-13` dan revisi `FR-09`) menggunakan akun uji sementara `@example.test` dan 2 pengajuan lokasi uji sementara. Seluruh data uji sementara sudah dihapus kembali dan baseline database lokal terverifikasi tepat `places=175489`, `submissions=0`, `answers=0`, `scores=0`, `users=1`, `admins=1`.
 3. Audit **Zoom `200%`** (`640x400` CSS viewport, setara desktop `1280x800` pada zoom `200%`) pada 9 rute utama.
 4. Audit **Lighthouse Accessibility** (preset Desktop dan Mobile) pada 5 rute publik (`halaman Beranda`, `/map`, `/places/[id]`, `/login`, `/register`).
+5. Validasi manual pengguna beserta pengecekan tambahan **`D1-D4`** (tampilan mobile `360x800` dan `320x568` pada 4 rute login, verifikasi zoom peta desktop, navigasi keyboard-only `1280x800`, serta audit kode `prefers-reduced-motion`).
 
 **Viewport yang diuji:**
 - Desktop (`1280x800`)
@@ -28,31 +29,32 @@
 
 | Kode | Tingkat | Temuan | Desktop `1280x800` | Zoom `200%` (`640x400`) | Mobile `360x800` | Mobile sempit `320x568` |
 |---|---|---|---|---|---|---|
-| `T1` | Tinggi | `bbox` peta melewati batas `180` derajat memicu error `400` dan `"Gagal memuat lokasi"` | Terdampak (zoom jauh, mis. `60%`) | Terdampak | Terdampak | Terdampak |
+| `T1` | Tinggi | `bbox` peta melewati batas `180` derajat memicu error `400` dan `"Gagal memuat lokasi"` | Terdampak (mulai `60%` di layar lebar, `<= 40%` di `1280px`) | Terdampak | Terdampak | Terdampak |
 | `T2` | Tinggi | Navigasi halaman Beranda hilang di layar mobile tanpa tombol hamburger | Aman | Terdampak (`< 768px`) | Terdampak | Terdampak |
-| `T3` | Tinggi | Legenda peta menumpuk tombol kontrol dan cluster | Terdampak | Terdampak | Terdampak | Terdampak |
-| `T4` | Tinggi | Kartu simulasi `Tempat Contoh 1` di halaman Beranda menutupi tombol peta | Aman | Terdampak | Terdampak | Perlu dicek |
+| `T3` | Tinggi | Legenda peta menumpuk tombol kontrol dan cluster (desktop juga tanpa tombol tutup) | Terdampak | Terdampak | Terdampak | Terdampak |
+| `T4` | Tinggi | Kartu simulasi `Tempat Contoh 1` di halaman Beranda menutupi tombol peta | Aman | Terdampak | Terdampak | Terdampak |
 | `S1` | Sedang | Panel hero `/login` dan `/register` mendorong form ke luar layar awal | Aman (berdampingan) | Terdampak (`h1` di `y=808`) | Terdampak | Terdampak |
 | `S2` | Sedang | Area kanvas peta `/map` terlalu sempit karena header, filter, dan kontrol menumpuk | Aman | Sangat sempit (`~44-57px`) | Agak padat | Sangat sempit |
 | `S3` | **Lulus (Koreksi)** | Skip link `"Lewati ke konten"` saat `Tab` pertama pada fresh load | **Bekerja** | Belum diuji | Belum diuji | Belum diuji |
 | `S4` | Sedang | Target sentuh di bawah `44px` pada kontrol halaman Beranda, `/login`, dan GPS peta | Tidak relevan (mouse) | Perlu dicek | Terdampak | Terdampak |
-| `S5` | Sedang | Form `/login` sempat tampil kosong sesaat saat pindah halaman | Terdampak | Perlu dicek | Perlu dicek | Perlu dicek |
-| `S6` | Sedang | Halaman `403` kontributor di `/admin` tampil teks polos tanpa layout dan tombol kembali | Terdampak | Terdampak | Terdampak | Terdampak |
-| `S7` | Sedang | Bar progres sticky di `/places/[id]/contribute` memakan `50%` tinggi layar pada zoom `200%` | Aman | Terdampak (`200/400px`) | Perlu dicek | Perlu dicek |
-| `S8` | Sedang | Kontras eyebrow kuning (`#ffb703`) di atas latar `#0e5a6b` pada `AuthVisual` sebesar `4,46:1` (`< 4,5:1`) | Terdampak (Lighthouse) | Terdampak | Terdampak | Terdampak |
-| `S9` | Sedang | Sidebar `/map` desktop (`1280x800`) memotong tombol `"Keluar (...)"` saat pengguna login | Terdampak | Tidak relevan (layout mobile) | Tidak relevan | Tidak relevan |
+| `S5` | Sedang | Form `/login` dan `/register` sempat tampil kosong sesaat saat pindah halaman | Terdampak | Terdampak | Terdampak | Terdampak |
+| `S6` | Sedang | Halaman `403` kontributor di `/admin` tampil teks polos dan membocorkan info admin | Terdampak | Terdampak | Terdampak | Terdampak |
+| `S7` | Sedang | Bar progres sticky di `/places/[id]/contribute` memakan tinggi layar pada layar pendek / zoom `200%` | Aman | Terdampak (`200/400px`) | Ringan (`270/800px`, `33,8%`) | Terdampak (`270/568px`, `47,5%`) |
+| `S8` | Rendah (diturunkan dari Sedang) | Kontras eyebrow kuning (`#ffb703`) di atas latar `#0e5a6b` pada `AuthVisual` sebesar `4,46:1` (`< 4,5:1`) | Terdampak (Lighthouse) | Terdampak | Terdampak | Terdampak |
+| `S9` | Sedang | Sidebar `/map` desktop (`1280x800`) memotong tombol `"Keluar (...)"` di tampilan awal (bisa di-scroll) | Terdampak | Tidak relevan (layout mobile) | Tidak relevan | Tidak relevan |
 | `S10` | Sedang | Tombol `Keluar` menuju halaman konfirmasi bawaan Auth.js berbahasa Inggris (mode gelap) | Terdampak | Terdampak | Terdampak | Terdampak |
-| `S11` | Sedang | Urutan heading `/map` desktop melompat dari `<h1>` langsung ke `<h3>` (`heading-order`) | Terdampak (Lighthouse `99`) | Tidak tampak | Aman (Lighthouse `100`) | Perlu dicek |
+| `S11` | Sedang | Struktur heading `/map` tidak berurutan (desktop `<h1>` ke `<h3>`, mobile `<h1>` `display: none`) | Terdampak (Lighthouse `99`) | Terdampak (`h1` `hidden`) | Terdampak (`h1` `hidden`) | Terdampak (`h1` `hidden`) |
+| `S12` | Sedang | Navigasi bottom sheet `/map` salah label (`"Tutup"` malah membuka penuh) dan seluruh header memicu siklus 3 tahap | Tidak relevan | Terdampak | Terdampak | Terdampak |
 | `R1` | Rendah | Nama tempat OSM bertanda baca (`-`, `.`) muncul paling atas | Terdampak | Terdampak | Terdampak | Terdampak |
 | `R2` | Rendah | Teks tombol dan subjudul navbar tidak seragam antar halaman (termasuk navbar Beranda tidak membaca sesi login) | Terdampak | Terdampak | Sebagian | Sebagian |
 | `R3` | Rendah | Kata kunci pencarian `q` di `/map` belum disinkronkan ke URL | Terdampak | Terdampak | Terdampak | Terdampak |
-| `R4` | Rendah | Spasi dropdown kategori dan wrapping label profil di layar sempit | Aman | `"Tidak tahu"` wrap 2 baris di checklist | Perlu dicek | Terdampak |
+| `R4` | Rendah | Spasi dropdown kategori, wrapping label profil, dan opsi `"Tidak tahu"` checklist di layar sempit | Aman | Terdampak (`"Tidak tahu"` wrap 2 baris) | Terdampak (`"Kursi roda"` & `"Tidak tahu"` wrap 2 baris) | Terdampak (`"Tunanetra"` meluber `1,55px`; `"Sebagian"` mepet) |
 | `R5` | Rendah | Lingkaran hijau/pin dekoratif `AuthVisual` menabrak teks `"Fasilitas publik"` | Terdampak | Terdampak | Terdampak | Terdampak |
-| `R6` | Rendah | Bottom sheet terbuka menutupi atribusi Leaflet/OpenStreetMap | Tidak relevan | Perlu dicek | Terdampak | Terdampak |
-| `R7` | Rendah | Dua tombol hapus (`×`) muncul berdampingan pada input pencarian `/map` | Terdampak | Perlu dicek | Perlu dicek | Perlu dicek |
+| `R6` | Rendah | Bottom sheet terbuka menutupi atribusi Leaflet/OpenStreetMap | Tidak relevan | Terdampak | Terdampak | Terdampak |
+| `R7` | Rendah | Dua tombol hapus (`×`) muncul berdampingan pada input pencarian `/map` (Chromium) | Terdampak | Terdampak | Terdampak | Terdampak |
 | `R8` | Rendah | Kartu `"Pengajuan lokasi baru"` berstatus `Disetujui` di `/me/submissions` tidak memiliki tautan ke `/places/[id]` | Terdampak | Terdampak | Terdampak | Terdampak |
 | `R9` | Rendah | Baris berstatus `Digantikan` di `/me/submissions` tetap menampilkan tombol `"Perbarui penilaian"` | Terdampak | Terdampak | Terdampak | Terdampak |
-| `R10` | Rendah | Label nama aksesibel (`aria-label`) tombol `"Lokasi saya"` dan pin cluster tidak memuat teks yang tampak (WCAG 2.5.3) | Terdampak (Lighthouse) | Terdampak | Terdampak | Terdampak |
+| `R10` | Rendah | Label nama aksesibel (`aria-label`) tombol `"Lokasi saya"` (`>= 640px`) dan pin cluster tidak memuat teks yang tampak (WCAG 2.5.3) | Terdampak (GPS & cluster) | Terdampak (GPS & cluster) | Terdampak (cluster; GPS ikon `43x44px`) | Terdampak (cluster; GPS ikon `43x44px`) |
 | `R11` | Rendah | Halaman detail `/places/[id]` tidak langsung memuat `?profile=` di URL sampai tab diklik, dan nama panjang terpotong di kartu sidebar `/map` | Terdampak | Perlu dicek | Sebagian | Sebagian |
 
 ---
@@ -62,8 +64,8 @@
 ### `T1`: `bbox` peta melewati batas `180` derajat memicu error `400` dan `"Gagal memuat lokasi"`
 - **Rute:** `/map`
 - **File sumber:** `src/components/map/LeafletMapCanvas.tsx` (baris 95-102)
-- **Tampilan terdampak:** Desktop dan Mobile setiap kali peta di-zoom cukup jauh (mis. `60%` atau `zoom=3`).
-- **Maksud bug:** `map.getBounds()` mengirim nilai `getWest()` dan `getEast()` mentah yang bisa melewati garis bujur dunia `-180` atau `+180` (contoh teramati: `east = 205.83984`). Validasi backend di `/api/places` mewajibkan longitude di rentang `-180` sampai `180`, sehingga permintaan ditolak dengan `HTTP 400 Bad Request` dan UI menampilkan kotak merah `"Gagal memuat lokasi"`.
+- **Tampilan terdampak:** Semua tampilan (Desktop, Zoom `200%`, Mobile `360x800`, dan Mobile sempit `320x568`) setiap kali peta di-zoom out cukup jauh atau kanvas melebar melewati batas bujur dunia (`-180` atau `+180`).
+- **Maksud bug:** `map.getBounds()` mengirim nilai `getWest()` dan `getEast()` mentah yang bisa melewati garis bujur dunia `-180` atau `+180`. Validasi backend di `/api/places` mewajibkan longitude di rentang `-180` sampai `180`, sehingga permintaan ditolak dengan `HTTP 400 Bad Request` dan UI menampilkan kotak merah `"Gagal memuat lokasi"`. Pada monitor desktop lebar (`1440px` atau `1920px`, zoom browser `100%`), penurunan satu tahap ke `60%` (`zoom 3`) langsung melewati `180` derajat; pada `1280x800` (lebar kanvas peta `~648px`, `east = 174,72` pada `zoom 3`), error muncul mulai `zoom 2` (`40%`, `east = 231,33`) hingga `zoom 0` (`east = 572,34`), serta saat browser di-zoom out (`Ctrl -`).
 - **Ekspektasi:** Sebelum dikirim ke `/api/places`, nilai `bbox` dibatasi (*clamp*) ke `[-180, 180]` untuk longitude dan `[-90, 90]` untuk latitude. Peta tetap memuat cluster se-Indonesia tanpa pernah memunculkan error `400` berapa pun tingkat zoom-nya.
 
 ### `T2`: Navigasi halaman Beranda hilang di layar mobile tanpa tombol hamburger
@@ -126,54 +128,64 @@
   - Tombol GPS di peta berukuran `43x44px` (lebar kurang `1px`).
 - **Ekspektasi:** Seluruh dropdown, tombol, dan tautan aksi utama memiliki area sentuh minimal `44x44px` (`min-h-11 min-w-11`).
 
-### `S5`: Form `/login` sempat tampil kosong sesaat saat pindah halaman
-- **Rute:** `/login`
-- **File sumber:** `src/app/login/page.tsx`
-- **Tampilan terdampak:** Desktop `1280x800` (perlu dicek ulang di mobile).
-- **Maksud bug:** Saat berpindah ke `/login` (termasuk saat tamu di-redirect dari `/admin` atau `/places/new`), panel sebelah kanan tempat form berada sempat tampil putih kosong sebentar sebelum input `Email` dan `Kata sandi` muncul (diduga terkait animasi masuk `.auth-form` yang dimulai dari `opacity: 0` dengan delay `380ms` di `src/app/globals.css` baris 422-425).
+### `S5`: Form `/login` dan `/register` sempat tampil kosong sesaat saat pindah halaman
+- **Rute:** `/login` dan `/register`
+- **File sumber:** `src/app/globals.css` (baris 422-425), `src/app/login/page.tsx`, `src/app/register/page.tsx`
+- **Tampilan terdampak:** Semua tampilan (Desktop `1280x800`, Zoom `200%`, Mobile `360x800`, dan Mobile sempit `320x568`).
+- **Maksud bug:** Saat berpindah ke `/login` atau `/register` (termasuk saat tamu di-redirect dari `/admin` atau `/places/new`), panel form sempat tampil putih kosong sebentar sebelum input muncul akibat animasi `.auth-form` yang dimulai dari `opacity: 0` dengan delay `380ms` tanpa batasan ukuran layar.
 - **Ekspektasi:** Form langsung terlihat tanpa kedipan kosong atau memakai animasi yang tetap menjaga keterbacaan awal.
 
-### `S6`: Halaman `403` kontributor di `/admin` tampil teks polos tanpa layout dan tombol kembali
+### `S6`: Halaman `403` kontributor di `/admin` tampil teks polos dan membocorkan info admin
 - **Rute:** `/admin` (saat diakses akun `CONTRIBUTOR`)
 - **File sumber:** `src/proxy.ts` (baris 31-36) dan `src/app/admin/page.tsx` (baris 15-32)
 - **Tampilan terdampak:** Semua tampilan (Desktop, Zoom `200%`, Mobile).
-- **Maksud bug:** Saat pengguna ber-role `CONTRIBUTOR` membuka `/admin`, `src/proxy.ts` mengembalikan `new NextResponse("Halaman ini hanya untuk admin.", { status: 403, headers: { "content-type": "text/plain; charset=utf-8" } })`. Akibatnya, tampilan `EmptyState` ramah pengguna lengkap dengan tombol `"Kembali ke peta"` yang sudah dibuat di `src/app/admin/page.tsx` tidak pernah ter-render. Pengguna hanya melihat teks polos tanpa header maupun tautan navigasi.
-- **Ekspektasi:** Tetap menjaga status `HTTP 403` (atau perlindungan server di `requireRole('ADMIN')`), namun menampilkan halaman error ber-layout AksesKu yang memiliki tombol `"Kembali ke peta"` agar pengguna tidak terjebak di layar teks polos. *(Catatan koordinasi: perubahan `src/proxy.ts` perlu disetujui tim BE/INT.)*
+- **Maksud bug:** Saat pengguna ber-role `CONTRIBUTOR` membuka `/admin`, `src/proxy.ts` mengembalikan `new NextResponse("Halaman ini hanya untuk admin.", { status: 403, headers: { "content-type": "text/plain; charset=utf-8" } })`. Akibatnya, tampilan `EmptyState` ramah pengguna lengkap dengan tombol `"Kembali ke peta"` di `src/app/admin/page.tsx` tidak pernah ter-render. Selain itu, pesan teks tersebut secara eksplisit mengungkap bahwa `/admin` adalah rute khusus admin.
+- **Ekspektasi:** Jangan mengungkap keberadaan halaman khusus admin. Pilih salah satu pendekatan yang disepakati tim: (a) halaman `404` (`"Halaman tidak ditemukan"`) bergaya GitHub ber-layout AksesKu, atau (b) tetap `HTTP 403` (selaras dengan `docs/CONTRACT.md`) dengan halaman ber-layout AksesKu berpesan netral (`"Halaman ini tidak dapat diakses."`) plus tombol `"Kembali ke peta"`. *(Catatan koordinasi: perubahan `src/proxy.ts` perlu disetujui tim BE/INT.)*
 
-### `S7`: Bar progres sticky di `/places/[id]/contribute` memakan `50%` tinggi layar pada zoom `200%`
+### `S7`: Bar progres sticky di `/places/[id]/contribute` memakan tinggi layar pada layar pendek / zoom `200%`
 - **Rute:** `/places/[id]/contribute`
 - **File sumber:** `src/components/submissions/ChecklistForm.tsx` (baris 143-173)
-- **Tampilan terdampak:** Zoom `200%` (`640x400`). Desktop `1280x800` aman.
-- **Maksud bug:** Saat halaman di-scroll ke tengah daftar pertanyaan, header sticky (`73px`) ditambah kartu `"Progres penilaian"` (`sticky top-[72px]`, tinggi `128px`) menumpuk hingga `200px` (`50%` dari tinggi layar `400px`). Sisa ruang konten (`200px`) tidak cukup memuat satu kartu pertanyaan utuh beserta 4 kotak pilihannya.
-- **Ekspektasi:** Pada layar ber-tinggi pendek (mis. zoom `200%`), kartu progres dibuat jauh lebih ringkas (1 baris tanpa paragraf petunjuk sticky) atau `position: static` agar ruang baca pertanyaan tetap lapang.
+- **Tampilan terdampak:** Zoom `200%` (`640x400`) dan Mobile sempit `320x568` (ringan di Mobile `360x800`; Desktop `1280x800` aman).
+- **Maksud bug:** Saat halaman di-scroll ke tengah daftar pertanyaan, header sticky (`73px`) ditambah kartu `"Progres penilaian"` (`sticky top-[72px]`) menumpuk:
+  - Pada Zoom `200%` (`640x400`): `73 + 128 = 200px` (`50%` dari tinggi layar).
+  - Pada Mobile `360x800`: `73 + 198 = 270px` (`33,8%` dari tinggi layar, tidak terlalu menghalangi namun tetap bisa diringkas).
+  - Pada Mobile sempit `320x568`: `73 + 198 = 270px` (`47,5%` dari tinggi layar).
+- **Ekspektasi:** Pada layar ber-tinggi pendek (zoom `200%`, `320px`, dan opsional `360px`), kartu progres dibuat jauh lebih ringkas (1 baris tanpa paragraf petunjuk sticky) atau `position: static` agar ruang baca pertanyaan tetap lapang.
 
-### `S8`: Kontras teks eyebrow `AuthVisual` sebesar `4,46:1` (di bawah WCAG AA `4,5:1`)
+### `S8`: Kontras teks eyebrow `AuthVisual` sebesar `4,46:1` (di bawah WCAG AA `4,5:1`) [Prioritas disesuaikan: Rendah]
 - **Rute:** `/login` dan `/register`
 - **File sumber:** `src/components/auth/AuthVisual.tsx` (baris 27: `text-focus` di atas `bg-primary`)
 - **Tampilan terdampak:** Semua tampilan (terukur oleh Lighthouse Accessibility pada Desktop dan Mobile untuk `/login` dan `/register`).
-- **Maksud bug:** Lighthouse Accessibility menandai pelanggaran `color-contrast` pada teks eyebrow `12px` bold berwarna `#ffb703` (`text-focus`) di atas latar `#0e5a6b` (`bg-primary`) dengan rasio aktual **`4,46:1`** (kurang `0,04` dari ambang minimum WCAG AA `4,5:1`). Selain itu, pada `login-mobile.json` teramati 1 temuan sementara rasio `2,36:1` pada tautan `"Kembali ke beranda"` (`#455a64` di atas `#7899a1`) yang terkait animasi transisi `.auth-form-side` saat Lighthouse mengambil cuplikan render.
-- **Ekspektasi:** Sesuaikan warna teks eyebrow (mis. warna kuning yang sedikit lebih terang atau putih bersih) agar rasio kontras melampaui `4,5:1` di atas `#0e5a6b`, serta evaluasi ulang animasi awal `.auth-form-side` agar kontras tetap aman pada setiap frame render.
+- **Maksud bug:** Lighthouse Accessibility menandai pelanggaran `color-contrast` pada teks eyebrow `12px` bold berwarna `#ffb703` (`text-focus`) di atas latar `#0e5a6b` (`bg-primary`) dengan rasio aktual **`4,46:1`** (kurang `0,04` dari ambang minimum WCAG AA `4,5:1`). Selain itu, pada `login-mobile.json` teramati 1 temuan sementara rasio `2,36:1` pada tautan `"Kembali ke beranda"` (`#455a64` di atas `#7899a1`) yang terkait animasi transisi `.auth-form-side` saat Lighthouse mengambil cuplikan render. Secara visual temuan ini minor dan **prioritasnya diturunkan menjadi Rendah**, namun tetap mudah diperbaiki.
+- **Ekspektasi:** Cerahkan sedikit warna kuning teks eyebrow (atau pakai putih) agar rasio kontras melampaui `4,5:1` di atas `#0e5a6b` sehingga skor Lighthouse `/login` dan `/register` menjadi `100/100`.
 
-### `S9`: Sidebar `/map` desktop (`1280x800`) memotong tombol `"Keluar (...)"`
+### `S9`: Sidebar `/map` desktop (`1280x800`) memotong tombol `"Keluar (...)"` di tampilan awal
 - **Rute:** `/map` (saat pengguna sudah login)
-- **File sumber:** `src/components/map/AccessibilityMapExplorer.tsx` (baris 629-635)
-- **Tampilan terdampak:** Desktop `1280x800`.
-- **Maksud bug:** Saat menu sidebar memuat tautan ekstra pengguna login (`Kontribusi saya`, `Moderasi admin` untuk admin, dan `Keluar ( Nama )`), bagian bawah area `Menu` terpotong oleh kartu `"Kontribusi publik"` di bawah rail sehingga teks tombol `Keluar (...)` hanya terlihat sebagian.
-- **Ekspektasi:** Beri spasi dan manajemen tinggi sidebar yang lebih rapi (mis. tautan `Keluar` ringkas tanpa nama panjang atau kartu `"Kontribusi publik"` dipadatkan) agar seluruh menu akun terlihat utuh di tinggi `800px`.
+- **File sumber:** `src/components/map/AccessibilityMapExplorer.tsx` (baris 486, 629-635)
+- **Tampilan terdampak:** Desktop `1280x800` (tinggi layar `<= 800px`).
+- **Maksud bug:** Area daftar menu memiliki `overflow-y-auto` sehingga sebenarnya tetap dapat di-scroll, namun saat tautan ekstra pengguna login muncul (`Kontribusi saya`, `Moderasi admin` untuk admin, dan `Keluar ( Nama )`), tombol `Keluar (...)` terpotong di tampilan awal tepat di atas kartu `"Kontribusi publik"`.
+- **Ekspektasi:** Padatkan spasi sidebar atau ringkaskan label `Keluar` agar seluruh menu akun langsung terlihat utuh tanpa perlu scroll pada tinggi `800px`.
 
 ### `S10`: Tombol `Keluar` mengarah ke halaman konfirmasi bawaan Auth.js berbahasa Inggris (mode gelap)
 - **Rute:** `/api/auth/signout` (dipicu tombol `Keluar` di header dan sidebar `/map`)
 - **File sumber:** `src/components/layout/SiteHeader.tsx` (baris 116-121, 210-217), `src/components/map/AccessibilityMapExplorer.tsx` (baris 630-635)
 - **Tampilan terdampak:** Semua tampilan (Desktop, Zoom `200%`, Mobile).
 - **Maksud bug:** Mengklik `Keluar` langsung menavigasi ke URL GET bawaan Auth.js `/api/auth/signout` yang menampilkan halaman konfirmasi generik berbahasa Inggris dengan tema gelap (`"Signout / Are you sure you want to sign out? / Sign out"`), sangat tidak selaras dengan antarmuka AksesKu yang berbahasa Indonesia dan bertema terang.
-- **Ekspektasi:** Gunakan aksi `signOut()` langsung lewat tombol klien atau buat halaman/dialog konfirmasi keluar berbahasa Indonesia yang sesuai sistem desain AksesKu.
+- **Ekspektasi:** Tampilkan pop-up/dialog konfirmasi berbahasa Indonesia mengikuti token tema terang AksesKu (mis. `"Apakah yakin ingin keluar?"` dengan tombol **`Ya, keluar`** dan **`Batal`**) yang memanggil aksi `signOut()` secara aman.
 
-### `S11`: Urutan heading `/map` desktop melompat dari `<h1>` ke `<h3>` (`heading-order`)
+### `S11`: Struktur heading `/map` tidak berurutan (desktop `<h1>` ke `<h3>`, mobile `<h1>` `display: none`)
 - **Rute:** `/map`
-- **File sumber:** `src/components/map/MapPlaceCard.tsx` (baris 99: `<h3>`) dan `src/components/map/AccessibilityMapExplorer.tsx` (`<h1>`)
-- **Tampilan terdampak:** Desktop `1280x800` (skor Lighthouse Accessibility turun ke **`99/100`**).
-- **Maksud bug:** Pada kolom daftar fasilitas `/map` desktop, judul halaman memakai `<h1>`, lalu nama fasilitas pada setiap kartu di bawahnya langsung memakai `<h3>` tanpa adanya `<h2>` di antaranya, sehingga melanggar aturan urutan heading berjenjang (`heading-order`).
-- **Ekspektasi:** Ubah judul kartu di `MapPlaceCard.tsx` menjadi `<h2>` (tetap mempertahankan ukuran visual `text-[15px]`) atau tambahkan `<h2>` semantik untuk daftar hasil fasilitas.
+- **File sumber:** `src/components/map/MapPlaceCard.tsx` (baris 99: `<h3>`) dan `src/components/map/AccessibilityMapExplorer.tsx` (baris 670-678: `<h1>` di dalam `hidden lg:flex`)
+- **Tampilan terdampak:** Semua tampilan (Desktop `1280x800`: skor Lighthouse Accessibility turun ke **`99/100`**; layar `< 1024px` Mobile & Zoom `200%`: `<h1>` tersembunyi `display: none`).
+- **Maksud bug:** Elemen `<h1 class="font-display text-lg font-bold leading-tight text-ink">Fasilitas Publik</h1>` memang ada di DOM, tetapi dibungkus `<section class="hidden ... lg:flex">` sehingga di layar `< 1024px` tidak terlihat dan tidak dibaca pembaca layar. Di Desktop (`>= 1024px`), nama fasilitas pada kartu daftar langsung memakai `<h3>` tanpa `<h2>` di antaranya (`heading-order`).
+- **Ekspektasi:** Ubah judul kartu di `MapPlaceCard.tsx` menjadi `<h2>` (tetap mempertahankan ukuran visual `text-[15px]`) dan sediakan `<h1>` semantik yang selalu hadir di semua ukuran layar (mis. `sr-only` pada layar `< 1024px`).
+
+### `S12`: Navigasi bottom sheet `/map` salah label (`"Tutup"` malah membuka penuh) dan seluruh header memicu siklus 3 tahap
+- **Rute:** `/map` (layar `< 1024px`)
+- **File sumber:** `src/components/map/AccessibilityMapExplorer.tsx` (baris 464-468 dan 942-963)
+- **Tampilan terdampak:** Zoom `200%` (`640x400`), Mobile `360x800`, dan Mobile sempit `320x568`.
+- **Maksud bug:** Fungsi `cycleMobileSheet()` memutar status `collapsed -> half -> full -> collapsed` setiap kali area mana pun pada header bottom sheet diklik, termasuk label `"Lihat daftar"` dan `"Tutup"`. Akibatnya, saat panel berada di posisi `half` dan menampilkan teks **`"Tutup"`**, mengklik `"Tutup"` justru memperbesar panel menjadi **`full`** dan baru menutup pada klik berikutnya.
+- **Ekspektasi:** Pisahkan aksi dengan jelas: tombol **`"Tutup"`** langsung menutup panel kembali ke `collapsed`, sedangkan kontrol ubah tinggi (mis. tombol **`"Perbesar"`/`"Perkecil"`** atau handle geser) khusus mengatur peralihan `half` dan `full`.
 
 ---
 
@@ -203,9 +215,11 @@
 ### `R4`: Spasi dropdown kategori dan wrapping label di layar sempit
 - **Rute:** `/map` dan `/places/[id]/contribute`
 - **File sumber:** `src/components/map/AccessibilityMapExplorer.tsx`, `src/components/ui/ChecklistItem.tsx` (baris 52)
-- **Tampilan terdampak:** Mobile sempit `320x568` dan Zoom `200%` (`640x400`).
-- **Maksud bug:** Pada layar `320px` di `/map`, label aktif `"Kursi roda"` patah menjadi 2 baris di dalam grup radio 4 kolom (`259x76.5px`), `"Tunanetra"` cukup rapat, dan teks `"Semua kategori"` menyisakan ruang kosong agak tinggi di bagian bawah dropdown. Pada Zoom `200%` (`640x400`) di `/places/[id]/contribute`, opsi ke-4 **`"Tidak tahu"`** ikut patah menjadi 2 baris (`Tidak` / `tahu`) di grid 4 kolom (`sm:grid-cols-4`).
-- **Ekspektasi:** Teks dropdown rata tengah secara vertikal, grup 4 profil memakai tata letak lega di layar sempit, dan opsi checklist tetap 1 baris atau memakai grid `2x2` bila ruang horizontal kurang memadai.
+- **Tampilan terdampak:** Mobile sempit `320x568`, Mobile `360x800`, dan Zoom `200%` (`640x400`).
+- **Maksud bug:**
+  - Di `/map` `320x568`, label aktif `"Kursi roda"` patah 2 baris (`47,25x32,5px`) dan `"Tunanetra"` (`60,8px`) meluber `1,55px` keluar tombol selebar `59,25px`. Di `360x800`, `"Kursi roda"` masih patah 2 baris. Dropdown `"Semua kategori"` menempel ke atas dengan sisa ruang `~15-16px` di bagian bawah.
+  - Di `/places/[id]/contribute`, opsi **`"Tidak tahu"`** patah 2 baris pada `320x568`, `360x800`, dan `640x400` (`72px` vs `56px` untuk baris atas), serta di `320x568` teks `"Sebagian"` terlalu mepet lingkaran radio.
+- **Ekspektasi:** Teks dropdown rata tengah secara vertikal, grup 4 profil memakai tata letak lega di layar sempit (mis. grid `2x2` atau scroll horizontal rapi), dan opsi checklist tidak patah baris canggung atau memakai lebar seragam.
 
 ### `R5`: Lingkaran hijau/pin dekoratif `AuthVisual` menabrak teks `"Fasilitas publik"`
 - **Rute:** `/login` dan `/register`
@@ -223,10 +237,10 @@
 
 ### `R7`: Dua tombol hapus (`×`) muncul berdampingan pada input pencarian `/map`
 - **Rute:** `/map`
-- **File sumber:** `src/components/map/AccessibilityMapExplorer.tsx` (baris 514-531)
-- **Tampilan terdampak:** Desktop `1280x800` (browser Chromium).
-- **Maksud bug:** Karena kolom pencarian memakai `type="search"` tanpa menyembunyikan tombol clear bawaan browser (`::-webkit-search-cancel-button`), saat ada teks pencarian muncul **dua ikon hapus (`×`) berdampingan**: tombol bawaan browser dan tombol kustom `"Hapus kata kunci"`.
-- **Ekspektasi:** Gunakan hanya satu tombol hapus yang jelas dan aksesibel (sembunyikan clear button native Chromium atau gunakan `type="text"` dengan tombol hapus kustom `44x44px`).
+- **File sumber:** `src/components/map/AccessibilityMapExplorer.tsx` (baris 514-531 `rail-search` dan baris 808-825 `mobile-search`)
+- **Tampilan terdampak:** Semua tampilan pada browser berbasis Chromium (Desktop, Zoom `200%`, Mobile `360x800`, dan Mobile sempit `320x568`).
+- **Maksud bug:** Karena kolom pencarian desktop maupun mobile memakai `type="search"` tanpa menyembunyikan tombol clear bawaan browser (`::-webkit-search-cancel-button`), saat ada teks pencarian muncul **dua ikon hapus (`×`) berdampingan**: tombol `×` biru bawaan browser di sebelah kiri dan tombol `×` kustom AksesKu di sebelah kanan.
+- **Ekspektasi:** Hapus tombol clear bawaan browser (sembunyikan `::-webkit-search-cancel-button` atau gunakan `type="text"`) dan pertahankan hanya tombol hapus kustom AksesKu berukuran `44x44px`.
 
 ### `R8`: Kartu `"Pengajuan lokasi baru"` berstatus `Disetujui` di `/me/submissions` tidak memiliki tautan ke detail tempat
 - **Rute:** `/me/submissions`
@@ -245,11 +259,11 @@
 ### `R10`: Label aksesibel tombol `"Lokasi saya"` dan pin cluster tidak memuat teks yang tampak (WCAG 2.5.3)
 - **Rute:** halaman Beranda (simulasi peta) dan `/map`
 - **File sumber:** `src/components/map/LeafletMapCanvas.tsx` (baris 205, 421-444) dan `src/components/map/pin-html.ts` (baris 58-72)
-- **Tampilan terdampak:** Semua tampilan (terdeteksi oleh audit Lighthouse `label-content-name-mismatch`, bobot `0`, namun penting untuk pengguna kontrol suara).
+- **Tampilan terdampak:** Tombol GPS pada lebar `>= 640px` (Desktop & Zoom `200%`); pin cluster pada semua tampilan (terdeteksi oleh audit Lighthouse `label-content-name-mismatch`, bobot `0`, penting untuk pengguna kontrol suara).
 - **Maksud bug:**
-  - Tombol GPS memiliki teks tampak **`"Lokasi saya"`** (pada `sm:` ke atas), tetapi `aria-label`-nya berbunyi `"Tampilkan lokasi GPS saya saat ini"` (tidak memuat frasa literal `"Lokasi saya"`).
-  - Pin cluster menampilkan SVG teks ringkas (mis. `94,5rb`), sementara `aria-label` memakai angka lengkap (`94.519 tempat di area ini...`).
-- **Ekspektasi:** Selaraskan `aria-label` tombol GPS agar diawali teks yang tampak (mis. `"Lokasi saya: tampilkan lokasi GPS saat ini"`), dan pastikan nama aksesibel cluster jelas serta ramah kontrol suara.
+  - Pada lebar `>= 640px`, tombol GPS menampilkan teks tampak **`"Lokasi saya"`** (`hidden sm:inline`), tetapi `aria-label`-nya berbunyi `"Tampilkan lokasi GPS saya saat ini"` (tidak memuat frasa literal `"Lokasi saya"`). Pada layar `< 640px`, teks tersembunyi dan lebar tombol hanya `43px` (`< 44px`).
+  - Pin cluster di semua tampilan menampilkan SVG teks ringkas (mis. `94,5rb`), sementara `aria-label` memakai angka lengkap (`94.520 tempat di area ini...`).
+- **Ekspektasi:** Selaraskan `aria-label` tombol GPS agar diawali teks yang tampak (mis. `"Lokasi saya: tampilkan lokasi GPS saat ini"`), lebarkan tombol GPS menjadi `>= 44px` di mobile, dan pastikan nama aksesibel cluster ramah kontrol suara.
 
 ### `R11`: Detail `/places/[id]` tidak langsung menyinkronkan `?profile=` saat muat awal dan nama panjang terpotong di `/map`
 - **Rute:** `/places/[id]` dan `/map`
@@ -313,6 +327,17 @@ Pengujian dijalankan menggunakan `npx.cmd --yes lighthouse --only-categories=acc
 
 *(Catatan: `/places/new`, `/places/[id]/contribute`, `/me/submissions`, dan `/admin` memerlukan sesi login sehingga tidak termasuk dalam audit anonim CLI Lighthouse kali ini.)*
 
+### 5.4 Hasil Cek Tambahan (`D1-D4`) dan Validasi Manual
+
+Seluruh 27 item temuan (`T1-T4`, `S1-S2`, `S4-S12` dengan `S8` diprioritaskan Rendah, `R1-R11`) telah dikonfirmasi valid melalui validasi manual pengguna dan verifikasi ulang AI, sedangkan `S3` berstatus **Lulus (bukan bug)**.
+
+| Kode | Cakupan uji | Status | Temuan dan bukti ringkas |
+|---|---|---|---|
+| `D1` | Mobile `360x800` dan `320x568` pada 4 rute login (`/places/new`, `/places/[id]/contribute`, `/me/submissions`, `/admin`) | **Lulus dasar, ada catatan minor** | `0 px` horizontal overflow dan `0` console error pada seluruh 4 rute. Catatan: (1) `/places/new` dropdown `"Kategori fasilitas"` setinggi `70px` dengan ikon panah turun ke baris baru dan tombol zoom Leaflet `30x30px` (`< 44px`); (2) `/places/[id]/contribute` gabungan header + progres sticky `270px` (`33,8%` di `360x800`, `47,5%` di `320x568`), `"Tidak tahu"` wrap 2 baris & `"Sebagian"` mepet radio di `320px`; (3) `/me/submissions` aman (`>= 44px`); (4) `/admin` rapi namun `"Lokasi aktif di peta"` belum memakai pemisah ribuan (`175490`); tautan footer `"Sistem desain (dev)"` setinggi `18,6px`. |
+| `D2` | Verifikasi zoom peta desktop `/map` | **Terkonfirmasi `T1`** | Pada `1280x800` (`zoom 4` / `80%` dan `zoom 3` / `60%`, `east = 174,72`), request `200 OK`; mulai `zoom 2` (`40%`, `east = 231,33`) hingga `zoom 0` (`east = 572,34`), server membalas `HTTP 400` dan muncul `"Gagal memuat lokasi"`. Pada monitor desktop yang lebih lebar (`1440px`/`1920px`), `zoom 3` (`60%`) sudah melewati `180` derajat. |
+| `D3` | Navigasi keyboard-only `1280x800` | **Sebagian lulus, ada celah legenda** | Skip link Beranda & `/map` **Lulus**; navigasi panah/`Home`/`End` profil rail `/map` **Lulus**; `Enter`/`Escape` pada `FloatingPlaceInspector` dan pemulihan fokus **Lulus**; `ArrowRight` dan cincin fokus ganda `.checklist-option` A1 **Lulus**. **Celah:** di desktop `1280x800`, `MapLegend` selalu terbuka tanpa tombol toggle/tutup (`lg:hidden`) sehingga pengguna keyboard tidak bisa menutupnya (`Escape`/`Enter` baru aktif di `< 1024px`). |
+| `D4` | Audit kode `prefers-reduced-motion: reduce` | **Sebagian aman, 1 celah** | `src/app/globals.css` (baris 275-284, 434-454) dan `src/lib/scroll.ts` sudah menghormati `prefers-reduced-motion`. **Celah kode:** klik cluster di `src/components/map/LeafletMapCanvas.tsx` (baris 209) memanggil `map.setView(...)` tanpa `{ animate: !prefersReducedMotion() }`. *(Pengujian runtime pada setelan OS tetap disarankan sebelum rilis.)* |
+
 ---
 
 ## 6. Daftar Celah Pekerjaan yang Belum Selesai
@@ -322,7 +347,8 @@ Pengujian dijalankan menggunakan `npx.cmd --yes lighthouse --only-categories=acc
 2. **Uji aksesibilitas lanjutan:**
    - ~~Zoom browser `200%`~~ **Selesai (22 Des 2026)** pada 9 rute (lihat bagian 5.2).
    - ~~Audit otomatis Lighthouse Accessibility~~ **Selesai (22 Des 2026)** untuk 5 rute publik Desktop dan Mobile (lihat bagian 5.3).
-   - **Belum selesai:** pengujian pembaca layar (NVDA / VoiceOver), verifikasi runtime `prefers-reduced-motion: reduce`, dan audit Lighthouse/axe pada 4 rute yang memerlukan login (`/places/new`, `/places/[id]/contribute`, `/me/submissions`, `/admin`).
+   - ~~Cek mobile `360px`/`320px` 4 rute login (`D1`), zoom peta desktop (`D2`), keyboard-only (`D3`), dan audit kode `prefers-reduced-motion` (`D4`)~~ **Selesai (22 Des 2026)** (lihat bagian 5.4).
+   - **Belum selesai:** pengujian pembaca layar (NVDA / VoiceOver), verifikasi runtime `prefers-reduced-motion: reduce` pada setelan OS/DevTools, dan audit Lighthouse/axe pada 4 rute yang memerlukan login (`/places/new`, `/places/[id]/contribute`, `/me/submissions`, `/admin`).
 3. **Verifikasi visual data OSM dan keputusan `docs/seed-locations.csv`:** file `docs/seed-locations.csv` saat ini masih kosong (header-only); tim perlu memutuskan apakah data demo/awal cukup memakai arsip OSM 38 provinsi atau tetap menambah 15-20 lokasi survei lapangan terverifikasi.
 4. **Audit dependensi dan risiko residual keamanan (`docs/SECURITY_AUDIT.md`):** jalankan `npm audit` serta rencanakan mitigasi sebelum trafik publik besar (rate limit login dan API publik via WAF/Redis, CSP report-only, dan kebijakan lockout akun).
 
@@ -336,9 +362,9 @@ Pengujian dijalankan menggunakan `npx.cmd --yes lighthouse --only-categories=acc
 
 ### D. Pekerjaan Perbaikan UI/UX Berikutnya dan Inti H9-H10
 - **Prioritas perbaikan UI/UX (aman tanpa menyentuh area `voice`/`issuereport`):**
-  - Halaman Beranda, `/map`, `/login`, `/register`: `T1`, `T2`, `T3`, `T4`, `S1`, `S2`, `S4`, `S5`, `S8`, `S9`, `S11`, `R3`, `R4`, `R5`, `R6`, `R7`, `R10`, `R11`.
-  - Form kontribusi & riwayat: `S7`, `R8`, `R9`.
-  - Membutuhkan koordinasi tim BE/layout: `S6` (`src/proxy.ts`), `S10` (alur `signOut` Auth.js), `R1` (`list-places.ts`), dan `R2` (penyeragaman `SiteHeader` dan navbar Beranda).
+  - Halaman Beranda, `/map`, `/login`, `/register`: `T1`, `T2`, `T3` (termasuk toggle/tutup desktop `D3`), `T4`, `S1`, `S2`, `S4`, `S5`, `S8` (Rendah), `S9`, `S11`, `S12`, `R3`, `R4`, `R5`, `R6`, `R7`, `R10`, `R11`, dan `D4` (`ClusterMarker`).
+  - Form pengajuan, kontribusi, & riwayat: `S7`, `R8`, `R9`, dan polesan dropdown/zoom di `/places/new` (`D1`).
+  - Membutuhkan koordinasi tim BE/layout: `S6` (`src/proxy.ts`), `S10` (dialog konfirmasi keluar bertema AksesKu), `R1` (`list-places.ts`), dan `R2` (penyeragaman `SiteHeader` dan navbar Beranda).
 - **H9-H10:**
   - Finalisasi `docs/SCORING.md`, `docs/QNA_JURI.md`, `docs/E2E_CHECKLIST.md`, `docs/A11Y_CHECKLIST.md`, dan `README.md` setelah fitur tim masuk `main` dan deploy produksi siap.
   - Pengambilan screenshot final aplikasi, video demo cadangan, audit repo akhir (`typecheck`, `lint`, `test`, `build`), code freeze, dan latihan presentasi 10 menit beserta simulasi tanya-jawab juri.
