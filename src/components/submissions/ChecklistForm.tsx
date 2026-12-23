@@ -139,15 +139,15 @@ export function ChecklistForm({ placeId }: ChecklistFormProps) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6" noValidate>
-      {/* Progres sticky di atas form */}
-      <div className="sticky top-[72px] z-30 space-y-2.5 rounded-card border border-line bg-surface/95 p-4 shadow-float backdrop-blur-xs">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <p className="font-display text-base font-bold text-ink">
+      {/* Progres ringkas (sticky hanya pada layar dengan tinggi >= 540px agar lapang di Zoom 200%) */}
+      <div className="checklist-sticky-progress z-30 space-y-1.5 rounded-card border border-line bg-surface/95 px-3.5 py-2.5 shadow-float backdrop-blur-xs sm:space-y-2 sm:p-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="font-display text-sm font-bold text-ink sm:text-base">
             Progres penilaian
           </p>
           <span
             aria-live="polite"
-            className="rounded-pill bg-primary-tint px-3 py-0.5 text-sm font-bold text-primary tabular-nums"
+            className="rounded-pill bg-primary-tint px-2.5 py-0.5 text-xs font-bold text-primary tabular-nums sm:px-3 sm:text-sm"
           >
             {answeredCount} dari {totalCount} terisi ({progressPercent}%)
           </span>
@@ -158,18 +158,13 @@ export function ChecklistForm({ placeId }: ChecklistFormProps) {
           aria-valuemin={0}
           aria-valuemax={totalCount}
           aria-valuenow={answeredCount}
-          className="h-2.5 w-full overflow-hidden rounded-pill bg-canvas ring-1 ring-line"
+          className="h-2 w-full overflow-hidden rounded-pill bg-canvas ring-1 ring-line sm:h-2.5"
         >
           <div
             className="h-full rounded-pill bg-primary transition-[width] duration-200"
             style={{ width: `${progressPercent}%` }}
           />
         </div>
-        <p className="text-[13px] text-ink-muted">
-          Target pengisian sekitar 3 menit. Pilih{" "}
-          <strong className="text-ink">Tidak tahu</strong> atau lewati item yang
-          tidak sempat kamu periksa — mengosongkan lebih baik daripada menebak.
-        </p>
       </div>
 
       {formError && (
@@ -187,8 +182,13 @@ export function ChecklistForm({ placeId }: ChecklistFormProps) {
 
       {/* Panduan konsistensi pilihan jawaban (Ya / Sebagian / Tidak / Tidak tahu) */}
       <div className="rounded-card border border-line bg-surface p-4 text-sm">
-        <p className="mb-2 font-display font-bold text-ink">
+        <p className="mb-1.5 font-display font-bold text-ink">
           Panduan memilih jawaban
+        </p>
+        <p className="mb-3 text-[13px] text-ink-muted">
+          Target pengisian sekitar 3 menit. Pilih{" "}
+          <strong className="text-ink">Tidak tahu</strong> atau lewati item yang
+          tidak sempat kamu periksa, mengosongkan lebih baik daripada menebak.
         </p>
         <dl className="grid gap-2 sm:grid-cols-2">
           <div>

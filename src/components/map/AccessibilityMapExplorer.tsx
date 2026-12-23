@@ -80,15 +80,17 @@ type SheetState = "collapsed" | "half" | "full";
 export function AccessibilityMapExplorer({
   initialProfile = DEFAULT_PROFILE_API,
   initialCategory = "",
+  initialQuery = "",
   user = null,
 }: {
   initialProfile?: ProfileApiCode;
   initialCategory?: string;
+  initialQuery?: string;
   user?: HeaderUser;
 }) {
   const [profile, setProfile] = useState<ProfileApiCode>(initialProfile);
-  const [query, setQuery] = useState("");
-  const [debouncedQuery, setDebouncedQuery] = useState("");
+  const [query, setQuery] = useState(initialQuery);
+  const [debouncedQuery, setDebouncedQuery] = useState(initialQuery.trim());
   const [category, setCategory] = useState(initialCategory);
   const [categories, setCategories] = useState<CategoryOption[]>(() =>
     INITIAL_PLACE_CATEGORIES.map((c) => ({ id: c.slug, slug: c.slug, name: c.name }))
@@ -116,15 +118,17 @@ export function AccessibilityMapExplorer({
   const [error, setError] = useState<string | null>(null);
   const [loadMoreError, setLoadMoreError] = useState<string | null>(null);
   const [sheetState, setSheetState] = useState<SheetState>("collapsed");
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [reloadTick, setReloadTick] = useState(0);
   const [profileAnnouncement, setProfileAnnouncement] = useState("");
   const searchInputRef = useRef<HTMLInputElement>(null);
   const railProfileRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const mobileSheetToggleRef = useRef<HTMLButtonElement>(null);
+  const mobileFilterBtnRef = useRef<HTMLButtonElement>(null);
   const lastTriggerRef = useRef<HTMLElement | null>(null);
   const closingPlaceIdRef = useRef<string | null>(null);
 
-  // Sinkronkan state filter ke URL (?profile=&category=) agar bisa dibagikan/di-reload.
+  // Sinkronkan state filter ke URL (?profile=&category=&q=) agar bisa dibagikan/di-reload.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     params.set("profile", profile);
@@ -133,13 +137,48 @@ export function AccessibilityMapExplorer({
     } else {
       params.delete("category");
     }
+    if (debouncedQuery) {
+      params.set("q", debouncedQuery);
+    } else {
+      params.delete("q");
+    }
     const queryString = params.toString();
     const nextUrl = `${window.location.pathname}${queryString ? `?${queryString}` : ""}${window.location.hash}`;
     const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
     if (currentUrl !== nextUrl) {
       window.history.replaceState(null, "", nextUrl);
     }
-  }, [profile, category]);
+  }, [profile, category, debouncedQuery]);
+
+  // Tutup panel filter mobile dengan Escape dan kembalikan fokus ke tombol pemicu.
+  useEffect(() => {
+    if (!mobileFiltersOpen) return;
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setMobileFiltersOpen(false);
+        mobileFilterBtnRef.current?.focus();
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [mobileFiltersOpen]);
+
+  // Tutup bottom sheet daftar mobile dengan Escape dan kembalikan fokus ke pemicu.
+  useEffect(() => {
+    if (sheetState === "collapsed" || selectedId !== null) return;
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setSheetState("collapsed");
+        window.requestAnimationFrame(() => {
+          mobileSheetToggleRef.current?.focus();
+        });
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [sheetState, selectedId]);
 
   const handleRetry = useCallback(() => {
     setLoading(true);
@@ -461,29 +500,24 @@ export function AccessibilityMapExplorer({
     setPage((prev) => prev + 1);
   }
 
-  function cycleMobileSheet() {
-    setSheetState((prev) =>
-      prev === "collapsed" ? "half" : prev === "half" ? "full" : "collapsed"
-    );
-  }
-
   const sheetHeightClass =
     sheetState === "collapsed"
-      ? "h-[84px]"
+      ? "h-[72px]"
       : sheetState === "half"
-        ? "h-[56vh]"
-        : "h-[84vh]";
+        ? "h-[50dvh]"
+        : "h-[min(84dvh,calc(100dvh-76px))]";
 
   return (
-    <div className="relative flex h-[calc(100vh-72px)] w-full flex-col overflow-hidden bg-canvas lg:h-screen lg:flex-row">
+    <div className="relative flex h-[calc(100dvh-72px)] w-full flex-col overflow-hidden bg-canvas lg:h-screen lg:flex-row">
+      <h1 className="sr-only lg:hidden">Fasilitas Publik</h1>
       {/* ====================================================================
           ZONA 1 — RAIL NAVIGASI & PROFIL KIRI (244px, khusus desktop)
          ==================================================================== */}
       <aside
         aria-label="Navigasi dan pemilih profil"
-        className="hidden h-full w-[244px] shrink-0 flex-col justify-between border-r border-line bg-canvas p-3.5 lg:flex"
+        className="hidden h-full w-[244px] shrink-0 flex-col justify-between border-r border-line bg-canvas p-3 lg:flex"
       >
-        <div className="space-y-4 overflow-y-auto pr-0.5">
+        <div className="space-y-2.5 overflow-y-auto pr-0.5">
           {/* Header brand di rail */}
           <div className="flex items-center justify-between gap-2 px-1">
             <Link
@@ -540,7 +574,7 @@ export function AccessibilityMapExplorer({
           </div>
 
           {/* Pemilih Profil Kebutuhan */}
-          <div className="space-y-1.5">
+          <div className="space-y-1">
             <p
               id="rail-profile-label"
               className="px-2 text-[12px] font-bold text-ink-muted"
@@ -550,7 +584,7 @@ export function AccessibilityMapExplorer({
             <div
               role="radiogroup"
               aria-labelledby="rail-profile-label"
-              className="space-y-1"
+              className="space-y-0.5"
             >
               {PROFILES.map((item, index) => {
                 const active = item.apiCode === profile;
@@ -593,9 +627,9 @@ export function AccessibilityMapExplorer({
           {/* Menu navigasi halaman */}
           <nav
             aria-label="Menu utama"
-            className="space-y-1 border-t border-line pt-3"
+            className="space-y-0.5 border-t border-line pt-2"
           >
-            <p className="px-2 pb-1 text-[12px] font-bold text-ink-muted">
+            <p className="px-2 pb-0.5 text-[12px] font-bold text-ink-muted">
               Menu
             </p>
             <Link
@@ -629,9 +663,10 @@ export function AccessibilityMapExplorer({
             {user ? (
               <Link
                 href="/api/auth/signout"
-                className="flex min-h-11 items-center rounded-control px-3 text-sm font-bold text-ink-muted hover:bg-surface/70 hover:text-ink"
+                className="flex min-h-11 min-w-0 items-center rounded-control px-3 text-sm font-bold text-ink-muted hover:bg-surface/70 hover:text-ink"
+                title={`Keluar (${user.name || "Akun"})`}
               >
-                Keluar ({user.name || "Akun"})
+                <span className="truncate">Keluar ({user.name || "Akun"})</span>
               </Link>
             ) : (
               <Link
@@ -645,17 +680,17 @@ export function AccessibilityMapExplorer({
         </div>
 
         {/* Kartu ajakan kontribusi di bawah rail */}
-        <div className="mt-3 rounded-card border border-line bg-primary-tint p-3.5">
+        <div className="mt-2 rounded-card border border-line bg-primary-tint p-2.5">
           <div className="flex items-center justify-between text-[12px] font-bold text-ink">
             <span>Kontribusi publik</span>
             <span className="text-primary">17 item</span>
           </div>
-          <p className="mt-1.5 text-[13px] leading-snug text-ink-muted">
+          <p className="mt-1 text-[12px] leading-snug text-ink-muted">
             Bantu lengkapi data fasilitas publik di sekitarmu dalam ~3 menit.
           </p>
           <Link
             href="/places/new"
-            className="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-control bg-surface px-3 text-sm font-bold text-primary ring-1 ring-line hover:bg-primary hover:text-white"
+            className="mt-2 inline-flex min-h-11 w-full items-center justify-center rounded-control bg-surface px-3 text-sm font-bold text-primary ring-1 ring-line hover:bg-primary hover:text-white"
           >
             Ajukan lokasi baru
           </Link>
@@ -688,22 +723,40 @@ export function AccessibilityMapExplorer({
             <label htmlFor="desktop-category" className="sr-only">
               Filter kategori
             </label>
-            <select
-              id="desktop-category"
-              value={category}
-              onChange={(e) => {
-                setCategory(e.target.value);
-                setPage(1);
-              }}
-              className="min-h-11 flex-1 rounded-control border border-line-strong bg-surface px-3 text-sm font-bold text-ink"
-            >
-              <option value="">Semua kategori</option>
-              {categories.map((cat) => (
-                <option key={cat.slug} value={cat.slug}>
-                  {cat.name}
-                </option>
-              ))}
-            </select>
+            <div className="relative min-w-0 flex-1">
+              <select
+                id="desktop-category"
+                value={category}
+                onChange={(e) => {
+                  setCategory(e.target.value);
+                  setPage(1);
+                }}
+                className="aksesku-select h-11 w-full appearance-none truncate rounded-control border border-line-strong bg-surface py-0 pl-3 pr-9 text-sm font-bold text-ink"
+              >
+                <option value="">Semua kategori</option>
+                {categories.map((cat) => (
+                  <option key={cat.slug} value={cat.slug}>
+                    {cat.name}
+                  </option>
+                ))}
+              </select>
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                aria-hidden="true"
+                className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-muted"
+              >
+                <path
+                  d="M6 9l6 6 6-6"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </div>
             {(query || category) && (
               <button
                 type="button"
@@ -793,75 +846,128 @@ export function AccessibilityMapExplorer({
         aria-label="Peta interaktif fasilitas publik"
         className="relative flex-1 bg-canvas lg:p-3"
       >
-        <div className="relative h-full w-full overflow-hidden lg:rounded-card lg:border lg:border-line">
-          {/* Kontrol mengambang khusus ponsel */}
-          <div className="pointer-events-none absolute inset-x-0 top-0 z-20 p-3 lg:hidden">
-            <div className="pointer-events-auto space-y-2 rounded-card border border-line bg-surface/95 p-2.5 shadow-float backdrop-blur-xs">
-              <div className="relative">
-                <label htmlFor="mobile-search" className="sr-only">
-                  Cari nama tempat
-                </label>
-                <SearchIcon
-                  size={18}
-                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted"
-                />
-                <input
-                  id="mobile-search"
-                  type="search"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Cari nama tempat"
-                  className="min-h-11 w-full rounded-control border border-line-strong bg-surface pl-9 pr-12 text-base text-ink placeholder:text-ink-muted"
-                />
-                {query && (
-                  <button
-                    type="button"
-                    onClick={() => setQuery("")}
-                    aria-label="Hapus pencarian"
-                    className="absolute right-0.5 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-control text-ink-muted hover:text-ink"
-                  >
-                    <XIcon size={16} />
-                  </button>
-                )}
-              </div>
+        <div
+          data-sheet-state={sheetState}
+          className="aksesku-mobile-map-shell relative h-full w-full overflow-hidden lg:rounded-card lg:border lg:border-line"
+        >
+          {/* Kontrol mengambang khusus ponsel (ringkas 1 baris secara default agar peta tetap lega) */}
+          <div className="pointer-events-none absolute inset-x-0 top-0 z-[440] p-2 lg:hidden">
+            <div className="pointer-events-auto space-y-2 rounded-card border border-line bg-surface/95 p-1.5 shadow-float backdrop-blur-xs">
+              <div className="flex items-center gap-1.5">
+                <div className="relative min-w-0 flex-1">
+                  <label htmlFor="mobile-search" className="sr-only">
+                    Cari nama tempat
+                  </label>
+                  <SearchIcon
+                    size={18}
+                    className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted"
+                  />
+                  <input
+                    id="mobile-search"
+                    type="search"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder="Cari nama tempat"
+                    className="min-h-11 w-full rounded-control border border-line-strong bg-surface pl-9 pr-11 text-base text-ink placeholder:text-ink-muted"
+                  />
+                  {query && (
+                    <button
+                      type="button"
+                      onClick={() => setQuery("")}
+                      aria-label="Hapus pencarian"
+                      className="absolute right-0 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-control text-ink-muted hover:text-ink"
+                    >
+                      <XIcon size={16} />
+                    </button>
+                  )}
+                </div>
 
-              <div className="flex items-center gap-2">
-                <label htmlFor="mobile-category" className="sr-only">
-                  Filter kategori
-                </label>
-                <select
-                  id="mobile-category"
-                  value={category}
-                  onChange={(e) => {
-                    setCategory(e.target.value);
-                    setPage(1);
-                  }}
-                  className="min-h-11 min-w-0 flex-1 rounded-control border border-line-strong bg-surface px-3 text-base font-bold text-ink"
+                <button
+                  ref={mobileFilterBtnRef}
+                  type="button"
+                  aria-expanded={mobileFiltersOpen}
+                  aria-controls="mobile-filter-panel"
+                  onClick={() => setMobileFiltersOpen((prev) => !prev)}
+                  className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-control border px-2.5 text-sm font-bold transition-colors ${
+                    mobileFiltersOpen || category
+                      ? "border-primary bg-primary-tint text-primary"
+                      : "border-line-strong bg-surface text-ink hover:bg-canvas"
+                  }`}
                 >
-                  <option value="">Semua kategori</option>
-                  {categories.map((cat) => (
-                    <option key={cat.slug} value={cat.slug}>
-                      {cat.name}
-                    </option>
-                  ))}
-                </select>
-                {(query || category) && (
-                  <button
-                    type="button"
-                    onClick={handleClearFilters}
-                    className="inline-flex min-h-11 shrink-0 items-center rounded-control border border-line-strong px-3 text-sm font-bold text-ink hover:bg-canvas"
-                  >
-                    Reset
-                  </button>
-                )}
+                  <ProfileIcon profile={profile} size={16} />
+                  <span>Filter</span>
+                  <span className="sr-only"> profil dan kategori</span>
+                  {category && (
+                    <span
+                      aria-hidden="true"
+                      className="h-2 w-2 rounded-full bg-primary"
+                    />
+                  )}
+                </button>
               </div>
 
-              <ProfileSwitcher
-                value={profile}
-                onChange={handleMobileProfileChange}
-                compact={true}
-                showHeading={false}
-              />
+              {mobileFiltersOpen && (
+                <div
+                  id="mobile-filter-panel"
+                  className="space-y-2 border-t border-line pt-2"
+                >
+                  <div className="flex items-center gap-2">
+                    <label htmlFor="mobile-category" className="sr-only">
+                      Filter kategori
+                    </label>
+                    <div className="relative min-w-0 flex-1">
+                      <select
+                        id="mobile-category"
+                        value={category}
+                        onChange={(e) => {
+                          setCategory(e.target.value);
+                          setPage(1);
+                        }}
+                        className="aksesku-select h-11 w-full appearance-none truncate rounded-control border border-line-strong bg-surface py-0 pl-3 pr-9 text-base font-bold text-ink"
+                      >
+                        <option value="">Semua kategori</option>
+                        {categories.map((cat) => (
+                          <option key={cat.slug} value={cat.slug}>
+                            {cat.name}
+                          </option>
+                        ))}
+                      </select>
+                      <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        aria-hidden="true"
+                        className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-muted"
+                      >
+                        <path
+                          d="M6 9l6 6 6-6"
+                          stroke="currentColor"
+                          strokeWidth="2.2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                    </div>
+                    {(query || category) && (
+                      <button
+                        type="button"
+                        onClick={handleClearFilters}
+                        className="inline-flex min-h-11 shrink-0 items-center rounded-control border border-line-strong px-3 text-sm font-bold text-ink hover:bg-canvas"
+                      >
+                        Reset
+                      </button>
+                    )}
+                  </div>
+
+                  <ProfileSwitcher
+                    value={profile}
+                    onChange={handleMobileProfileChange}
+                    compact={true}
+                    showHeading={false}
+                  />
+                </div>
+              )}
 
               {error && (
                 <div
@@ -889,6 +995,7 @@ export function AccessibilityMapExplorer({
             onBoundsChange={handleBoundsChange}
             autoFit={autoFit}
             showFloatingZoom={true}
+            controlsBottomClass="!bottom-[98px] !right-2 sm:!right-3 lg:!bottom-7 lg:!right-4"
           />
 
           {/* ZONA 4 — 2 Kartu Inspector Mengambang di kanan atas peta (desktop) */}
@@ -902,10 +1009,10 @@ export function AccessibilityMapExplorer({
             </div>
           )}
 
-          {/* Legenda ringkas di kiri bawah peta */}
-          <div className="pointer-events-none absolute bottom-24 left-3 z-[420] space-y-2 lg:bottom-4 lg:left-4">
+          {/* Legenda ringkas di kiri bawah peta (tertutup default di semua ukuran layar) */}
+          <div className="pointer-events-none absolute bottom-[98px] left-2 z-[420] space-y-2 sm:left-3 lg:bottom-7 lg:left-4">
             {mapTruncated && !loading && (
-              <p className="pointer-events-auto max-w-[230px] rounded-card border border-line bg-surface/95 px-3 py-2 text-[12px] font-bold text-ink shadow-float backdrop-blur-xs">
+              <p className="pointer-events-auto max-w-[220px] rounded-card border border-line bg-surface/95 px-3 py-2 text-[12px] font-bold text-ink shadow-float backdrop-blur-xs">
                 Menampilkan {mapItems.length.toLocaleString("id-ID")} dari{" "}
                 {total.toLocaleString("id-ID")} tempat di area ini. Perbesar
                 peta untuk melihat sisanya.
@@ -915,7 +1022,7 @@ export function AccessibilityMapExplorer({
           </div>
         </div>
 
-        {/* BOTTOM SHEET PONSEL (3 posisi: tertutup / setengah / penuh) */}
+        {/* BOTTOM SHEET PONSEL (kontrol terpisah: Buka, Perbesar/Perkecil, dan Tutup langsung) */}
         <div
           className={`fixed inset-x-0 bottom-0 z-[500] flex flex-col rounded-t-sheet border-t border-line bg-surface shadow-sheet transition-[height] duration-200 lg:hidden ${sheetHeightClass}`}
         >
@@ -923,9 +1030,15 @@ export function AccessibilityMapExplorer({
             <div className="flex h-full flex-col overflow-hidden rounded-t-sheet">
               <button
                 type="button"
-                onClick={cycleMobileSheet}
-                aria-label="Ubah tinggi panel detail"
-                className="flex min-h-11 w-full shrink-0 items-center justify-center pt-2"
+                onClick={() =>
+                  setSheetState((prev) => (prev === "full" ? "half" : "full"))
+                }
+                aria-label={
+                  sheetState === "full"
+                    ? "Perkecil panel detail"
+                    : "Perbesar panel detail"
+                }
+                className="flex min-h-11 w-full shrink-0 items-center justify-center pt-1"
               >
                 <span className="h-1.5 w-12 rounded-pill bg-line-strong" />
               </button>
@@ -939,28 +1052,65 @@ export function AccessibilityMapExplorer({
             </div>
           ) : (
             <>
-              <button
-                ref={mobileSheetToggleRef}
-                type="button"
-                onClick={cycleMobileSheet}
-                aria-expanded={sheetState !== "collapsed"}
-                aria-controls={
-                  sheetState !== "collapsed" ? "mobile-place-list" : undefined
-                }
-                className="flex min-h-[82px] w-full shrink-0 flex-col items-center justify-center gap-1.5 px-4 text-left"
-              >
-                <span className="h-1.5 w-12 rounded-pill bg-line-strong" />
-                <div className="flex w-full items-center justify-between gap-2">
-                  <span className="font-display text-base font-bold text-ink">
-                    {loading
-                      ? "Memuat lokasi…"
-                      : `${total.toLocaleString("id-ID")} tempat · ${activeProfileName}`}
-                  </span>
-                  <span className="text-sm font-bold text-primary">
-                    {sheetState === "collapsed" ? "Lihat daftar" : "Tutup"}
-                  </span>
+              {sheetState === "collapsed" ? (
+                <button
+                  ref={mobileSheetToggleRef}
+                  type="button"
+                  onClick={() => setSheetState("half")}
+                  aria-expanded={false}
+                  aria-controls="mobile-place-list"
+                  className="flex min-h-[72px] w-full shrink-0 flex-col items-center justify-center gap-1 px-4 text-left"
+                >
+                  <span className="h-1.5 w-12 rounded-pill bg-line-strong" />
+                  <div className="flex w-full items-center justify-between gap-2">
+                    <span className="min-w-0 truncate font-display text-base font-bold text-ink">
+                      {loading
+                        ? "Memuat lokasi…"
+                        : `${total.toLocaleString("id-ID")} tempat · ${activeProfileName}`}
+                    </span>
+                    <span className="shrink-0 text-sm font-bold text-primary">
+                      Lihat daftar
+                    </span>
+                  </div>
+                </button>
+              ) : (
+                <div className="flex min-h-[72px] w-full shrink-0 flex-col justify-center gap-1 px-3 py-1.5">
+                  <div
+                    aria-hidden="true"
+                    className="mx-auto h-1.5 w-12 rounded-pill bg-line-strong"
+                  />
+                  <div className="flex w-full items-center justify-between gap-2">
+                    <span className="min-w-0 truncate font-display text-sm font-bold text-ink sm:text-base">
+                      {loading
+                        ? "Memuat lokasi…"
+                        : `${total.toLocaleString("id-ID")} tempat · ${activeProfileName}`}
+                    </span>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setSheetState((prev) =>
+                            prev === "full" ? "half" : "full"
+                          )
+                        }
+                        className="inline-flex min-h-11 items-center rounded-control border border-line-strong bg-surface px-2.5 text-sm font-bold text-ink hover:bg-canvas"
+                      >
+                        {sheetState === "full" ? "Perkecil" : "Perbesar"}
+                      </button>
+                      <button
+                        ref={mobileSheetToggleRef}
+                        type="button"
+                        onClick={() => setSheetState("collapsed")}
+                        aria-expanded={true}
+                        aria-controls="mobile-place-list"
+                        className="inline-flex min-h-11 items-center rounded-control border border-primary bg-primary-tint px-2.5 text-sm font-bold text-primary hover:bg-primary hover:text-white"
+                      >
+                        Tutup
+                      </button>
+                    </div>
+                  </div>
                 </div>
-              </button>
+              )}
 
               {sheetState !== "collapsed" && (
                 <div

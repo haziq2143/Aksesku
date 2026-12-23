@@ -110,11 +110,11 @@ export function LoginForm({ callbackUrl, justRegistered }: LoginFormProps) {
         </Button>
       </form>
 
-      <div className="border-t border-line pt-4 text-sm text-ink-muted">
-        Belum punya akun kontributor?{" "}
+      <div className="flex flex-wrap items-center gap-x-1 border-t border-line pt-3 text-sm text-ink-muted">
+        <span>Belum punya akun kontributor?</span>
         <Link
           href={registerHref}
-          className="font-bold text-primary underline underline-offset-2"
+          className="inline-flex min-h-11 items-center rounded-control px-1 font-bold text-primary underline underline-offset-2 hover:bg-primary-tint"
         >
           Daftar sekarang
         </Link>

@@ -115,11 +115,11 @@ export function RegisterForm({ callbackUrl }: RegisterFormProps) {
         </Button>
       </form>
 
-      <div className="border-t border-line pt-4 text-sm text-ink-muted">
-        Sudah punya akun?{" "}
+      <div className="flex flex-wrap items-center gap-x-1 border-t border-line pt-3 text-sm text-ink-muted">
+        <span>Sudah punya akun?</span>
         <Link
           href={loginHref}
-          className="font-bold text-primary underline underline-offset-2"
+          className="inline-flex min-h-11 items-center rounded-control px-1 font-bold text-primary underline underline-offset-2 hover:bg-primary-tint"
         >
           Masuk di sini
         </Link>

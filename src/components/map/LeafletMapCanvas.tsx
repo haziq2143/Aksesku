@@ -11,7 +11,12 @@ import {
   type MapItem,
   type MapPlaceMarker,
 } from "./map-types";
-import { buildClusterPinHtml, buildPinHtml } from "./pin-html";
+import { formatClampedBbox } from "./map-bbox";
+import {
+  buildClusterPinHtml,
+  buildPinHtml,
+  formatClusterAriaLabel,
+} from "./pin-html";
 import { declutterMapItems } from "./map-declutter";
 
 export type { MapCluster, MapItem, MapPlaceMarker } from "./map-types";
@@ -30,6 +35,7 @@ type LeafletMapCanvasProps = {
   onBoundsChange?: (bbox: string, zoom: number) => void;
   autoFit?: MapAutoFit | null;
   showFloatingZoom?: boolean;
+  controlsBottomClass?: string;
 };
 
 // Tampilan awal seluruh Indonesia (bukan satu kota), lalu auto-fit bounds.
@@ -93,12 +99,12 @@ function emitCurrentBounds(
 ) {
   if (!onBoundsChange) return;
   const b = map.getBounds();
-  const bbox = [
-    b.getWest().toFixed(5),
-    b.getSouth().toFixed(5),
-    b.getEast().toFixed(5),
-    b.getNorth().toFixed(5),
-  ].join(",");
+  const bbox = formatClampedBbox({
+    west: b.getWest(),
+    south: b.getSouth(),
+    east: b.getEast(),
+    north: b.getNorth(),
+  });
   onBoundsChange(bbox, map.getZoom());
 }
 
@@ -185,15 +191,15 @@ function ClusterMarker({ cluster }: { cluster: MapCluster }) {
     [cluster.count]
   );
   const countLabel = cluster.count.toLocaleString("id-ID");
-  const ariaLabel = `${countLabel} tempat di area ini`;
+  const clusterAriaLabel = formatClusterAriaLabel(cluster.count);
 
   return (
     <Marker
       position={[cluster.lat, cluster.lng]}
       icon={icon}
       zIndexOffset={100}
-      title={`${ariaLabel} — klik untuk memperbesar`}
-      alt={ariaLabel}
+      title={`${countLabel} tempat di area ini, klik untuk memperbesar`}
+      alt={clusterAriaLabel}
       eventHandlers={{
         add: (event) => {
           const marker = event.target as L.Marker;
@@ -202,11 +208,15 @@ function ClusterMarker({ cluster }: { cluster: MapCluster }) {
           element.id = `map-${cluster.id}`;
           element.dataset.clusterId = cluster.id;
           element.setAttribute("role", "button");
-          element.setAttribute("aria-label", `${ariaLabel}. Aktifkan untuk memperbesar peta.`);
+          element.setAttribute("aria-label", clusterAriaLabel);
         },
         click: () => {
           const nextZoom = Math.min(map.getZoom() + 2, 17);
-          map.setView([cluster.lat, cluster.lng], nextZoom);
+          const reduced = prefersReducedMotion();
+          map.setView([cluster.lat, cluster.lng], nextZoom, {
+            animate: !reduced,
+            duration: reduced ? 0 : 0.35,
+          });
         },
       }}
     />
@@ -220,7 +230,7 @@ function ClusterMarker({ cluster }: { cluster: MapCluster }) {
 function buildUserLocationPinHtml(): string {
   return `
     <div class="aksesku-gps-pin" title="Lokasi GPS Anda saat ini">
-      <svg width="28" height="28" viewBox="0 0 28 28" style="filter: drop-shadow(0 2px 6px rgba(16,34,43,0.32)); overflow: visible;">
+      <svg aria-hidden="true" width="28" height="28" viewBox="0 0 28 28" style="filter: drop-shadow(0 2px 6px rgba(16,34,43,0.32)); overflow: visible;">
         <circle cx="14" cy="14" r="10.5" fill="#1D4ED8" fill-opacity="0.22" />
         <circle cx="14" cy="14" r="7" fill="#FFFFFF" />
         <circle cx="14" cy="14" r="4.8" fill="#1D4ED8" />
@@ -291,10 +301,12 @@ function FloatingZoomControls({
   zoom,
   onLocationFound,
   hasLocation,
+  controlsBottomClass = "!bottom-[98px] !right-2 sm:!right-3 lg:!bottom-7 lg:!right-4",
 }: {
   zoom: number;
   onLocationFound: (loc: UserLocation) => void;
   hasLocation: boolean;
+  controlsBottomClass?: string;
 }) {
   const map = useMap();
   const zoomPercent = Math.round((zoom / DEFAULT_ZOOM) * 100);
@@ -393,7 +405,7 @@ function FloatingZoomControls({
     <div
       role="group"
       aria-label="Kontrol lokasi dan zoom peta"
-      className="leaflet-bottom leaflet-right pointer-events-none !bottom-[96px] !right-3 z-[400] flex flex-col items-end gap-2 lg:!bottom-7 lg:!right-4"
+      className={`leaflet-bottom leaflet-right pointer-events-none z-[400] flex flex-col items-end gap-2 ${controlsBottomClass}`}
     >
       {gpsMessage && (
         <div
@@ -406,26 +418,26 @@ function FloatingZoomControls({
             type="button"
             onClick={() => setGpsMessage(null)}
             aria-label="Tutup pesan lokasi GPS"
-            className="ml-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-control text-ink-muted hover:bg-canvas hover:text-ink"
+            className="-my-2 -mr-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-control text-ink-muted hover:bg-canvas hover:text-ink"
           >
             ×
           </button>
         </div>
       )}
 
-      <div className="pointer-events-auto flex items-center gap-1.5">
+      <div className="pointer-events-auto flex items-center gap-1 sm:gap-1.5">
         <button
           type="button"
           onClick={() => requestLocation(true)}
           disabled={locating}
           aria-label={
             locating
-              ? "Sedang mencari lokasi GPS Anda"
-              : "Tampilkan lokasi GPS saya saat ini"
+              ? "Mencari lokasi GPS saya saat ini"
+              : "Lokasi saya, tampilkan lokasi GPS saat ini"
           }
           title="Lokasi GPS saya"
           aria-pressed={hasLocation}
-          className={`inline-flex h-11 items-center gap-1.5 rounded-card border px-3 text-[13px] font-bold shadow-float disabled:cursor-not-allowed disabled:opacity-70 ${
+          className={`inline-flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-card border px-2.5 text-[13px] font-bold shadow-float disabled:cursor-not-allowed disabled:opacity-70 sm:px-3 ${
             hasLocation
               ? "border-[#1D4ED8] bg-[#EFF6FF] text-[#1D4ED8]"
               : "border-line bg-surface text-ink hover:bg-primary-tint hover:text-primary"
@@ -460,7 +472,7 @@ function FloatingZoomControls({
         <div className="inline-flex items-center rounded-card border border-line bg-surface p-0.5 shadow-float">
           <button
             type="button"
-            onClick={() => map.zoomOut()}
+            onClick={() => map.zoomOut(1, { animate: !prefersReducedMotion() })}
             aria-label="Perkecil peta"
             className="inline-flex h-11 w-11 items-center justify-center rounded-control text-lg font-bold text-ink hover:bg-canvas"
           >
@@ -468,13 +480,13 @@ function FloatingZoomControls({
           </button>
           <span
             aria-label={`Tingkat perbesaran ${zoomPercent} persen`}
-            className="min-w-[48px] text-center text-[13px] font-bold text-ink tabular-nums"
+            className="hidden min-w-[44px] text-center text-[13px] font-bold text-ink tabular-nums min-[400px]:inline"
           >
             {zoomPercent}%
           </span>
           <button
             type="button"
-            onClick={() => map.zoomIn()}
+            onClick={() => map.zoomIn(1, { animate: !prefersReducedMotion() })}
             aria-label="Perbesar peta"
             className="inline-flex h-11 w-11 items-center justify-center rounded-control text-lg font-bold text-ink hover:bg-canvas"
           >
@@ -493,6 +505,7 @@ export function LeafletMapCanvas({
   onBoundsChange,
   autoFit,
   showFloatingZoom = true,
+  controlsBottomClass,
 }: LeafletMapCanvasProps) {
   const [zoom, setZoom] = useState(DEFAULT_ZOOM);
   const [userLocation, setUserLocation] = useState<UserLocation | null>(null);
@@ -533,6 +546,7 @@ export function LeafletMapCanvas({
           zoom={zoom}
           onLocationFound={setUserLocation}
           hasLocation={userLocation !== null}
+          controlsBottomClass={controlsBottomClass}
         />
       )}
 

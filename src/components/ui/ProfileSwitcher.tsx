@@ -87,7 +87,7 @@ export function ProfileSwitcher({
         role="radiogroup"
         aria-label={showHeading ? undefined : "Tampilkan skor untuk"}
         aria-labelledby={showHeading ? headingId : undefined}
-        className="grid grid-cols-4 gap-1 rounded-card border border-line bg-canvas p-1"
+        className="grid grid-cols-2 gap-1 rounded-card border border-line bg-canvas p-1 sm:grid-cols-4"
       >
         {PROFILES.map((profile, index) => {
           const isSelected = value === profile.apiCode;
@@ -104,19 +104,23 @@ export function ProfileSwitcher({
               disabled={disabled}
               onClick={() => selectProfile(index, false)}
               onKeyDown={(event) => handleKeyDown(event, index)}
-              className={`relative flex flex-col items-center justify-center gap-1 rounded-control px-1.5 text-center font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
-                compact ? "min-h-13 py-1.5 text-[13px]" : "min-h-14 py-2 text-sm"
+              className={`relative flex items-center justify-center rounded-control text-center font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
+                compact
+                  ? "min-h-11 flex-row gap-1.5 px-2 py-1.5 text-[13px] sm:min-h-13 sm:flex-col sm:gap-1 sm:px-1.5"
+                  : "min-h-14 flex-col gap-1 px-1.5 py-2 text-sm"
               } ${
                 isSelected
                   ? "bg-primary text-white"
                   : "bg-transparent text-ink hover:bg-surface"
               }`}
             >
-              <span className="flex items-center gap-1">
+              <span className="flex shrink-0 items-center gap-1">
                 <ProfileIcon profile={profile.apiCode} size={18} />
                 {isSelected && <CheckIcon size={13} />}
               </span>
-              <span className="leading-tight">{profile.name}</span>
+              <span className="whitespace-nowrap leading-tight">
+                {profile.name}
+              </span>
             </button>
           );
         })}

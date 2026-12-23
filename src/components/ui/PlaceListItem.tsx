@@ -51,7 +51,7 @@ export function PlaceListItem({
     >
       <div className="min-w-0 flex-1 space-y-1">
         <div className="flex items-center gap-2">
-          <span className="truncate font-display text-[17px] font-bold leading-snug text-ink">
+          <span className="line-clamp-2 font-display text-[17px] font-bold leading-snug text-ink">
             {name}
           </span>
         </div>

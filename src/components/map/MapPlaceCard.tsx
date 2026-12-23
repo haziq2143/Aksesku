@@ -85,10 +85,10 @@ export function MapPlaceCard({
       >
         {/* Baris atas: Nama + Pill status */}
         <div className="flex items-start justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-2">
+          <div className="flex min-w-0 items-start gap-2">
             <span
               aria-hidden="true"
-              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-control border border-line/70"
+              className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-control border border-line/70"
               style={{
                 backgroundColor: getCategoryIconTint(place.category.slug),
                 color: getCategoryIconColor(place.category.slug),
@@ -96,9 +96,9 @@ export function MapPlaceCard({
             >
               <CategoryIcon slug={place.category.slug} size={15} />
             </span>
-            <h3 className="truncate font-display text-[15px] font-bold leading-snug text-ink">
+            <h2 className="line-clamp-2 font-display text-[15px] font-bold leading-snug text-ink">
               {place.name}
-            </h3>
+            </h2>
           </div>
 
           <span
