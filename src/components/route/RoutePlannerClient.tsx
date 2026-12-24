@@ -101,7 +101,7 @@ export function RoutePlannerClient({
       setSearching(true);
 
       try {
-        const res = await fetch(`/api/places?${params.toString()}`, {
+        let res = await fetch(`/api/places?${params.toString()}`, {
           cache: "no-store",
         });
         if (!res.ok) {
@@ -110,7 +110,7 @@ export function RoutePlannerClient({
           });
           return;
         }
-        const json = (await res.json()) as {
+        let json = (await res.json()) as {
           list?: Array<{
             id: string;
             name: string;
@@ -121,6 +121,26 @@ export function RoutePlannerClient({
             color: string;
           }>;
         };
+
+        // Fallback: jika filter kategori terlalu ketat dan hasil kosong, ulangi pencarian hanya dengan nama tempat
+        if (
+          cleaned &&
+          input.category &&
+          (!Array.isArray(json.list) || json.list.length === 0)
+        ) {
+          const fallbackParams = new URLSearchParams({
+            profile,
+            q: cleaned,
+            limit: "10",
+            pageSize: "10",
+          });
+          res = await fetch(`/api/places?${fallbackParams.toString()}`, {
+            cache: "no-store",
+          });
+          if (res.ok) {
+            json = (await res.json()) as typeof json;
+          }
+        }
         const mapped: RouteCandidatePlace[] = (
           Array.isArray(json.list) ? json.list : []
         ).map((p) => ({
@@ -267,9 +287,13 @@ export function RoutePlannerClient({
         const wantsDirectAdd =
           /\b(tambah(?:kan)?|masukkan|pilih)\b/i.test(cmd.raw);
         const cleanedAddQuery = cmd.raw
-          .replace(/^(?:tolong\s+|coba\s+)?(?:tambahkan|tambah|masukkan|pilih|cari(?:kan)?|cariin)\s+/i, "")
+          .replace(
+            /^(?:tolong\s+|coba\s+|mohon\s+)?(?:tambahkan|tambah|masukkan|pilih|cari(?:kan)?|cariin)\s+(?:tujuan\s+|fasilitas\s+|tempat\s+)?/i,
+            ""
+          )
+          .replace(/\s+(?:ke\s+(?:rencana\s*)?rute|dong|ya|yah)$/i, "")
           .trim();
-        const effectiveQuery = cmd.query || cleanedAddQuery;
+        const effectiveQuery = (wantsDirectAdd ? cleanedAddQuery : cmd.query) || cmd.query || cleanedAddQuery;
         void searchOrAddStopByVoice({
           query: effectiveQuery,
           category: cmd.category,
