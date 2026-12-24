@@ -5,6 +5,7 @@ import {
   parseVoiceConciergeCommand,
   type ParsedVoiceCommand,
 } from "@/lib/voice-concierge";
+import { playVoiceChime } from "@/lib/voice-chime";
 
 type BrowserSpeechRecognition = {
   lang: string;
@@ -80,6 +81,7 @@ export function VoiceConciergeButton({
     recognition.maxAlternatives = 1;
 
     recognition.onstart = () => {
+      playVoiceChime("wake");
       setListening(true);
       setStatusText(
         'Mendengarkan… contoh: "Carikan rumah sakit di Cilegon buat kursi roda"'
@@ -93,6 +95,7 @@ export function VoiceConciergeButton({
         setStatusText("Suara belum tertangkap jelas. Coba ulangi lagi.");
         return;
       }
+      playVoiceChime("confirm");
       const parsed = parseVoiceConciergeCommand(transcript);
       setStatusText(`“${transcript}” → ${parsed.summaryText}`);
       onCommand(parsed);

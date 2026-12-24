@@ -7,6 +7,7 @@ import {
   parseVoiceConciergeCommand,
   type ParsedVoiceCommand,
 } from "@/lib/voice-concierge";
+import { playVoiceChime } from "@/lib/voice-chime";
 import { useVoiceGuide } from "./VoiceGuideProvider";
 
 type BrowserSpeechRecognition = {
@@ -257,22 +258,25 @@ export function GlobalVoiceControl() {
           const wake = extractWakeWordCommand(transcript);
           if (wake.matched) {
             if (wake.commandText.length > 0) {
+              playVoiceChime("confirm");
               armedUntilRef.current = 0;
               const parsed = parseVoiceConciergeCommand(wake.commandText);
               setStatusText(`“${transcript}” → ${parsed.summaryText}`);
               handleParsedCommand(parsed);
             } else {
-              // Hanya memanggil "Halo AksesKu" -> buka jendela 8 detik untuk perintah berikutnya
+              // Hanya memanggil "Halo AksesKu" -> bunyi chime "ding-dong!" + jendela 8 detik
+              playVoiceChime("wake");
               armedUntilRef.current = Date.now() + 8000;
-              setStatusText('Siap! Sebutkan perintahmu (mis. "Buka peta")…');
-              speak("Ya, saya mendengarkan. Sebutkan perintah Anda.", {
-                force: true,
-              });
+              setStatusText('Mendengarkan perintahmu… (mis. "Buka peta")');
+              window.setTimeout(() => {
+                speak("Ya, saya mendengarkan.", { force: true });
+              }, 240);
             }
             return;
           }
 
           if (Date.now() <= armedUntilRef.current) {
+            playVoiceChime("confirm");
             armedUntilRef.current = 0;
             const parsed = parseVoiceConciergeCommand(transcript);
             setStatusText(`“${transcript}” → ${parsed.summaryText}`);
@@ -329,6 +333,7 @@ export function GlobalVoiceControl() {
 
   const toggleStandby = useCallback(() => {
     if (standbyEnabled) {
+      playVoiceChime("off");
       disableStandby();
       setStatusText("Mode Siaga Halo AksesKu dimatikan.");
       speak("Mode siaga Halo AksesKu dimatikan.", { force: true });
@@ -344,6 +349,7 @@ export function GlobalVoiceControl() {
       return;
     }
 
+    playVoiceChime("wake");
     standbyWantedRef.current = true;
     setStandbyEnabled(true);
     try {
@@ -392,6 +398,7 @@ export function GlobalVoiceControl() {
     recognition.maxAlternatives = 1;
 
     recognition.onstart = () => {
+      playVoiceChime("wake");
       setListening(true);
       setStatusText(
         'Mendengarkan… coba: "Buka peta", "Bacakan halaman ini", atau "Unduh PDF"'
@@ -405,6 +412,7 @@ export function GlobalVoiceControl() {
         setStatusText("Suara tidak tertangkap. Ulangi perintahmu.");
         return;
       }
+      playVoiceChime("confirm");
       const wake = extractWakeWordCommand(transcript);
       const effectiveText =
         wake.matched && wake.commandText ? wake.commandText : transcript;
