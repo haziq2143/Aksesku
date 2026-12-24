@@ -25,7 +25,8 @@ export type VoicePageActionType =
   | "open_detail"
   | "add_to_route"
   | "open_google_maps"
-  | "load_sample_route";
+  | "load_sample_route"
+  | "add_first_stop";
 
 export type ParsedVoiceCommand = {
   raw: string;
@@ -265,6 +266,21 @@ export function parseVoiceConciergeCommand(
     };
   }
 
+  if (
+    /\b(tambah(?:kan)?\s*(?:hasil\s*|pilihan\s*)?(?:yang\s*)?pertama|pilih\s*(?:hasil\s*)?(?:yang\s*)?pertama|masukkan\s*(?:yang\s*)?pertama)\b/i.test(
+      normalized
+    )
+  ) {
+    return {
+      raw,
+      action: "page_action",
+      pageAction: "add_first_stop",
+      query: "",
+      preferAccessible: false,
+      summaryText: "Menambahkan hasil pencarian pertama ke rencana rute.",
+    };
+  }
+
   // Aksi spesifik tempat & rute (harus diperiksa sebelum open_route/navigate/search)
   const addNamedStopMatch =
     /^(?:tolong\s+|coba\s+)?(?:tambahkan|tambah|masukkan)\s+(?:tujuan\s+)?(.+?)\s+(?:ke\s+(?:rencana\s*)?rute|ke\s+daftar\s*rute)$/i.exec(
@@ -425,7 +441,7 @@ export function parseVoiceConciergeCommand(
     }
   }
 
-  if (/\b(reset|hapus\s*filter|bersihkan\s*pencarian|tampilkan\s*semua)\b/i.test(normalized)) {
+  if (/\b(reset|hapus\s*filter|bersihkan\s*pencarian|tampilkan\s*semua|kosongkan\s*rute|hapus\s*semua\s*tujuan|bersihkan\s*rute)\b/i.test(normalized)) {
     return {
       raw,
       action: "reset",

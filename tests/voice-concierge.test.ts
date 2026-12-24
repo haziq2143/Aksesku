@@ -139,6 +139,11 @@ describe("Voice-First Concierge NLP parser", () => {
       action: "set_profile",
       profile: "wheelchair",
     });
+    expect(parseVoiceConciergeCommand("Tambahkan yang pertama")).toMatchObject({
+      action: "page_action",
+      pageAction: "add_first_stop",
+    });
+    expect(parseVoiceConciergeCommand("Kosongkan rute").action).toBe("reset");
   });
 
   it("mendeteksi wake-word Halo AksesKu / Oke AksesKu dan mengekstrak perintah setelahnya", () => {

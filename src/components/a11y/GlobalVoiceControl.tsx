@@ -208,6 +208,7 @@ export function GlobalVoiceControl() {
   const armedUntilRef = useRef<number>(0);
 
   const isMapPage = pathname === "/map";
+  const isRoutePage = pathname === "/route";
 
   useEffect(() => {
     speakingRef.current = speaking;
@@ -258,6 +259,20 @@ export function GlobalVoiceControl() {
         return;
       }
 
+      // Jika sedang di /route, tangani pencarian, tambah tujuan, dan kosongkan rute langsung di halaman /route (jangan lempar ke /map)
+      if (
+        isRoutePage &&
+        (cmd.action === "search" ||
+          cmd.action === "reset" ||
+          cmd.action === "add_stop_by_name" ||
+          (cmd.action === "page_action" && cmd.pageAction === "add_first_stop"))
+      ) {
+        window.dispatchEvent(
+          new CustomEvent("aksesku:route-voice", { detail: cmd })
+        );
+        return;
+      }
+
       const handled = executeSharedGlobalVoiceCommand({
         cmd,
         router,
@@ -275,7 +290,7 @@ export function GlobalVoiceControl() {
       speak(`${cmd.summaryText} Membuka peta.`, { force: true });
       router.push(`/map?${params.toString()}`);
     },
-    [disableStandby, isMapPage, router, speak, stop, toggleEnabled]
+    [disableStandby, isMapPage, isRoutePage, router, speak, stop, toggleEnabled]
   );
 
   // Mesin pendengar pasif Wake-Word ("Halo AksesKu" / "Oke AksesKu")

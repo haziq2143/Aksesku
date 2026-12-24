@@ -58,6 +58,7 @@ export function RoutePlannerClient({
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] =
     useState<RouteCandidatePlace[]>(suggestedPlaces);
+  const [voiceResultsActive, setVoiceResultsActive] = useState(false);
   const [searching, setSearching] = useState(false);
 
   const [routeData, setRouteData] = useState<RouteMapData | null>(null);
@@ -69,17 +70,42 @@ export function RoutePlannerClient({
     stopsRef.current = stops;
   }, [stops]);
 
-  const addStopByVoiceQuery = useCallback(
-    async (voiceQuery: string) => {
-      const cleaned = voiceQuery.trim();
-      if (!cleaned) return;
+  const displayedResultsRef = useRef<RouteCandidatePlace[]>(suggestedPlaces);
+
+  const searchOrAddStopByVoice = useCallback(
+    async (input: {
+      query: string;
+      category?: string;
+      autoAdd: boolean;
+      rawText?: string;
+    }) => {
+      const cleaned = input.query.trim();
+      const params = new URLSearchParams({
+        profile,
+        limit: "10",
+        pageSize: "10",
+      });
+      if (cleaned) params.set("q", cleaned);
+      if (input.category) params.set("category", input.category);
+
+      if (!cleaned && !input.category) {
+        speak("Sebutkan nama fasilitas yang ingin dicari atau ditambahkan ke rute.", {
+          force: true,
+        });
+        return;
+      }
+
+      if (cleaned) {
+        setSearchQuery(cleaned);
+      }
+      setSearching(true);
+
       try {
-        const res = await fetch(
-          `/api/places?profile=${profile}&q=${encodeURIComponent(cleaned)}&limit=5&pageSize=5`,
-          { cache: "no-store" }
-        );
+        const res = await fetch(`/api/places?${params.toString()}`, {
+          cache: "no-store",
+        });
         if (!res.ok) {
-          speak("Gagal mencari fasilitas untuk ditambahkan ke rute.", {
+          speak("Gagal mencari fasilitas untuk rencana rute.", {
             force: true,
           });
           return;
@@ -95,14 +121,38 @@ export function RoutePlannerClient({
             color: string;
           }>;
         };
-        const items = Array.isArray(json.list) ? json.list : [];
-        if (items.length === 0) {
+        const mapped: RouteCandidatePlace[] = (
+          Array.isArray(json.list) ? json.list : []
+        ).map((p) => ({
+          id: p.id,
+          name: p.name,
+          categoryName: p.category.name,
+          lat: p.lat,
+          lng: p.lng,
+          score: p.score,
+          color: p.color,
+        }));
+
+        setSearchResults(mapped);
+        setVoiceResultsActive(true);
+
+        if (mapped.length === 0) {
           speak(
-            `Fasilitas dengan nama ${cleaned} tidak ditemukan untuk ditambahkan ke rute.`,
+            `Fasilitas ${cleaned || input.rawText || ""} tidak ditemukan di daftar rute.`,
             { force: true }
           );
           return;
         }
+
+        if (!input.autoAdd) {
+          const top = mapped[0];
+          speak(
+            `Ditemukan ${mapped.length} fasilitas. Hasil teratas: ${top.name}. Ucapkan tambahkan yang pertama untuk memasukkannya ke rute.`,
+            { force: true }
+          );
+          return;
+        }
+
         const currentStops = stopsRef.current;
         if (currentStops.length >= 5) {
           speak("Daftar rute sudah penuh, maksimal 5 titik tujuan.", {
@@ -111,31 +161,23 @@ export function RoutePlannerClient({
           return;
         }
         const pick =
-          items.find((item) => !currentStops.some((s) => s.id === item.id)) ??
+          mapped.find((item) => !currentStops.some((s) => s.id === item.id)) ??
           null;
         if (!pick) {
-          speak(`${items[0].name} sudah ada di daftar rute Anda.`, {
+          speak(`${mapped[0].name} sudah ada di daftar rute Anda.`, {
             force: true,
           });
           return;
         }
-        const candidate: RouteCandidatePlace = {
-          id: pick.id,
-          name: pick.name,
-          categoryName: pick.category.name,
-          lat: pick.lat,
-          lng: pick.lng,
-          score: pick.score,
-          color: pick.color,
-        };
+
         setErrorMsg(null);
         setStops((prev) =>
-          prev.some((s) => s.id === candidate.id) || prev.length >= 5
+          prev.some((s) => s.id === pick.id) || prev.length >= 5
             ? prev
-            : [...prev, candidate]
+            : [...prev, pick]
         );
         speak(
-          `${candidate.name} berhasil ditambahkan ke rencana rute.${
+          `${pick.name} berhasil ditambahkan ke rencana rute.${
             currentStops.length + 1 >= 2
               ? " Sedang menghitung skor rute dan hambatan."
               : " Tambahkan satu tujuan lagi untuk menganalisis rute."
@@ -146,12 +188,14 @@ export function RoutePlannerClient({
         speak("Terjadi gangguan jaringan saat mencari tujuan rute.", {
           force: true,
         });
+      } finally {
+        setSearching(false);
       }
     },
     [profile, speak]
   );
 
-  // Tangkap perintah suara "Tambahkan [nama] ke rute" (baik saat sudah di /route maupun pindahan dari halaman lain)
+  // Tangkap perintah suara di halaman /route (cari fasilitas, tambah tujuan, tambah hasil pertama, kosongkan rute)
   useEffect(() => {
     let pendingTimer: number | null = null;
     try {
@@ -161,7 +205,7 @@ export function RoutePlannerClient({
       if (pending) {
         window.sessionStorage.removeItem("aksesku_pending_route_query");
         pendingTimer = window.setTimeout(() => {
-          void addStopByVoiceQuery(pending);
+          void searchOrAddStopByVoice({ query: pending, autoAdd: true });
         }, 0);
       }
     } catch {
@@ -170,8 +214,68 @@ export function RoutePlannerClient({
 
     function onRouteVoice(event: Event) {
       const custom = event as CustomEvent<ParsedVoiceCommand>;
-      if (custom.detail?.action === "add_stop_by_name" && custom.detail.query) {
-        void addStopByVoiceQuery(custom.detail.query);
+      const cmd = custom.detail;
+      if (!cmd) return;
+
+      if (cmd.action === "reset") {
+        setStops([]);
+        setSearchQuery("");
+        setVoiceResultsActive(false);
+        setErrorMsg(null);
+        speak("Daftar tujuan rute dikosongkan.", { force: true });
+        return;
+      }
+
+      if (cmd.action === "page_action" && cmd.pageAction === "add_first_stop") {
+        const currentStops = stopsRef.current;
+        if (currentStops.length >= 5) {
+          speak("Daftar rute sudah penuh, maksimal 5 titik tujuan.", {
+            force: true,
+          });
+          return;
+        }
+        const candidate =
+          displayedResultsRef.current.find(
+            (item) => !currentStops.some((s) => s.id === item.id)
+          ) ?? null;
+        if (!candidate) {
+          speak("Tidak ada fasilitas baru di daftar untuk ditambahkan.", {
+            force: true,
+          });
+          return;
+        }
+        setErrorMsg(null);
+        setStops((prev) =>
+          prev.some((s) => s.id === candidate.id) || prev.length >= 5
+            ? prev
+            : [...prev, candidate]
+        );
+        speak(`${candidate.name} ditambahkan ke rencana rute.`, { force: true });
+        return;
+      }
+
+      if (cmd.action === "add_stop_by_name" && cmd.query) {
+        void searchOrAddStopByVoice({
+          query: cmd.query,
+          autoAdd: true,
+          rawText: cmd.raw,
+        });
+        return;
+      }
+
+      if (cmd.action === "search") {
+        const wantsDirectAdd =
+          /\b(tambah(?:kan)?|masukkan|pilih)\b/i.test(cmd.raw);
+        const cleanedAddQuery = cmd.raw
+          .replace(/^(?:tolong\s+|coba\s+)?(?:tambahkan|tambah|masukkan|pilih|cari(?:kan)?|cariin)\s+/i, "")
+          .trim();
+        const effectiveQuery = cmd.query || cleanedAddQuery;
+        void searchOrAddStopByVoice({
+          query: effectiveQuery,
+          category: cmd.category,
+          autoAdd: wantsDirectAdd,
+          rawText: cmd.raw,
+        });
       }
     }
     window.addEventListener("aksesku:route-voice", onRouteVoice);
@@ -181,7 +285,7 @@ export function RoutePlannerClient({
       }
       window.removeEventListener("aksesku:route-voice", onRouteVoice);
     };
-  }, [addStopByVoiceQuery]);
+  }, [searchOrAddStopByVoice, speak]);
 
   // Cari fasilitas publik live dari /api/places
   useEffect(() => {
@@ -323,9 +427,11 @@ export function RoutePlannerClient({
     setStops(suggestedPlaces.slice(0, Math.min(3, suggestedPlaces.length)));
   }
 
-  const displayedSearchResults = searchQuery.trim()
-    ? searchResults
-    : suggestedPlaces;
+  const displayedSearchResults =
+    searchQuery.trim() || voiceResultsActive ? searchResults : suggestedPlaces;
+  useEffect(() => {
+    displayedResultsRef.current = displayedSearchResults;
+  }, [displayedSearchResults]);
   const activeRouteData = stops.length >= 2 ? routeData : null;
 
   const activeProfileName =
@@ -515,7 +621,10 @@ export function RoutePlannerClient({
                 label="Nama fasilitas di Indonesia"
                 placeholder="Cari mis. RS, stasiun, Cilegon, mal…"
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(e) => {
+                  setVoiceResultsActive(false);
+                  setSearchQuery(e.target.value);
+                }}
               />
             </div>
 
