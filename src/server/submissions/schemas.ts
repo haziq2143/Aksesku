@@ -43,6 +43,15 @@ const aiAuditContextSchema = z
   .object({
     photoQuality: z.enum(["clear", "blurry", "irrelevant"]),
     qualityReason: z.string().trim().max(320).optional(),
+    authenticityWarning: z.string().trim().max(260).nullable().optional(),
+    hazard: z
+      .object({
+        detected: z.boolean(),
+        severity: z.enum(["critical", "moderate"]),
+        title: z.string().trim().max(120),
+      })
+      .nullable()
+      .optional(),
     detectedSummary: z.string().trim().max(480),
     suggestions: z
       .array(

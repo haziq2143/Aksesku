@@ -311,6 +311,8 @@ export async function submitChecklistService(
     ? evaluateSubmissionAgainstAi({
         photoQuality: aiAudit.photoQuality,
         qualityReason: aiAudit.qualityReason,
+        authenticityWarning: aiAudit.authenticityWarning,
+        hazard: aiAudit.hazard,
         detectedSummary: aiAudit.detectedSummary,
         aiSuggestions: aiAudit.suggestions,
         submittedAnswers: answers,

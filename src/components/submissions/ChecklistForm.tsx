@@ -8,6 +8,8 @@ import {
   type AnswerApiValue,
 } from "@/config/scoring";
 import { submitChecklist } from "@/actions/submissions";
+import { createIssueReport } from "@/actions/issues";
+import type { IssueCategoryApiCode, IssueSeverityApiCode } from "@/config/issues";
 import { scrollToTopRespectingMotion } from "@/lib/scroll";
 import {
   Button,
@@ -25,6 +27,14 @@ type ChecklistFormProps = {
 type AiAuditState = {
   photoQuality: "clear" | "blurry" | "irrelevant";
   qualityReason: string;
+  authenticityWarning: string | null;
+  hazard: {
+    detected: boolean;
+    severity: IssueSeverityApiCode;
+    category: IssueCategoryApiCode;
+    title: string;
+    description: string;
+  } | null;
   detectedSummary: string;
   suggestions: Array<{
     code: string;
@@ -129,6 +139,8 @@ export function ChecklistForm({
   const [analyzingAi, setAnalyzingAi] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
   const [aiAudit, setAiAudit] = useState<AiAuditState | null>(null);
+  const [reportingHazard, setReportingHazard] = useState(false);
+  const [hazardFeedback, setHazardFeedback] = useState<string | null>(null);
 
   const groupedCriteria = useMemo(
     () =>
@@ -243,6 +255,39 @@ export function ChecklistForm({
     }
   }
 
+  async function handleReportAiHazard() {
+    if (!aiAudit?.hazard) return;
+    setReportingHazard(true);
+    setHazardFeedback(null);
+    try {
+      const res = await createIssueReport({
+        placeId,
+        category: aiAudit.hazard.category,
+        severity: aiAudit.hazard.severity,
+        isTemporary: true,
+        durationHours: 72,
+        title: aiAudit.hazard.title.length >= 5
+          ? aiAudit.hazard.title
+          : `Bahaya di ${placeName}`,
+        description:
+          aiAudit.hazard.description.length >= 10
+            ? aiAudit.hazard.description
+            : aiAudit.detectedSummary,
+      });
+      if (res.ok) {
+        setHazardFeedback(
+          "Peringatan bahaya terkirim ke moderasi admin agar pengguna lain diperingatkan."
+        );
+      } else {
+        setHazardFeedback(res.error.message);
+      }
+    } catch {
+      setHazardFeedback("Gagal mengirim peringatan bahaya.");
+    } finally {
+      setReportingHazard(false);
+    }
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setFormError(null);
@@ -267,6 +312,14 @@ export function ChecklistForm({
           ? {
               photoQuality: aiAudit.photoQuality,
               qualityReason: aiAudit.qualityReason,
+              authenticityWarning: aiAudit.authenticityWarning,
+              hazard: aiAudit.hazard
+                ? {
+                    detected: aiAudit.hazard.detected,
+                    severity: aiAudit.hazard.severity,
+                    title: aiAudit.hazard.title,
+                  }
+                : null,
               detectedSummary: aiAudit.detectedSummary,
               suggestions: aiAudit.suggestions.map((s) => ({
                 code: s.code,
@@ -445,6 +498,39 @@ export function ChecklistForm({
               {aiAudit.detectedSummary}
             </p>
             <p className="text-xs text-ink-muted">{aiAudit.qualityReason}</p>
+
+            {aiAudit.authenticityWarning && (
+              <div className="rounded-control border border-score-fair bg-score-fair-tint px-3 py-2 text-xs font-bold text-ink">
+                ⚠ {aiAudit.authenticityWarning}
+              </div>
+            )}
+
+            {aiAudit.hazard?.detected && (
+              <div className="space-y-2 rounded-control border-2 border-score-hard bg-score-hard-tint p-3.5 text-sm">
+                <p className="font-bold text-score-hard">
+                  ⚠ BAHAYA KESELAMATAN TERDETEKSI AI:{" "}
+                  <span className="text-ink">{aiAudit.hazard.title}</span>
+                </p>
+                <p className="text-xs text-ink">{aiAudit.hazard.description}</p>
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <Button
+                    type="button"
+                    variant="danger-outline"
+                    loading={reportingHazard}
+                    loadingLabel="Mengirim peringatan..."
+                    onClick={handleReportAiHazard}
+                  >
+                    Laporkan sebagai Hambatan Kritis
+                  </Button>
+                  {hazardFeedback && (
+                    <span className="text-xs font-bold text-ink">
+                      {hazardFeedback}
+                    </span>
+                  )}
+                </div>
+              </div>
+            )}
+
             {aiAudit.photoQuality === "clear" && aiAudit.suggestions.length > 0 && (
               <p className="text-xs text-primary">
                 ✓ Draf jawaban sudah diisi pada checklist di bawah. Silakan cek

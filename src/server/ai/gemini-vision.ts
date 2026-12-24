@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { CRITERIA, type AnswerApiValue } from "@/config/scoring";
+import type { IssueCategoryApiCode, IssueSeverityApiCode } from "@/config/issues";
 
 export type AiPhotoQuality = "clear" | "blurry" | "irrelevant";
 
@@ -10,10 +11,20 @@ export type AiCriterionSuggestion = {
   reason: string;
 };
 
+export type AiSafetyHazard = {
+  detected: boolean;
+  severity: IssueSeverityApiCode;
+  category: IssueCategoryApiCode;
+  title: string;
+  description: string;
+};
+
 export type AiPhotoAuditResult = {
   photoQuality: AiPhotoQuality;
   qualityReason: string;
   detectedSummary: string;
+  authenticityWarning: string | null;
+  hazard: AiSafetyHazard | null;
   suggestions: AiCriterionSuggestion[];
   modelUsed: string;
 };
@@ -59,6 +70,39 @@ const geminiSuggestionSchema = z.object({
     .transform((v) => (v ?? "").trim().slice(0, 260)),
 });
 
+const geminiHazardSchema = z
+  .object({
+    detected: z.boolean().catch(false),
+    severity: z
+      .string()
+      .transform((v) => v.trim().toLowerCase())
+      .pipe(z.enum(["critical", "moderate"]))
+      .catch("critical"),
+    category: z
+      .string()
+      .transform((v) => v.trim().toLowerCase())
+      .pipe(
+        z.enum([
+          "guiding_block",
+          "ramp_or_access",
+          "elevator_or_lift",
+          "toilet",
+          "crossing_or_path",
+          "other",
+        ])
+      )
+      .catch("other"),
+    title: z
+      .string()
+      .nullish()
+      .transform((v) => (v ?? "").trim().slice(0, 120)),
+    description: z
+      .string()
+      .nullish()
+      .transform((v) => (v ?? "").trim().slice(0, 400)),
+  })
+  .nullish();
+
 const geminiAuditPayloadSchema = z.object({
   photo_quality: z
     .string()
@@ -68,10 +112,18 @@ const geminiAuditPayloadSchema = z.object({
     .string()
     .nullish()
     .transform((v) => (v ?? "").trim().slice(0, 320)),
+  authenticity_warning: z
+    .string()
+    .nullish()
+    .transform((v) => {
+      const cleaned = (v ?? "").trim().slice(0, 260);
+      return cleaned.length > 0 ? cleaned : null;
+    }),
   detected_summary: z
     .string()
     .nullish()
     .transform((v) => (v ?? "Analisis visual selesai.").trim().slice(0, 480)),
+  hazard: geminiHazardSchema,
   suggestions: z.array(geminiSuggestionSchema).catch([]),
 });
 
@@ -125,16 +177,21 @@ export function buildGeminiAuditPrompt(placeName: string): string {
   ).join("\n");
 
   return [
-    `Anda adalah auditor aksesibilitas fasilitas publik untuk platform AksesKu di Indonesia.`,
+    `Anda adalah auditor keselamatan & aksesibilitas fasilitas publik untuk platform AksesKu di Indonesia.`,
     `Analisis foto yang diunggah untuk fasilitas: "${placeName}".`,
+    ``,
+    `ATURAN KETAT KESELAMATAN (WAJIB DIPATUHI):`,
+    `- Jika fasilitas terlihat ADA namun membahayakan atau terhalang objek fisik (contoh: guiding block ditabrak/terhalang tiang listrik, kotak panel listrik menonjol setinggi kepala/dada di atas guiding block, motor parkir di atas jalur, pot/pohon menghalangi jalur kursi roda, ramp curam mengarah ke selokan/jalan tanpa pengaman), NILAI WAJIB "no" (TIDAK aman), BUKAN "yes" dan BUKAN "partial"!`,
+    `- Periksa juga apakah foto mengandung watermark media/berita/stok (mis. Kompas, Detik, Shutterstock, ikon screenshot). Jika ya, isi "authenticity_warning" dengan peringatan singkat bahwa foto tampak merupakan foto media/repost, bukan foto kamera lapangan langsung.`,
     ``,
     `Tugas Anda:`,
     `1. Evaluasi kualitas & relevansi foto sebagai "photo_quality":`,
-    `   - "clear": foto cukup jelas dan menampilkan area/fasilitas bangunan (pintu masuk, ramp, tangga, koridor, lift, toilet, papan informasi, parkir, dsb.).`,
+    `   - "clear": foto cukup jelas dan menampilkan area/fasilitas publik (trotoar, ramp, tangga, koridor, lift, toilet, pintu, parkir, dsb.).`,
     `   - "blurry": foto sangat buram, gelap ekstrem, atau objek tidak terbaca.`,
     `   - "irrelevant": foto tidak berkaitan dengan fasilitas publik / spam / selfie wajah / meme / layar kosong.`,
-    `2. Tulis "detected_summary" (maks 2 kalimat Bahasa Indonesia) mengenai apa yang tampak pada foto (mis. ramp, handrail, guiding block, tangga tanpa pegangan, lebar pintu, dsb.).`,
-    `3. Berikan "suggestions" HANYA untuk kriteria A1–F2 di bawah yang buktinya benar-benar terlihat di foto ini (nilai "yes", "partial", atau "no" beserta alasan singkat Bahasa Indonesia). Kriteria yang tidak tampak di foto jangan diarang atau cukup lewati.`,
+    `2. Tulis "detected_summary" (maks 2 kalimat Bahasa Indonesia) mengenai apa yang tampak pada foto termasuk potensi bahaya jika ada.`,
+    `3. Isi "hazard" dengan "detected": true jika ada bahaya keselamatan atau hambatan fisik nyata pada jalur/fasilitas (mis. guiding block menabrak tiang/kotak panel menonjol, trotoar terhalang, ramp rusak), atau "detected": false jika aman.`,
+    `4. Berikan "suggestions" HANYA untuk kriteria A1–F2 di bawah yang buktinya benar-benar terlihat di foto ini (nilai "yes", "partial", atau "no" beserta alasan singkat). Kriteria yang tidak tampak di foto cukup lewati.`,
     ``,
     `Daftar 17 kriteria AksesKu:`,
     criteriaLines,
@@ -143,9 +200,17 @@ export function buildGeminiAuditPrompt(placeName: string): string {
     `{`,
     `  "photo_quality": "clear" | "blurry" | "irrelevant",`,
     `  "quality_reason": "alasan singkat kualitas/relevansi foto",`,
-    `  "detected_summary": "ringkasan visual fasilitas",`,
+    `  "authenticity_warning": null atau "Terlihat watermark media/berita (...) - verifikasi keaslian foto lapangan.",`,
+    `  "detected_summary": "ringkasan visual fasilitas dan bahaya bila ada",`,
+    `  "hazard": {`,
+    `    "detected": true | false,`,
+    `    "severity": "critical" | "moderate",`,
+    `    "category": "guiding_block" | "ramp_or_access" | "elevator_or_lift" | "toilet" | "crossing_or_path" | "other",`,
+    `    "title": "ringkasan singkat bahaya (mis. Guiding block terhalang tiang & kotak panel)",`,
+    `    "description": "penjelasan risiko bagi pengguna disabilitas di foto"`,
+    `  },`,
     `  "suggestions": [`,
-    `    { "code": "A1", "value": "no", "confidence": 0.9, "reason": "Hanya terlihat 4 anak tangga tanpa ramp." }`,
+    `    { "code": "D1", "value": "no", "confidence": 0.95, "reason": "Guiding block terhalang tiang dan kotak panel listrik menonjol yang berbahaya bagi tunanetra." }`,
     `  ]`,
     `}`,
   ].join("\n");
@@ -205,11 +270,25 @@ export function parseGeminiAuditResponse(
     });
   }
 
+  const hazard =
+    validated.hazard && validated.hazard.detected && validated.hazard.title
+      ? {
+          detected: true,
+          severity: validated.hazard.severity,
+          category: validated.hazard.category,
+          title: validated.hazard.title,
+          description:
+            validated.hazard.description || validated.detected_summary,
+        }
+      : null;
+
   return {
     photoQuality: validated.photo_quality,
     qualityReason:
       validated.quality_reason || "Foto selesai diperiksa oleh AI.",
     detectedSummary: validated.detected_summary,
+    authenticityWarning: validated.authenticity_warning ?? null,
+    hazard,
     suggestions: Array.from(deduped.values()),
     modelUsed,
   };
@@ -223,6 +302,12 @@ export function parseGeminiAuditResponse(
 export function evaluateSubmissionAgainstAi(input: {
   photoQuality: AiPhotoQuality;
   qualityReason?: string;
+  authenticityWarning?: string | null;
+  hazard?: {
+    detected: boolean;
+    severity?: string;
+    title?: string;
+  } | null;
   detectedSummary: string;
   aiSuggestions: ReadonlyArray<{
     code: string;
@@ -232,6 +317,17 @@ export function evaluateSubmissionAgainstAi(input: {
   submittedAnswers: Readonly<Record<string, AnswerApiValue>>;
 }): ComputedSubmissionAiReport {
   const flags: string[] = [];
+
+  if (input.hazard?.detected && input.hazard.title) {
+    flags.push(
+      `Bahaya keselamatan terdeteksi AI (${
+        input.hazard.severity === "critical" ? "KRITIS" : "SEDANG"
+      }): ${input.hazard.title}`
+    );
+  }
+  if (input.authenticityWarning) {
+    flags.push(`Keaslian foto perlu dicek: ${input.authenticityWarning}`);
+  }
 
   if (input.photoQuality === "blurry") {
     flags.push(
