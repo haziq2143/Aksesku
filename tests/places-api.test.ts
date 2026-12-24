@@ -6,6 +6,7 @@ import {
   parsePlacesQuery,
   toPlaceMarker,
 } from "@/server/places/places-query-schema";
+import { tokenizePlaceSearchQuery } from "@/server/places/list-places";
 
 describe("GET /api/places query validation", () => {
   it("defaults to wheelchair profile and limit 100 when empty", () => {
@@ -105,6 +106,20 @@ describe("GET /api/places query validation", () => {
     expect(
       parsePlacesQuery(new URLSearchParams({ page: "2", pageSize: "100" })).ok
     ).toBe(true);
+  });
+
+  it("menokenisasi kata pencarian dengan tanda hubung dan duplikat (mis. 'alun alun' -> ['alun'])", () => {
+    expect(tokenizePlaceSearchQuery("alun alun")).toEqual(["alun"]);
+    expect(tokenizePlaceSearchQuery("Alun-Alun Cilegon")).toEqual([
+      "Alun",
+      "Cilegon",
+    ]);
+    expect(tokenizePlaceSearchQuery("  rsud, kota/cilegon  ")).toEqual([
+      "rsud",
+      "kota",
+      "cilegon",
+    ]);
+    expect(tokenizePlaceSearchQuery("   ")).toEqual([]);
   });
 });
 

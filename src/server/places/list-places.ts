@@ -29,6 +29,27 @@ export type PlacesResponse = {
   meta: PlacesResponseMeta;
 };
 
+export function tokenizePlaceSearchQuery(rawQuery: string): string[] {
+  const cleaned = rawQuery
+    .trim()
+    .replace(/[-_/.,]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!cleaned) return [];
+
+  const seen = new Set<string>();
+  const tokens: string[] = [];
+  for (const part of cleaned.split(" ")) {
+    const token = part.trim();
+    const lower = token.toLowerCase();
+    if (!token || seen.has(lower)) continue;
+    seen.add(lower);
+    tokens.push(token);
+    if (tokens.length >= 6) break;
+  }
+  return tokens;
+}
+
 function buildPlaceWhere(
   query: ParsedPlacesQuery,
   options: { applyBbox: boolean }
@@ -38,10 +59,25 @@ function buildPlaceWhere(
   };
 
   if (query.q) {
-    where.name = {
-      contains: query.q,
-      mode: "insensitive",
-    };
+    const tokens = tokenizePlaceSearchQuery(query.q);
+    if (tokens.length > 0) {
+      where.AND = tokens.map((token) => ({
+        OR: [
+          {
+            name: {
+              contains: token,
+              mode: "insensitive",
+            },
+          },
+          {
+            address: {
+              contains: token,
+              mode: "insensitive",
+            },
+          },
+        ],
+      }));
+    }
   }
 
   if (query.category) {
