@@ -11,6 +11,7 @@ export type VoiceConciergeAction =
   | "read_page"
   | "stop_speaking"
   | "toggle_voice_guide"
+  | "stop_standby"
   | "scroll"
   | "page_action";
 
@@ -106,6 +107,28 @@ const FILLER_PHRASES = [
   /\b(rumah\s*sakit|puskesmas|klinik|stasiun|terminal|halte|kampus|sekolah|universitas|kantor\s*layanan|kantor|perpustakaan|taman\s*baca|taman|pasar|pusat\s*belanja|mal|mall|kafe|cafe|restoran|tempat\s*ibadah|masjid|gereja)\b/gi,
 ];
 
+const WAKE_WORD_REGEX =
+  /\b(?:halo|hallo|hello|hai|hey|hei|oke|ok|okay)\s+(?:akses\s*ku|aksesku|akses\s*ke)\b[,\s.:!?-]*(.*)$/i;
+
+/**
+ * Mendeteksi kata panggil ("Halo AksesKu" / "Oke AksesKu" / "Hai AksesKu")
+ * pada transkrip suara mode siaga terus-menerus.
+ */
+export function extractWakeWordCommand(rawTranscript: string): {
+  matched: boolean;
+  commandText: string;
+} {
+  const cleaned = rawTranscript.trim();
+  const match = WAKE_WORD_REGEX.exec(cleaned);
+  if (!match) {
+    return { matched: false, commandText: "" };
+  }
+  return {
+    matched: true,
+    commandText: (match[1] ?? "").trim(),
+  };
+}
+
 /**
  * Mem-parsing kalimat suara Bahasa Indonesia menjadi filter peta AksesKu
  * secara deterministik (tanpa memerlukan LLM/biaya API).
@@ -115,6 +138,16 @@ export function parseVoiceConciergeCommand(
 ): ParsedVoiceCommand {
   const raw = rawTranscript.trim();
   const normalized = raw.replace(/[.,?!;:"']/g, " ").replace(/\s+/g, " ").trim();
+
+  if (/\b(matikan|hentikan|nonaktifkan)\s*(mode\s*)?(siaga|mikrofon|mic|halo\s*akses\s*ku)\b/i.test(normalized)) {
+    return {
+      raw,
+      action: "stop_standby",
+      query: "",
+      preferAccessible: false,
+      summaryText: "Mode siaga Halo AksesKu dimatikan.",
+    };
+  }
 
   if (/\b(diam|berhenti\s*bicara|stop\s*suara|hentikan\s*suara|senyap)\b/i.test(normalized)) {
     return {

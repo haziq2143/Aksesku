@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildVoiceConciergeReply,
+  extractWakeWordCommand,
   parseVoiceConciergeCommand,
   pickBestVoicePlace,
 } from "@/lib/voice-concierge";
@@ -93,6 +94,30 @@ describe("Voice-First Concierge NLP parser", () => {
     expect(parseVoiceConciergeCommand("Laporkan hambatan")).toMatchObject({
       action: "page_action",
       pageAction: "report_issue",
+    });
+  });
+
+  it("mendeteksi wake-word Halo AksesKu / Oke AksesKu dan mengekstrak perintah setelahnya", () => {
+    expect(
+      extractWakeWordCommand("Halo AksesKu, carikan rumah sakit di Cilegon")
+    ).toEqual({
+      matched: true,
+      commandText: "carikan rumah sakit di Cilegon",
+    });
+
+    expect(extractWakeWordCommand("Oke akses ku buka peta")).toEqual({
+      matched: true,
+      commandText: "buka peta",
+    });
+
+    expect(extractWakeWordCommand("Halo AksesKu")).toEqual({
+      matched: true,
+      commandText: "",
+    });
+
+    expect(extractWakeWordCommand("Obrolan biasa tanpa kata panggil")).toEqual({
+      matched: false,
+      commandText: "",
     });
   });
 

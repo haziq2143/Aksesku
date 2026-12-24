@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  extractWakeWordCommand,
   parseVoiceConciergeCommand,
   type ParsedVoiceCommand,
 } from "@/lib/voice-concierge";
@@ -21,12 +22,17 @@ type BrowserSpeechRecognition = {
   onerror: ((event: { error?: string }) => void) | null;
   onresult:
     | ((event: {
-        results: ArrayLike<ArrayLike<{ transcript?: string }>>;
+        resultIndex?: number;
+        results: ArrayLike<
+          ArrayLike<{ transcript?: string }> & { isFinal?: boolean }
+        >;
       }) => void)
     | null;
 };
 
 type SpeechRecognitionCtor = new () => BrowserSpeechRecognition;
+
+const STANDBY_STORAGE_KEY = "aksesku_voice_standby_enabled";
 
 function getSpeechRecognitionCtor(): SpeechRecognitionCtor | null {
   if (typeof window === "undefined") return null;
@@ -102,7 +108,8 @@ export function executeSharedGlobalVoiceCommand(input: {
     const firstPara = document.querySelector("main p")?.textContent?.trim();
     const fallbackText = [h1, firstPara].filter(Boolean).join(". ");
     speak(
-      fallbackText || "Halaman AksesKu aktif. Sebutkan perintah seperti buka peta atau buka rencana rute.",
+      fallbackText ||
+        "Halaman AksesKu aktif. Sebutkan perintah seperti buka peta atau buka rencana rute.",
       { force: true }
     );
     return true;
@@ -129,25 +136,70 @@ export function executeSharedGlobalVoiceCommand(input: {
 }
 
 /**
- * Kendali Suara Global (hands-free) untuk seluruh halaman non-/map.
- * Di /map, tombol mikrofon & pintasan Alt+M ditangani langsung oleh
- * VoiceConciergeButton agar terintegrasi dengan filter & kamera peta.
+ * Kendali Suara Global + Mode Siaga Wake-Word ("Halo AksesKu" / "Oke AksesKu").
+ * - Sekali dinyalakan, mikrofon menyimak secara pasif tanpa perlu klik lagi.
+ * - Dilengkapi anti-echo (mengabaikan input saat TTS sedang berbicara).
  */
 export function GlobalVoiceControl() {
   const pathname = usePathname();
   const router = useRouter();
-  const { speak, stop, toggleEnabled } = useVoiceGuide();
+  const { speaking, speak, stop, toggleEnabled } = useVoiceGuide();
 
   const [listening, setListening] = useState(false);
+  const [standbyEnabled, setStandbyEnabled] = useState(false);
   const [statusText, setStatusText] = useState<string | null>(null);
   const [textModeOpen, setTextModeOpen] = useState(false);
   const [textInput, setTextInput] = useState("");
-  const recognitionRef = useRef<BrowserSpeechRecognition | null>(null);
+
+  const oneShotRef = useRef<BrowserSpeechRecognition | null>(null);
+  const standbyRef = useRef<BrowserSpeechRecognition | null>(null);
+  const standbyWantedRef = useRef(false);
+  const speakingRef = useRef(false);
+  const armedUntilRef = useRef<number>(0);
 
   const isMapPage = pathname === "/map";
 
+  useEffect(() => {
+    speakingRef.current = speaking;
+  }, [speaking]);
+
+  const disableStandby = useCallback(() => {
+    standbyWantedRef.current = false;
+    setStandbyEnabled(false);
+    try {
+      window.sessionStorage.removeItem(STANDBY_STORAGE_KEY);
+    } catch {
+      // Abaikan
+    }
+    try {
+      standbyRef.current?.abort();
+    } catch {
+      // Abaikan
+    }
+    standbyRef.current = null;
+  }, []);
+
   const handleParsedCommand = useCallback(
     (cmd: ParsedVoiceCommand) => {
+      if (cmd.action === "stop_standby") {
+        disableStandby();
+        speak(cmd.summaryText, { force: true });
+        return;
+      }
+
+      // Jika sedang di /map, delegasikan perintah peta langsung ke AccessibilityMapExplorer
+      if (
+        isMapPage &&
+        (cmd.action === "search" ||
+          cmd.action === "toggle_heatmap" ||
+          cmd.action === "reset")
+      ) {
+        window.dispatchEvent(
+          new CustomEvent("aksesku:voice-command", { detail: cmd })
+        );
+        return;
+      }
+
       const handled = executeSharedGlobalVoiceCommand({
         cmd,
         router,
@@ -157,7 +209,6 @@ export function GlobalVoiceControl() {
       });
       if (handled) return;
 
-      // Perintah pencarian lokasi atau layer peta dari halaman mana saja -> pindah ke /map
       const params = new URLSearchParams();
       if (cmd.profile) params.set("profile", cmd.profile);
       if (cmd.category) params.set("category", cmd.category);
@@ -166,22 +217,162 @@ export function GlobalVoiceControl() {
       speak(`${cmd.summaryText} Membuka peta.`, { force: true });
       router.push(`/map?${params.toString()}`);
     },
-    [router, speak, stop, toggleEnabled]
+    [disableStandby, isMapPage, router, speak, stop, toggleEnabled]
   );
 
-  const stopListening = useCallback(() => {
+  // Mesin pendengar pasif Wake-Word ("Halo AksesKu" / "Oke AksesKu")
+  useEffect(() => {
+    if (!standbyEnabled) {
+      return;
+    }
+
+    const Ctor = getSpeechRecognitionCtor();
+    if (!Ctor) {
+      return;
+    }
+
+    let cancelled = false;
+    let restartTimer: number | null = null;
+
+    const startLoop = () => {
+      if (cancelled || !standbyWantedRef.current) return;
+
+      const rec = new Ctor();
+      rec.lang = "id-ID";
+      rec.continuous = true;
+      rec.interimResults = false;
+      rec.maxAlternatives = 1;
+
+      rec.onresult = (event) => {
+        // Anti-echo: abaikan transkrip saat browser sendiri sedang membacakan TTS
+        if (speakingRef.current) return;
+
+        const startIdx = event.resultIndex ?? 0;
+        for (let i = startIdx; i < event.results.length; i += 1) {
+          const item = event.results[i];
+          if (item.isFinal === false) continue;
+          const transcript = item?.[0]?.transcript?.trim() ?? "";
+          if (!transcript) continue;
+
+          const wake = extractWakeWordCommand(transcript);
+          if (wake.matched) {
+            if (wake.commandText.length > 0) {
+              armedUntilRef.current = 0;
+              const parsed = parseVoiceConciergeCommand(wake.commandText);
+              setStatusText(`“${transcript}” → ${parsed.summaryText}`);
+              handleParsedCommand(parsed);
+            } else {
+              // Hanya memanggil "Halo AksesKu" -> buka jendela 8 detik untuk perintah berikutnya
+              armedUntilRef.current = Date.now() + 8000;
+              setStatusText('Siap! Sebutkan perintahmu (mis. "Buka peta")…');
+              speak("Ya, saya mendengarkan. Sebutkan perintah Anda.", {
+                force: true,
+              });
+            }
+            return;
+          }
+
+          if (Date.now() <= armedUntilRef.current) {
+            armedUntilRef.current = 0;
+            const parsed = parseVoiceConciergeCommand(transcript);
+            setStatusText(`“${transcript}” → ${parsed.summaryText}`);
+            handleParsedCommand(parsed);
+            return;
+          }
+        }
+      };
+
+      rec.onerror = (event) => {
+        if (
+          event.error === "not-allowed" ||
+          event.error === "service-not-allowed"
+        ) {
+          standbyWantedRef.current = false;
+          setStandbyEnabled(false);
+          setStatusText(
+            "Izin mikrofon ditolak browser. Mode Siaga Halo AksesKu dimatikan."
+          );
+          setTextModeOpen(true);
+        }
+      };
+
+      rec.onend = () => {
+        standbyRef.current = null;
+        if (!cancelled && standbyWantedRef.current) {
+          restartTimer = window.setTimeout(startLoop, 450);
+        }
+      };
+
+      standbyRef.current = rec;
+      try {
+        rec.start();
+      } catch {
+        restartTimer = window.setTimeout(startLoop, 1000);
+      }
+    };
+
+    startLoop();
+
+    return () => {
+      cancelled = true;
+      if (restartTimer !== null) {
+        window.clearTimeout(restartTimer);
+      }
+      try {
+        standbyRef.current?.abort();
+      } catch {
+        // Abaikan
+      }
+      standbyRef.current = null;
+    };
+  }, [standbyEnabled, handleParsedCommand, speak]);
+
+  const toggleStandby = useCallback(() => {
+    if (standbyEnabled) {
+      disableStandby();
+      setStatusText("Mode Siaga Halo AksesKu dimatikan.");
+      speak("Mode siaga Halo AksesKu dimatikan.", { force: true });
+      return;
+    }
+
+    const Ctor = getSpeechRecognitionCtor();
+    if (!Ctor) {
+      setTextModeOpen(true);
+      setStatusText(
+        "Browser ini belum mendukung Mode Siaga suara. Gunakan tombol Aa untuk mengetik perintah."
+      );
+      return;
+    }
+
+    standbyWantedRef.current = true;
+    setStandbyEnabled(true);
     try {
-      recognitionRef.current?.stop();
+      window.sessionStorage.setItem(STANDBY_STORAGE_KEY, "1");
     } catch {
       // Abaikan
     }
-    recognitionRef.current = null;
+    setStatusText(
+      'Mode Siaga aktif! Ucapkan "Halo AksesKu, buka peta" atau "Oke AksesKu, bacakan halaman ini".'
+    );
+    speak(
+      "Mode siaga aktif. Mulai sekarang cukup ucapkan Halo AksesKu diikuti perintah Anda.",
+      { force: true }
+    );
+  }, [disableStandby, speak, standbyEnabled]);
+
+  const stopOneShot = useCallback(() => {
+    try {
+      oneShotRef.current?.stop();
+    } catch {
+      // Abaikan
+    }
+    oneShotRef.current = null;
     setListening(false);
   }, []);
 
-  const startListening = useCallback(() => {
+  const startOneShot = useCallback(() => {
     if (listening) {
-      stopListening();
+      stopOneShot();
       return;
     }
 
@@ -214,7 +405,10 @@ export function GlobalVoiceControl() {
         setStatusText("Suara tidak tertangkap. Ulangi perintahmu.");
         return;
       }
-      const parsed = parseVoiceConciergeCommand(transcript);
+      const wake = extractWakeWordCommand(transcript);
+      const effectiveText =
+        wake.matched && wake.commandText ? wake.commandText : transcript;
+      const parsed = parseVoiceConciergeCommand(effectiveText);
       setStatusText(`“${transcript}” → ${parsed.summaryText}`);
       handleParsedCommand(parsed);
     };
@@ -233,56 +427,89 @@ export function GlobalVoiceControl() {
 
     recognition.onend = () => {
       setListening(false);
-      recognitionRef.current = null;
+      oneShotRef.current = null;
     };
 
-    recognitionRef.current = recognition;
+    oneShotRef.current = recognition;
     try {
       recognition.start();
     } catch {
       setListening(false);
       setStatusText("Gagal mengaktifkan mikrofon.");
     }
-  }, [handleParsedCommand, listening, stopListening]);
+  }, [handleParsedCommand, listening, stopOneShot]);
 
-  // Pintasan global Alt+M pada halaman non-/map
+  // Pintasan Alt+M pada halaman non-/map
   useEffect(() => {
     if (isMapPage) return;
     function onKeyDown(e: KeyboardEvent) {
       if (e.altKey && e.key.toLowerCase() === "m") {
         e.preventDefault();
-        startListening();
+        startOneShot();
       }
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isMapPage, startListening]);
+  }, [isMapPage, startOneShot]);
 
   useEffect(() => {
     return () => {
-      recognitionRef.current?.abort();
+      oneShotRef.current?.abort();
     };
   }, []);
-
-  if (isMapPage) {
-    return null;
-  }
 
   function handleTextSubmit(e: React.FormEvent) {
     e.preventDefault();
     const cleaned = textInput.trim();
     if (!cleaned) return;
-    const parsed = parseVoiceConciergeCommand(cleaned);
+    const wake = extractWakeWordCommand(cleaned);
+    const effective =
+      wake.matched && wake.commandText ? wake.commandText : cleaned;
+    const parsed = parseVoiceConciergeCommand(effective);
     setStatusText(`“${cleaned}” → ${parsed.summaryText}`);
     setTextInput("");
     setTextModeOpen(false);
     handleParsedCommand(parsed);
   }
 
+  // Pada /map, hanya tampilkan pill ringkas "Siaga: Halo AksesKu" di kiri atas/kanan bawah
+  // agar tidak bertabrakan dengan tombol Zoom/GPS peta
+  if (isMapPage) {
+    return (
+      <div
+        data-voice-skip="true"
+        className="fixed bottom-4 left-1/2 z-[560] hidden -translate-x-1/2 items-center gap-2 lg:flex"
+      >
+        <button
+          type="button"
+          onClick={toggleStandby}
+          aria-pressed={standbyEnabled}
+          className={`inline-flex min-h-11 items-center gap-2 rounded-pill border-2 px-3.5 text-xs font-bold shadow-float transition-colors ${
+            standbyEnabled
+              ? "border-score-very bg-score-very text-white"
+              : "border-line-strong bg-surface/95 text-ink hover:border-primary hover:bg-primary-tint"
+          }`}
+        >
+          <span
+            aria-hidden="true"
+            className={`h-2.5 w-2.5 rounded-full ${
+              standbyEnabled ? "bg-white" : "bg-primary"
+            }`}
+          />
+          <span>
+            {standbyEnabled
+              ? 'Siaga Aktif: "Halo AksesKu"'
+              : 'Aktifkan "Halo AksesKu"'}
+          </span>
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div
       data-voice-skip="true"
-      className="fixed bottom-4 right-4 z-[600] flex max-w-[320px] flex-col items-end gap-2"
+      className="fixed bottom-4 right-4 z-[600] flex max-w-[340px] flex-col items-end gap-2"
     >
       {statusText && (
         <div
@@ -310,7 +537,7 @@ export function GlobalVoiceControl() {
             type="text"
             value={textInput}
             onChange={(e) => setTextInput(e.target.value)}
-            placeholder="Mis. Buka peta / Bacakan halaman / Unduh PDF"
+            placeholder='Mis. "Halo AksesKu, buka peta" / "Unduh PDF"'
             aria-label="Ketik perintah suara global"
             className="min-h-10 min-w-0 flex-1 rounded-control border border-line-strong bg-canvas px-2.5 text-xs text-ink"
           />
@@ -323,7 +550,29 @@ export function GlobalVoiceControl() {
         </form>
       )}
 
-      <div className="flex items-center gap-1.5">
+      <div className="flex flex-wrap items-center justify-end gap-1.5">
+        <button
+          type="button"
+          onClick={toggleStandby}
+          aria-pressed={standbyEnabled}
+          title='Aktifkan mode siaga terus-menerus dengan kata panggil "Halo AksesKu"'
+          className={`inline-flex min-h-12 items-center gap-1.5 rounded-pill border-2 px-3 text-xs font-bold shadow-float transition-colors ${
+            standbyEnabled
+              ? "border-score-very bg-score-very text-white"
+              : "border-line-strong bg-surface text-ink hover:border-primary hover:bg-primary-tint"
+          }`}
+        >
+          <span
+            aria-hidden="true"
+            className={`h-2.5 w-2.5 rounded-full ${
+              standbyEnabled ? "bg-white" : "bg-primary"
+            }`}
+          />
+          <span>
+            {standbyEnabled ? 'Siaga: "Halo AksesKu"' : '"Halo AksesKu"'}
+          </span>
+        </button>
+
         <button
           type="button"
           onClick={() => setTextModeOpen((v) => !v)}
@@ -337,12 +586,12 @@ export function GlobalVoiceControl() {
 
         <button
           type="button"
-          onClick={startListening}
+          onClick={startOneShot}
           aria-pressed={listening}
           aria-label={
             listening
               ? "Hentikan kendali suara global"
-              : "Kendali Suara Global (Alt+M)"
+              : "Perintah Suara Sekali Klik (Alt+M)"
           }
           className={`inline-flex min-h-12 items-center gap-2 rounded-pill border-2 px-4 text-sm font-bold shadow-float transition-colors ${
             listening
@@ -374,7 +623,7 @@ export function GlobalVoiceControl() {
             />
           </svg>
           <span className="hidden sm:inline">
-            {listening ? "Mendengarkan…" : "Perintah Suara"}
+            {listening ? "Mendengarkan…" : "Bicara"}
           </span>
         </button>
       </div>

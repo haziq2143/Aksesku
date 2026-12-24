@@ -289,6 +289,19 @@ export function AccessibilityMapExplorer({
     [router, speak, stop, toggleEnabled]
   );
 
+  // Dengarkan perintah suara wake-word "Halo AksesKu" saat berada di /map
+  useEffect(() => {
+    function onGlobalVoiceEvent(event: Event) {
+      const custom = event as CustomEvent<ParsedVoiceCommand>;
+      if (custom.detail) {
+        handleVoiceCommand(custom.detail);
+      }
+    }
+    window.addEventListener("aksesku:voice-command", onGlobalVoiceEvent);
+    return () =>
+      window.removeEventListener("aksesku:voice-command", onGlobalVoiceEvent);
+  }, [handleVoiceCommand]);
+
   const handleBoundsChange = useCallback((bbox: string, zoom: number) => {
     setViewport((prev) =>
       prev && prev.bbox === bbox && prev.zoom === zoom
