@@ -218,6 +218,20 @@ export function GlobalVoiceControl() {
     lastSpokenTextRef.current = lastSpokenText;
   }, [lastSpokenText]);
 
+  // Izinkan halaman (/map atau /route) membuka jendela dengar singkat (mis. menunggu jawaban "Ya" untuk saran "Apakah yang dimaksud")
+  useEffect(() => {
+    function onArmVoice(event: Event) {
+      const custom = event as CustomEvent<{ durationMs?: number }>;
+      const duration = custom.detail?.durationMs ?? 10000;
+      armedUntilRef.current = Math.max(
+        armedUntilRef.current,
+        Date.now() + duration
+      );
+    }
+    window.addEventListener("aksesku:voice-arm", onArmVoice);
+    return () => window.removeEventListener("aksesku:voice-arm", onArmVoice);
+  }, []);
+
   const disableStandby = useCallback(() => {
     standbyWantedRef.current = false;
     setStandbyEnabled(false);
@@ -249,6 +263,7 @@ export function GlobalVoiceControl() {
           cmd.action === "toggle_heatmap" ||
           cmd.action === "reset" ||
           cmd.action === "set_profile" ||
+          cmd.action === "confirm_suggestion" ||
           (cmd.action === "page_action" &&
             (cmd.pageAction === "open_detail" ||
               cmd.pageAction === "add_to_route")))
@@ -259,17 +274,22 @@ export function GlobalVoiceControl() {
         return;
       }
 
-      // Jika sedang di /route, tangani pencarian, tambah tujuan, dan kosongkan rute langsung di halaman /route (jangan lempar ke /map)
+      // Jika sedang di /route, tangani pencarian, tambah tujuan, konfirmasi saran, dan kosongkan rute langsung di halaman /route (jangan lempar ke /map)
       if (
         isRoutePage &&
         (cmd.action === "search" ||
           cmd.action === "reset" ||
           cmd.action === "add_stop_by_name" ||
+          cmd.action === "confirm_suggestion" ||
           (cmd.action === "page_action" && cmd.pageAction === "add_first_stop"))
       ) {
         window.dispatchEvent(
           new CustomEvent("aksesku:route-voice", { detail: cmd })
         );
+        return;
+      }
+
+      if (cmd.action === "confirm_suggestion") {
         return;
       }
 

@@ -15,6 +15,7 @@ export type VoiceConciergeAction =
   | "scroll"
   | "set_profile"
   | "add_stop_by_name"
+  | "confirm_suggestion"
   | "page_action";
 
 export type VoicePageActionType =
@@ -193,6 +194,20 @@ export function parseVoiceConciergeCommand(
 ): ParsedVoiceCommand {
   const raw = rawTranscript.trim();
   const normalized = raw.replace(/[.,?!;:"']/g, " ").replace(/\s+/g, " ").trim();
+
+  if (
+    /^(ya|iya|iyah|benar|betul|boleh|oke|ok|lanjut|ya\s*benar|betul\s*sekali|yang\s*itu)$/i.test(
+      normalized
+    )
+  ) {
+    return {
+      raw,
+      action: "confirm_suggestion",
+      query: "",
+      preferAccessible: false,
+      summaryText: "Mengonfirmasi saran fasilitas.",
+    };
+  }
 
   if (/\b(matikan|hentikan|nonaktifkan)\s*(mode\s*)?(siaga|mikrofon|mic|halo\s*akses\s*ku)\b/i.test(normalized)) {
     return {
@@ -571,11 +586,17 @@ export function buildVoiceConciergeReply(input: {
   bestPlace: MapPlaceMarker | null;
   profile: ProfileApiCode;
   command: ParsedVoiceCommand;
+  suggestionName?: string | null;
 }): string {
   const profileName =
     PROFILES.find((p) => p.apiCode === input.profile)?.name ?? "Kursi roda";
 
   if (input.total === 0 || !input.bestPlace) {
+    if (input.suggestionName) {
+      return `Tidak ditemukan fasilitas${
+        input.command.query ? ` untuk ${input.command.query}` : ""
+      }. Apakah yang dimaksud Anda ${input.suggestionName}? Ucapkan ya untuk membukanya.`;
+    }
     return `Tidak ditemukan fasilitas yang cocok${
       input.command.query ? ` untuk ${input.command.query}` : ""
     }. Coba sebutkan nama kota atau kategori lain.`;

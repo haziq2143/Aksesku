@@ -76,6 +76,7 @@ type PlacesApiResponse = {
     hasMore?: boolean;
     mode?: "clusters" | "markers" | "search";
     truncated?: boolean;
+    suggestion?: { id: string; name: string } | null;
   };
 };
 
@@ -241,9 +242,38 @@ export function AccessibilityMapExplorer({
   const selectedPlaceRef = useRef<MapPlaceMarker | null>(null);
   const visiblePlacesRef = useRef<MapPlaceMarker[]>([]);
   const profileRef = useRef<ProfileApiCode>(profile);
+  const [searchSuggestion, setSearchSuggestion] = useState<{
+    id: string;
+    name: string;
+  } | null>(null);
+  const pendingVoiceSuggestionRef = useRef<{
+    id: string;
+    name: string;
+  } | null>(null);
 
   const handleVoiceCommand = useCallback(
     (cmd: ParsedVoiceCommand) => {
+      if (cmd.action === "confirm_suggestion") {
+        const suggested = pendingVoiceSuggestionRef.current;
+        if (!suggested) return;
+        pendingVoiceSuggestionRef.current = null;
+        setSearchSuggestion(null);
+        const nextCmd: ParsedVoiceCommand = {
+          raw: suggested.name,
+          action: "search",
+          query: suggested.name,
+          preferAccessible: false,
+          summaryText: `Mencari ${suggested.name}.`,
+        };
+        pendingVoiceCommandRef.current = nextCmd;
+        setCategory("");
+        setQuery(suggested.name);
+        setDebouncedQuery(suggested.name);
+        setPage(1);
+        setReloadTick((t) => t + 1);
+        return;
+      }
+
       if (cmd.action === "set_profile" && cmd.profile) {
         setProfile(cmd.profile);
         setPage(1);
@@ -453,8 +483,11 @@ export function AccessibilityMapExplorer({
           typeof json.meta?.total === "number"
             ? json.meta.total
             : nextList.length;
+        const nextSuggestion =
+          nextTotal === 0 ? (json.meta?.suggestion ?? null) : null;
 
         setMapItems(nextMapItems);
+        setSearchSuggestion(nextSuggestion);
         if (isLoadMore) {
           setListPlaces((prev) => {
             const seen = new Set(prev.map((place) => place.id));
@@ -473,11 +506,22 @@ export function AccessibilityMapExplorer({
               pendingVoice.preferAccessible
             );
             setSelectedId(best?.id ?? null);
+            if (!best && nextSuggestion) {
+              pendingVoiceSuggestionRef.current = nextSuggestion;
+              window.dispatchEvent(
+                new CustomEvent("aksesku:voice-arm", {
+                  detail: { durationMs: 12000 },
+                })
+              );
+            } else {
+              pendingVoiceSuggestionRef.current = null;
+            }
             const reply = buildVoiceConciergeReply({
               total: nextTotal,
               bestPlace: best,
               profile,
               command: pendingVoice,
+              suggestionName: nextSuggestion?.name ?? null,
             });
             speak(reply, { force: true });
           } else {
@@ -976,11 +1020,32 @@ export function AccessibilityMapExplorer({
           ) : visiblePlaces.length === 0 ? (
             <EmptyState
               title="Tidak ada tempat ditemukan"
-              description="Tidak ada tempat untuk pencarian ini. Coba ganti profil kebutuhan atau hapus kata kunci."
+              description={
+                searchSuggestion
+                  ? `Tidak ada hasil persis untuk "${query}". Apakah yang dimaksud "${searchSuggestion.name}"?`
+                  : "Tidak ada tempat untuk pencarian ini. Coba ganti profil kebutuhan atau hapus kata kunci."
+              }
               action={
-                <Button variant="secondary" onClick={handleClearFilters}>
-                  Hapus filter
-                </Button>
+                <div className="flex flex-wrap justify-center gap-2">
+                  {searchSuggestion && (
+                    <Button
+                      variant="primary"
+                      onClick={() => {
+                        const targetName = searchSuggestion.name;
+                        setSearchSuggestion(null);
+                        setCategory("");
+                        setQuery(targetName);
+                        setDebouncedQuery(targetName);
+                        setPage(1);
+                      }}
+                    >
+                      Cari &ldquo;{searchSuggestion.name}&rdquo;
+                    </Button>
+                  )}
+                  <Button variant="secondary" onClick={handleClearFilters}>
+                    Hapus filter
+                  </Button>
+                </div>
               }
             />
           ) : (

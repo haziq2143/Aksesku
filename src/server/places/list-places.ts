@@ -11,6 +11,12 @@ import {
 
 export { CLUSTER_MAX_ZOOM, clusterStepForZoom } from "./places-query-schema";
 
+export type PlaceSearchSuggestion = {
+  id: string;
+  name: string;
+  similarity: number;
+};
+
 export type PlacesResponseMeta = {
   profile: string;
   count: number;
@@ -21,6 +27,7 @@ export type PlacesResponseMeta = {
   mode: "clusters" | "markers" | "search";
   truncated: boolean;
   clusterMaxZoom: number;
+  suggestion?: PlaceSearchSuggestion | null;
 };
 
 export type PlacesResponse = {
@@ -48,6 +55,133 @@ export function tokenizePlaceSearchQuery(rawQuery: string): string[] {
     if (tokens.length >= 6) break;
   }
   return tokens;
+}
+
+function levenshteinDistance(a: string, b: string): number {
+  if (a === b) return 0;
+  if (a.length === 0) return b.length;
+  if (b.length === 0) return a.length;
+
+  const prev = new Array<number>(b.length + 1);
+  const curr = new Array<number>(b.length + 1);
+  for (let j = 0; j <= b.length; j += 1) prev[j] = j;
+
+  for (let i = 1; i <= a.length; i += 1) {
+    curr[0] = i;
+    for (let j = 1; j <= b.length; j += 1) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      curr[j] = Math.min(
+        prev[j] + 1,
+        curr[j - 1] + 1,
+        prev[j - 1] + cost
+      );
+    }
+    for (let j = 0; j <= b.length; j += 1) prev[j] = curr[j];
+  }
+  return prev[b.length];
+}
+
+export const DID_YOU_MEAN_THRESHOLD = 0.68;
+
+/**
+ * Menghitung tingkat kemiripan (0..1) antara kata pencarian (bisa salah ketik
+ * atau salah tangkap STT seperti "alum alun") dengan nama fasilitas nyata.
+ */
+export function computePlaceNameSimilarity(
+  rawQuery: string,
+  candidateName: string
+): number {
+  const qTokens = tokenizePlaceSearchQuery(rawQuery).map((t) => t.toLowerCase());
+  const cTokens = tokenizePlaceSearchQuery(candidateName).map((t) =>
+    t.toLowerCase()
+  );
+  if (qTokens.length === 0 || cTokens.length === 0) return 0;
+
+  let totalBest = 0;
+  for (const qt of qTokens) {
+    let bestForToken = 0;
+    for (const ct of cTokens) {
+      const maxLen = Math.max(qt.length, ct.length);
+      if (maxLen === 0) continue;
+      const dist = levenshteinDistance(qt, ct);
+      const sim = 1 - dist / maxLen;
+      if (sim > bestForToken) bestForToken = sim;
+    }
+    totalBest += bestForToken;
+  }
+
+  const avgTokenSim = totalBest / qTokens.length;
+  const flatQ = qTokens.join(" ");
+  const flatC = cTokens.join(" ");
+  const fullSim =
+    1 -
+    levenshteinDistance(flatQ, flatC) / Math.max(flatQ.length, flatC.length);
+
+  return Math.round(Math.max(avgTokenSim, fullSim) * 1000) / 1000;
+}
+
+export function pickBestPlaceSuggestion(
+  rawQuery: string,
+  candidates: ReadonlyArray<{ id: string; name: string }>
+): PlaceSearchSuggestion | null {
+  const qTokens = tokenizePlaceSearchQuery(rawQuery);
+  if (qTokens.length === 0 || rawQuery.trim().length < 3) return null;
+
+  let best: PlaceSearchSuggestion | null = null;
+  for (const candidate of candidates) {
+    const similarity = computePlaceNameSimilarity(rawQuery, candidate.name);
+    if (
+      similarity >= DID_YOU_MEAN_THRESHOLD &&
+      (!best || similarity > best.similarity)
+    ) {
+      best = {
+        id: candidate.id,
+        name: candidate.name,
+        similarity,
+      };
+    }
+  }
+  return best;
+}
+
+async function findDidYouMeanSuggestion(
+  rawQuery: string
+): Promise<PlaceSearchSuggestion | null> {
+  const tokens = tokenizePlaceSearchQuery(rawQuery);
+  if (tokens.length === 0 || rawQuery.trim().length < 3) return null;
+
+  const chunks = new Set<string>();
+  for (const token of tokens) {
+    const lower = token.toLowerCase();
+    if (lower.length >= 3) {
+      chunks.add(lower.slice(0, 3));
+      chunks.add(lower.slice(-3));
+    } else if (lower.length === 2) {
+      chunks.add(lower);
+    }
+  }
+
+  const chunkList = [...chunks].slice(0, 8);
+  if (chunkList.length === 0) return null;
+
+  const candidates = await prisma.place.findMany({
+    where: {
+      status: PlaceStatus.APPROVED,
+      OR: chunkList.map((chunk) => ({
+        name: {
+          contains: chunk,
+          mode: "insensitive",
+        },
+      })),
+    },
+    select: {
+      id: true,
+      name: true,
+    },
+    take: 80,
+  });
+
+  return pickBestPlaceSuggestion(rawQuery, candidates);
 }
 
 function buildPlaceWhere(
@@ -318,6 +452,8 @@ export async function getPlacesResponse(
     query.minScore === undefined;
 
   const total = await prisma.place.count({ where });
+  const suggestion =
+    total === 0 && query.q ? await findDidYouMeanSuggestion(query.q) : null;
   const listSkip = (query.page - 1) * query.pageSize;
   const [listRows, mapResult] = await Promise.all([
     total > listSkip
@@ -358,6 +494,7 @@ export async function getPlacesResponse(
       truncated:
         mapResult.mode !== "clusters" && total > mapResult.data.length,
       clusterMaxZoom: CLUSTER_MAX_ZOOM,
+      suggestion,
     },
   };
 }

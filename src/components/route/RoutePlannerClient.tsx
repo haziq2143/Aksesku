@@ -67,6 +67,10 @@ export function RoutePlannerClient({
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] =
     useState<RouteCandidatePlace[]>(suggestedPlaces);
+  const [searchSuggestion, setSearchSuggestion] = useState<{
+    id: string;
+    name: string;
+  } | null>(null);
   const [voiceResultsActive, setVoiceResultsActive] = useState(false);
   const [searching, setSearching] = useState(false);
 
@@ -80,6 +84,10 @@ export function RoutePlannerClient({
   }, [stops]);
 
   const displayedResultsRef = useRef<RouteCandidatePlace[]>(suggestedPlaces);
+  const pendingVoiceSuggestionRef = useRef<{
+    name: string;
+    autoAdd: boolean;
+  } | null>(null);
 
   const searchOrAddStopByVoice = useCallback(
     async (input: {
@@ -140,6 +148,9 @@ export function RoutePlannerClient({
             score: number | null;
             color: string;
           }>;
+          meta?: {
+            suggestion?: { id: string; name: string } | null;
+          };
         };
 
         // Fallback: jika hasil kosong (mis. kategori terlalu ketat atau di luar bbox dekat), ulangi lebih luas
@@ -182,14 +193,34 @@ export function RoutePlannerClient({
 
         setSearchResults(mapped);
         setVoiceResultsActive(true);
+        const nextSuggestion = json.meta?.suggestion ?? null;
+        setSearchSuggestion(mapped.length === 0 ? nextSuggestion : null);
 
         if (mapped.length === 0) {
-          speak(
-            `Fasilitas ${cleaned || input.rawText || ""} tidak ditemukan di daftar rute.`,
-            { force: true }
-          );
+          if (nextSuggestion) {
+            pendingVoiceSuggestionRef.current = {
+              name: nextSuggestion.name,
+              autoAdd: input.autoAdd,
+            };
+            window.dispatchEvent(
+              new CustomEvent("aksesku:voice-arm", {
+                detail: { durationMs: 12000 },
+              })
+            );
+            speak(
+              `Fasilitas ${cleaned || input.rawText || ""} tidak ditemukan. Apakah yang dimaksud Anda ${nextSuggestion.name}? Ucapkan ya untuk memilihnya.`,
+              { force: true }
+            );
+          } else {
+            pendingVoiceSuggestionRef.current = null;
+            speak(
+              `Fasilitas ${cleaned || input.rawText || ""} tidak ditemukan di daftar rute.`,
+              { force: true }
+            );
+          }
           return;
         }
+        pendingVoiceSuggestionRef.current = null;
 
         if (!input.autoAdd) {
           const top = mapped[0];
@@ -267,9 +298,23 @@ export function RoutePlannerClient({
       if (cmd.action === "reset") {
         setStops([]);
         setSearchQuery("");
+        setSearchSuggestion(null);
+        pendingVoiceSuggestionRef.current = null;
         setVoiceResultsActive(false);
         setErrorMsg(null);
         speak("Daftar tujuan rute dikosongkan.", { force: true });
+        return;
+      }
+
+      if (cmd.action === "confirm_suggestion") {
+        const pending = pendingVoiceSuggestionRef.current;
+        if (!pending) return;
+        pendingVoiceSuggestionRef.current = null;
+        setSearchSuggestion(null);
+        void searchOrAddStopByVoice({
+          query: pending.name,
+          autoAdd: pending.autoAdd,
+        });
         return;
       }
 
@@ -369,6 +414,9 @@ export function RoutePlannerClient({
             score: number | null;
             color: string;
           }>;
+          meta?: {
+            suggestion?: { id: string; name: string } | null;
+          };
         };
         if (!controller.signal.aborted && Array.isArray(json.list)) {
           setSearchResults(
@@ -381,6 +429,9 @@ export function RoutePlannerClient({
               score: p.score,
               color: p.color,
             }))
+          );
+          setSearchSuggestion(
+            json.list.length === 0 ? (json.meta?.suggestion ?? null) : null
           );
         }
       } catch {
@@ -692,8 +743,30 @@ export function RoutePlannerClient({
 
             <ul className="max-h-72 divide-y divide-line overflow-y-auto rounded-card border border-line">
               {displayedSearchResults.length === 0 ? (
-                <li className="p-4 text-sm text-ink-muted">
-                  Tidak ada fasilitas yang cocok dengan pencarianmu.
+                <li className="space-y-2.5 p-4 text-sm text-ink-muted">
+                  <p>Tidak ada fasilitas yang cocok dengan pencarianmu.</p>
+                  {searchSuggestion && (
+                    <div className="rounded-control border border-primary/40 bg-primary-tint/50 p-3 text-ink">
+                      <p className="text-xs font-bold text-ink-muted">
+                        Apakah yang dimaksud:
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSearchSuggestion(null);
+                          setSearchQuery(searchSuggestion.name);
+                          void searchOrAddStopByVoice({
+                            query: searchSuggestion.name,
+                            autoAdd: false,
+                          });
+                        }}
+                        className="mt-1 inline-flex min-h-10 items-center gap-1.5 rounded-control bg-primary px-3 text-xs font-bold text-white hover:bg-primary-hover"
+                      >
+                        <span>{searchSuggestion.name}</span>
+                        <span aria-hidden="true">→</span>
+                      </button>
+                    </div>
+                  )}
                 </li>
               ) : (
                 displayedSearchResults.map((item) => {

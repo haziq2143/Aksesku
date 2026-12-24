@@ -154,6 +154,18 @@ describe("Voice-First Concierge NLP parser", () => {
       query: "",
       category: "rumah-sakit",
     });
+    expect(parseVoiceConciergeCommand("Ya").action).toBe("confirm_suggestion");
+    expect(parseVoiceConciergeCommand("Iya").action).toBe("confirm_suggestion");
+    expect(parseVoiceConciergeCommand("Benar").action).toBe("confirm_suggestion");
+
+    const suggestionReply = buildVoiceConciergeReply({
+      total: 0,
+      bestPlace: null,
+      profile: "wheelchair",
+      command: parseVoiceConciergeCommand("Carikan alum alun"),
+      suggestionName: "Alun-Alun Cilegon",
+    });
+    expect(suggestionReply).toContain("Apakah yang dimaksud Anda Alun-Alun Cilegon");
   });
 
   it("mendeteksi wake-word Halo AksesKu / Oke AksesKu dan mengekstrak perintah setelahnya", () => {
