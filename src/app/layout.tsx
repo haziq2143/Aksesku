@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/server/auth";
 import { SiteHeader, type HeaderUser } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { VoiceGuideProvider } from "@/components/a11y/VoiceGuideProvider";
+import { GlobalVoiceControl } from "@/components/a11y/GlobalVoiceControl";
 import "./globals.css";
 
 const atkinson = Atkinson_Hyperlegible({
@@ -60,6 +61,7 @@ export default async function RootLayout({
             {children}
           </main>
           <SiteFooter isDev={process.env.NODE_ENV === "development"} />
+          <GlobalVoiceControl />
         </VoiceGuideProvider>
       </body>
     </html>

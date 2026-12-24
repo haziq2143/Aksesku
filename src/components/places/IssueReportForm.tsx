@@ -124,6 +124,7 @@ export function IssueReportForm({
           <Button
             type="button"
             variant="secondary"
+            data-voice-action="report_issue"
             onClick={() => {
               setOpen(true);
               setFeedback(null);

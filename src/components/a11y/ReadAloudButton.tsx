@@ -43,6 +43,7 @@ export function ReadAloudButton({
     <button
       type="button"
       data-voice-skip="true"
+      data-voice-read-page="true"
       aria-pressed={isReadingThis}
       onClick={handleClick}
       className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-control border-2 px-3.5 text-sm font-bold transition-colors ${

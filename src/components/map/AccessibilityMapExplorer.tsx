@@ -17,6 +17,7 @@ import {
   type ParsedVoiceCommand,
 } from "@/lib/voice-concierge";
 import { useVoiceGuide } from "@/components/a11y/VoiceGuideProvider";
+import { executeSharedGlobalVoiceCommand } from "@/components/a11y/GlobalVoiceControl";
 import {
   Button,
   CheckIcon,
@@ -98,11 +99,35 @@ export function AccessibilityMapExplorer({
   user?: HeaderUser;
 }) {
   const router = useRouter();
-  const { speak } = useVoiceGuide();
+  const { speak, stop, toggleEnabled } = useVoiceGuide();
   const [profile, setProfile] = useState<ProfileApiCode>(initialProfile);
   const [showHeatmap, setShowHeatmap] = useState(false);
   const [heatmapPanelOpen, setHeatmapPanelOpen] = useState(true);
   const pendingVoiceCommandRef = useRef<ParsedVoiceCommand | null>(null);
+
+  // Jika masuk ke /map lewat perintah suara dari halaman lain (?voice=1), otomatis bacakan hasil terbaik
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("voice") === "1") {
+      pendingVoiceCommandRef.current = {
+        raw: initialQuery,
+        action: "search",
+        profile: initialProfile,
+        category: initialCategory || undefined,
+        query: initialQuery,
+        preferAccessible: true,
+        summaryText: "Menampilkan hasil pencarian suara.",
+      };
+      params.delete("voice");
+      const qs = params.toString();
+      window.history.replaceState(
+        null,
+        "",
+        `${window.location.pathname}${qs ? `?${qs}` : ""}${window.location.hash}`
+      );
+    }
+  }, [initialCategory, initialProfile, initialQuery]);
   const [query, setQuery] = useState(initialQuery);
   const [debouncedQuery, setDebouncedQuery] = useState(initialQuery.trim());
   const [category, setCategory] = useState(initialCategory);
@@ -215,9 +240,15 @@ export function AccessibilityMapExplorer({
 
   const handleVoiceCommand = useCallback(
     (cmd: ParsedVoiceCommand) => {
-      if (cmd.action === "open_route") {
-        speak(cmd.summaryText, { force: true });
-        router.push(`/route?profile=${cmd.profile ?? profile}`);
+      if (
+        executeSharedGlobalVoiceCommand({
+          cmd,
+          router,
+          speak,
+          stop,
+          toggleEnabled,
+        })
+      ) {
         return;
       }
       if (cmd.action === "toggle_heatmap") {
@@ -255,7 +286,7 @@ export function AccessibilityMapExplorer({
       setPage(1);
       setReloadTick((t) => t + 1);
     },
-    [profile, router, speak]
+    [router, speak, stop, toggleEnabled]
   );
 
   const handleBoundsChange = useCallback((bbox: string, zoom: number) => {

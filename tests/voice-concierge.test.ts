@@ -70,6 +70,32 @@ describe("Voice-First Concierge NLP parser", () => {
     expect(parseVoiceConciergeCommand("Reset filter").action).toBe("reset");
   });
 
+  it("mendeteksi perintah kendali suara global (navigasi, gulir, baca halaman, & aksi detail)", () => {
+    expect(parseVoiceConciergeCommand("Buka beranda")).toMatchObject({
+      action: "navigate",
+      targetPath: "/",
+    });
+    expect(parseVoiceConciergeCommand("Tambah lokasi baru")).toMatchObject({
+      action: "navigate",
+      targetPath: "/places/new",
+    });
+    expect(parseVoiceConciergeCommand("Bacakan halaman ini").action).toBe(
+      "read_page"
+    );
+    expect(parseVoiceConciergeCommand("Gulir ke bawah")).toMatchObject({
+      action: "scroll",
+      scrollDirection: "down",
+    });
+    expect(parseVoiceConciergeCommand("Unduh PDF")).toMatchObject({
+      action: "page_action",
+      pageAction: "export_pdf",
+    });
+    expect(parseVoiceConciergeCommand("Laporkan hambatan")).toMatchObject({
+      action: "page_action",
+      pageAction: "report_issue",
+    });
+  });
+
   it("memilih tempat berskor tertinggi ketika pengguna meminta fasilitas ramah aksesibel", () => {
     const best = pickBestVoicePlace(SAMPLE_PLACES, true);
     expect(best?.id).toBe("p2");

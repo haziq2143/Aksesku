@@ -5,7 +5,20 @@ export type VoiceConciergeAction =
   | "search"
   | "open_route"
   | "toggle_heatmap"
-  | "reset";
+  | "reset"
+  | "navigate"
+  | "go_back"
+  | "read_page"
+  | "stop_speaking"
+  | "toggle_voice_guide"
+  | "scroll"
+  | "page_action";
+
+export type VoicePageActionType =
+  | "contribute"
+  | "simulate"
+  | "export_pdf"
+  | "report_issue";
 
 export type ParsedVoiceCommand = {
   raw: string;
@@ -14,6 +27,9 @@ export type ParsedVoiceCommand = {
   category?: string;
   query: string;
   preferAccessible: boolean;
+  targetPath?: string;
+  scrollDirection?: "down" | "up" | "top";
+  pageAction?: VoicePageActionType;
   summaryText: string;
 };
 
@@ -100,6 +116,114 @@ export function parseVoiceConciergeCommand(
   const raw = rawTranscript.trim();
   const normalized = raw.replace(/[.,?!;:"']/g, " ").replace(/\s+/g, " ").trim();
 
+  if (/\b(diam|berhenti\s*bicara|stop\s*suara|hentikan\s*suara|senyap)\b/i.test(normalized)) {
+    return {
+      raw,
+      action: "stop_speaking",
+      query: "",
+      preferAccessible: false,
+      summaryText: "Menghentikan pembacaan suara.",
+    };
+  }
+
+  if (/\b(nyalakan|matikan|aktifkan|nonaktifkan|toggle)\s+(mode\s*suara|panduan\s*suara|suara)\b/i.test(normalized)) {
+    return {
+      raw,
+      action: "toggle_voice_guide",
+      query: "",
+      preferAccessible: false,
+      summaryText: "Mengubah status Mode Suara AksesKu.",
+    };
+  }
+
+  if (/\b(bacakan|baca)\s*(halaman|ringkasan|rincian|isi|ini)\b/i.test(normalized)) {
+    return {
+      raw,
+      action: "read_page",
+      query: "",
+      preferAccessible: false,
+      summaryText: "Membacakan ringkasan halaman saat ini.",
+    };
+  }
+
+  if (/\b(kembali|halaman\s*sebelumnya|balik)\b/i.test(normalized)) {
+    return {
+      raw,
+      action: "go_back",
+      query: "",
+      preferAccessible: false,
+      summaryText: "Kembali ke halaman sebelumnya.",
+    };
+  }
+
+  if (/\b(gulir|scroll|geser)\s*(ke\s*)?(paling\s*atas|atas)\b/i.test(normalized) || /\bke\s*atas\b/i.test(normalized)) {
+    const isTop = /\bpaling\s*atas\b/i.test(normalized);
+    return {
+      raw,
+      action: "scroll",
+      scrollDirection: isTop ? "top" : "up",
+      query: "",
+      preferAccessible: false,
+      summaryText: isTop ? "Menggulir ke paling atas." : "Menggulir halaman ke atas.",
+    };
+  }
+
+  if (/\b(gulir|scroll|geser)\s*(ke\s*)?bawah\b/i.test(normalized) || /\bke\s*bawah\b/i.test(normalized)) {
+    return {
+      raw,
+      action: "scroll",
+      scrollDirection: "down",
+      query: "",
+      preferAccessible: false,
+      summaryText: "Menggulir halaman ke bawah.",
+    };
+  }
+
+  // Aksi langsung pada halaman detail fasilitas
+  if (/\b(tambah\s*penilaian|isi\s*checklist|nilai\s*tempat|mulai\s*nilai)\b/i.test(normalized)) {
+    return {
+      raw,
+      action: "page_action",
+      pageAction: "contribute",
+      query: "",
+      preferAccessible: false,
+      summaryText: "Membuka formulir penilaian checklist.",
+    };
+  }
+
+  if (/\b(simulasikan\s*perbaikan|buka\s*simulator|simulasi\s*dampak)\b/i.test(normalized)) {
+    return {
+      raw,
+      action: "page_action",
+      pageAction: "simulate",
+      query: "",
+      preferAccessible: false,
+      summaryText: "Membuka Simulator Dampak Perbaikan.",
+    };
+  }
+
+  if (/\b(unduh\s*pdf|buat\s*laporan\s*pdf|generate\s*laporan|cetak\s*pdf|laporan\s*aksesibilitas)\b/i.test(normalized)) {
+    return {
+      raw,
+      action: "page_action",
+      pageAction: "export_pdf",
+      query: "",
+      preferAccessible: false,
+      summaryText: "Membuat dan mengunduh Laporan Aksesibilitas PDF.",
+    };
+  }
+
+  if (/\b(laporkan\s*hambatan|lapor\s*kerusakan|lapor\s*rusak|hambatan\s*sementara)\b/i.test(normalized)) {
+    return {
+      raw,
+      action: "page_action",
+      pageAction: "report_issue",
+      query: "",
+      preferAccessible: false,
+      summaryText: "Membuka formulir laporan hambatan sementara.",
+    };
+  }
+
   if (/\b(reset|hapus\s*filter|bersihkan\s*pencarian|tampilkan\s*semua)\b/i.test(normalized)) {
     return {
       raw,
@@ -128,6 +252,30 @@ export function parseVoiceConciergeCommand(
       preferAccessible: false,
       summaryText: "Mengalihkan layer Zona Merah dan Blind Spot di peta.",
     };
+  }
+
+  // Navigasi halaman global
+  const navTargets: Array<{ regex: RegExp; path: string; label: string }> = [
+    { regex: /\b(buka\s*beranda|halaman\s*utama|ke\s*beranda|home)\b/i, path: "/", label: "Beranda" },
+    { regex: /\b(buka\s*peta|lihat\s*peta|ke\s*peta)\b/i, path: "/map", label: "Peta Aksesibilitas" },
+    { regex: /\b(tambah\s*lokasi|ajukan\s*lokasi|lokasi\s*baru)\b/i, path: "/places/new", label: "Tambah Lokasi Baru" },
+    { regex: /\b(kontribusi\s*saya|riwayat\s*saya|penilaian\s*saya)\b/i, path: "/me/submissions", label: "Kontribusi Saya" },
+    { regex: /\b(buka\s*moderasi|halaman\s*admin|panel\s*admin|moderasi)\b/i, path: "/admin", label: "Moderasi Admin" },
+    { regex: /\b(halaman\s*masuk|buka\s*login|masuk\s*akun|login)\b/i, path: "/login", label: "Halaman Masuk" },
+    { regex: /\b(halaman\s*daftar|daftar\s*akun|registrasi|register)\b/i, path: "/register", label: "Halaman Pendaftaran" },
+  ];
+
+  for (const nav of navTargets) {
+    if (nav.regex.test(normalized)) {
+      return {
+        raw,
+        action: "navigate",
+        targetPath: nav.path,
+        query: "",
+        preferAccessible: false,
+        summaryText: `Membuka ${nav.label}.`,
+      };
+    }
   }
 
   let profile: ProfileApiCode | undefined;

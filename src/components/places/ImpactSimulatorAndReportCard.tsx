@@ -82,6 +82,7 @@ export function ImpactSimulatorAndReportCard({
           <Button
             type="button"
             variant="secondary"
+            data-voice-action="simulate"
             onClick={() => setSimulatorOpen((v) => !v)}
           >
             {simulatorOpen ? "Tutup simulator" : "Simulasikan perbaikan"}
@@ -89,6 +90,7 @@ export function ImpactSimulatorAndReportCard({
           <Button
             type="button"
             variant="primary"
+            data-voice-action="export_pdf"
             onClick={handleGeneratePdf}
           >
             Generate Laporan Aksesibilitas (PDF)

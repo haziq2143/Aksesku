@@ -229,6 +229,7 @@ export function PlaceDetailClient({
                 {data.place.status === "approved" && (
                   <Link
                     href={`/places/${data.place.id}/contribute`}
+                    data-voice-action="contribute"
                     className="inline-flex min-h-12 w-full items-center justify-center rounded-control bg-primary px-5 text-base font-bold text-white hover:bg-primary-hover"
                   >
                     Tambah penilaian
