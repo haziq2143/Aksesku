@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/server/auth";
 import { ChevronLeftIcon } from "@/components/ui";
 import { ChecklistForm } from "@/components/submissions/ChecklistForm";
@@ -16,6 +17,11 @@ export default async function ContributePage({ params }: PageProps) {
     redirect(`/login?callbackUrl=${encodeURIComponent(`/places/${id}/contribute`)}`);
   }
 
+  const place = await prisma.place.findUnique({
+    where: { id },
+    select: { name: true },
+  });
+
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6 px-4 py-6 sm:px-6 lg:py-8">
       <Link
@@ -28,15 +34,15 @@ export default async function ContributePage({ params }: PageProps) {
 
       <div className="space-y-1.5">
         <h1 className="font-display text-[28px] font-bold leading-tight text-ink">
-          Nilai aksesibilitas fasilitas
+          Nilai aksesibilitas{place?.name ? `: ${place.name}` : " fasilitas"}
         </h1>
         <p className="max-w-prose text-base text-ink-muted">
-          Isi checklist berdasarkan pengamatan langsung di lokasi. Jawabanmu
-          akan membantu pengguna kursi roda, tunanetra, tuli, dan lansia.
+          Unggah foto fasilitas untuk isi otomatis dengan AI, atau isi checklist
+          langsung berdasarkan pengamatan di lokasi.
         </p>
       </div>
 
-      <ChecklistForm placeId={id} />
+      <ChecklistForm placeId={id} placeName={place?.name ?? "Fasilitas Publik"} />
     </div>
   );
 }

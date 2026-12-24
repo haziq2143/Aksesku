@@ -2,11 +2,22 @@ import {
   DEFAULT_PROFILE_API,
   PROFILES,
   PROFILE_API_TO_CODE,
+  getScoreLabel,
   type CategoryCode,
   type ProfileApiCode,
   type ScoreLabelKey,
   type ScoreLabelToken,
 } from "@/config/scoring";
+import {
+  ISSUE_CATEGORY_BY_CODE,
+  ISSUE_SEVERITY_BY_CODE,
+  applyIssuePenaltyToScore,
+  calculateActiveIssuePenalty,
+  type IssueCategoryApiCode,
+  type IssueCategoryCode,
+  type IssueSeverityApiCode,
+  type IssueSeverityCode,
+} from "@/config/issues";
 import type { SessionUser } from "@/server/auth-guards";
 import {
   calculatePlaceScores,
@@ -41,6 +52,8 @@ export type PlaceDetailData = {
   profile: ProfileApiCode;
   score: {
     total: number | null;
+    base_total: number | null;
+    issue_penalty: number;
     label_key: ScoreLabelKey;
     label: string;
     color: string;
@@ -55,6 +68,7 @@ export type PlaceDetailData = {
     profile: ProfileApiCode;
     profile_name: string;
     total: number | null;
+    base_total: number | null;
     label_key: ScoreLabelKey;
     label: string;
     color: string;
@@ -63,6 +77,7 @@ export type PlaceDetailData = {
   }>;
   category_scores: CategoryScoreDto[];
   category_scores_by_profile: Record<ProfileApiCode, CategoryScoreDto[]>;
+  item_consensus: Record<string, number>;
   problem_items: Array<{
     code: string;
     category_code: CategoryCode;
@@ -70,6 +85,33 @@ export type PlaceDetailData = {
     consensus_value: number;
     severity: "no" | "partial";
   }>;
+  active_issues: ActiveIssueDto[];
+};
+
+export type ActiveIssueDto = {
+  id: string;
+  category: IssueCategoryApiCode;
+  category_label: string;
+  severity: IssueSeverityApiCode;
+  severity_label: string;
+  title: string;
+  description: string;
+  is_temporary: boolean;
+  duration_hours: number | null;
+  expires_at: string | null;
+  created_at: string;
+};
+
+export type ApprovedIssueRecord = {
+  id: string;
+  category: IssueCategoryCode;
+  severity: IssueSeverityCode;
+  title: string;
+  description: string;
+  isTemporary?: boolean;
+  durationHours?: number | null;
+  expiresAt?: Date | string | null;
+  createdAt: Date | string;
 };
 
 export type PlaceRecordForDetail = {
@@ -131,12 +173,34 @@ export function canViewPlace(
 export function buildPlaceDetailData(
   place: PlaceRecordForDetail,
   approvedSubmissions: readonly ScoringSubmissionInput[],
-  rawProfile?: string | null
+  rawProfile?: string | null,
+  approvedIssues: readonly ApprovedIssueRecord[] = [],
+  now: Date = new Date()
 ): PlaceDetailData {
   const profileApi = normalizeProfileApi(rawProfile);
   const profileCode = PROFILE_API_TO_CODE[profileApi];
   const scored = calculatePlaceScores(approvedSubmissions);
   const activeProfileScore = scored.profiles[profileCode];
+
+  // Saring hanya hambatan sementara yang belum kedaluwarsa
+  const validActiveIssues = approvedIssues
+    .filter((issue) => {
+      if (!issue.expiresAt) return true;
+      return new Date(issue.expiresAt).getTime() > now.getTime();
+    })
+    .sort((a, b) => {
+      if (a.severity !== b.severity) {
+        return a.severity === "CRITICAL" ? -1 : 1;
+      }
+      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+    });
+
+  const issuePenalty = calculateActiveIssuePenalty(validActiveIssues);
+  const adjustedActiveScore = applyIssuePenaltyToScore(
+    activeProfileScore.score,
+    issuePenalty
+  );
+  const adjustedActiveLabel = getScoreLabel(adjustedActiveScore);
 
   const categoryScoresByProfile = {} as Record<ProfileApiCode, CategoryScoreDto[]>;
   for (const profile of PROFILES) {
@@ -170,12 +234,14 @@ export function buildPlaceDetailData(
     },
     profile: profileApi,
     score: {
-      total: activeProfileScore.score,
-      label_key: activeProfileScore.label.label_key,
-      label: activeProfileScore.label.label,
-      color: activeProfileScore.label.color,
-      tint: activeProfileScore.label.tint,
-      icon: activeProfileScore.label.icon,
+      total: adjustedActiveScore,
+      base_total: activeProfileScore.score,
+      issue_penalty: issuePenalty,
+      label_key: adjustedActiveLabel.label_key,
+      label: adjustedActiveLabel.label,
+      color: adjustedActiveLabel.color,
+      tint: adjustedActiveLabel.tint,
+      icon: adjustedActiveLabel.icon,
       data_limited: activeProfileScore.dataLimited,
       contributor_count: activeProfileScore.contributorCount,
       completeness: activeProfileScore.completeness,
@@ -183,19 +249,23 @@ export function buildPlaceDetailData(
     },
     all_scores: PROFILES.map((profile) => {
       const p = scored.profiles[profile.code];
+      const adjusted = applyIssuePenaltyToScore(p.score, issuePenalty);
+      const token = getScoreLabel(adjusted);
       return {
         profile: profile.apiCode,
         profile_name: profile.name,
-        total: p.score,
-        label_key: p.label.label_key,
-        label: p.label.label,
-        color: p.label.color,
-        tint: p.label.tint,
-        icon: p.label.icon,
+        total: adjusted,
+        base_total: p.score,
+        label_key: token.label_key,
+        label: token.label,
+        color: token.color,
+        tint: token.tint,
+        icon: token.icon,
       };
     }),
     category_scores: categoryScoresByProfile[profileApi],
     category_scores_by_profile: categoryScoresByProfile,
+    item_consensus: scored.itemConsensus,
     problem_items: scored.problemItems.map((item) => ({
       code: item.code,
       category_code: item.categoryCode,
@@ -203,5 +273,27 @@ export function buildPlaceDetailData(
       consensus_value: item.consensusValue,
       severity: item.severity,
     })),
+    active_issues: validActiveIssues.map((issue) => {
+      const catMeta = ISSUE_CATEGORY_BY_CODE[issue.category];
+      const sevMeta = ISSUE_SEVERITY_BY_CODE[issue.severity];
+      return {
+        id: issue.id,
+        category: catMeta.apiCode,
+        category_label: catMeta.label,
+        severity: sevMeta.apiCode,
+        severity_label: sevMeta.label,
+        title: issue.title,
+        description: issue.description,
+        is_temporary: issue.isTemporary ?? true,
+        duration_hours: issue.durationHours ?? null,
+        expires_at: issue.expiresAt
+          ? new Date(issue.expiresAt).toISOString()
+          : null,
+        created_at:
+          issue.createdAt instanceof Date
+            ? issue.createdAt.toISOString()
+            : new Date(issue.createdAt).toISOString(),
+      };
+    }),
   };
 }

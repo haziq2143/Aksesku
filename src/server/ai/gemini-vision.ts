@@ -1,0 +1,318 @@
+import { z } from "zod";
+import { CRITERIA, type AnswerApiValue } from "@/config/scoring";
+
+export type AiPhotoQuality = "clear" | "blurry" | "irrelevant";
+
+export type AiCriterionSuggestion = {
+  code: string;
+  value: AnswerApiValue;
+  confidence: number;
+  reason: string;
+};
+
+export type AiPhotoAuditResult = {
+  photoQuality: AiPhotoQuality;
+  qualityReason: string;
+  detectedSummary: string;
+  suggestions: AiCriterionSuggestion[];
+  modelUsed: string;
+};
+
+export type ComputedSubmissionAiReport = {
+  aiAuditSummary: string;
+  aiPhotoQuality: AiPhotoQuality;
+  aiMatchScore: number;
+  aiMismatchFlags: string[];
+};
+
+const VALID_CRITERIA_MAP = new Map(CRITERIA.map((c) => [c.code, c]));
+
+const geminiSuggestionSchema = z.object({
+  code: z.string(),
+  value: z.enum(["yes", "partial", "no", "unknown"]),
+  confidence: z.number().min(0).max(1).default(0.7),
+  reason: z.string().max(260).default(""),
+});
+
+const geminiAuditPayloadSchema = z.object({
+  photo_quality: z.enum(["clear", "blurry", "irrelevant"]),
+  quality_reason: z.string().max(320),
+  detected_summary: z.string().max(480),
+  suggestions: z.array(geminiSuggestionSchema).default([]),
+});
+
+/**
+ * Validasi magic bytes gambar agar tidak hanya percaya Content-Type header klien.
+ */
+export function detectSafeImageMime(
+  bytes: Uint8Array
+): "image/jpeg" | "image/png" | "image/webp" | null {
+  if (bytes.length < 12) return null;
+
+  // JPEG: FF D8 FF
+  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
+    return "image/jpeg";
+  }
+
+  // PNG: 89 50 4E 47 0D 0A 1A 0A
+  if (
+    bytes[0] === 0x89 &&
+    bytes[1] === 0x50 &&
+    bytes[2] === 0x4e &&
+    bytes[3] === 0x47 &&
+    bytes[4] === 0x0d &&
+    bytes[5] === 0x0a &&
+    bytes[6] === 0x1a &&
+    bytes[7] === 0x0a
+  ) {
+    return "image/png";
+  }
+
+  // WEBP: RIFF....WEBP
+  if (
+    bytes[0] === 0x52 &&
+    bytes[1] === 0x49 &&
+    bytes[2] === 0x46 &&
+    bytes[3] === 0x46 &&
+    bytes[8] === 0x57 &&
+    bytes[9] === 0x45 &&
+    bytes[10] === 0x42 &&
+    bytes[11] === 0x50
+  ) {
+    return "image/webp";
+  }
+
+  return null;
+}
+
+export function buildGeminiAuditPrompt(placeName: string): string {
+  const criteriaLines = CRITERIA.map(
+    (c) => `- ${c.code} (${c.categoryName}): ${c.label} — ${c.helpText}`
+  ).join("\n");
+
+  return [
+    `Anda adalah auditor aksesibilitas fasilitas publik untuk platform AksesKu di Indonesia.`,
+    `Analisis foto yang diunggah untuk fasilitas: "${placeName}".`,
+    ``,
+    `Tugas Anda:`,
+    `1. Evaluasi kualitas & relevansi foto sebagai "photo_quality":`,
+    `   - "clear": foto cukup jelas dan menampilkan area/fasilitas bangunan (pintu masuk, ramp, tangga, koridor, lift, toilet, papan informasi, parkir, dsb.).`,
+    `   - "blurry": foto sangat buram, gelap ekstrem, atau objek tidak terbaca.`,
+    `   - "irrelevant": foto tidak berkaitan dengan fasilitas publik / spam / selfie wajah / meme / layar kosong.`,
+    `2. Tulis "detected_summary" (maks 2 kalimat Bahasa Indonesia) mengenai apa yang tampak pada foto (mis. ramp, handrail, guiding block, tangga tanpa pegangan, lebar pintu, dsb.).`,
+    `3. Berikan "suggestions" HANYA untuk kriteria A1–F2 di bawah yang buktinya benar-benar terlihat di foto ini (nilai "yes", "partial", atau "no" beserta alasan singkat Bahasa Indonesia). Kriteria yang tidak tampak di foto jangan diarang atau cukup lewati.`,
+    ``,
+    `Daftar 17 kriteria AksesKu:`,
+    criteriaLines,
+    ``,
+    `Keluarkan JSON VALID SAJA tanpa markdown dengan skema:`,
+    `{`,
+    `  "photo_quality": "clear" | "blurry" | "irrelevant",`,
+    `  "quality_reason": "alasan singkat kualitas/relevansi foto",`,
+    `  "detected_summary": "ringkasan visual fasilitas",`,
+    `  "suggestions": [`,
+    `    { "code": "A1", "value": "no", "confidence": 0.9, "reason": "Hanya terlihat 4 anak tangga tanpa ramp." }`,
+    `  ]`,
+    `}`,
+  ].join("\n");
+}
+
+function stripJsonFence(raw: string): string {
+  const trimmed = raw.trim();
+  if (trimmed.startsWith("```")) {
+    return trimmed
+      .replace(/^```(?:json)?\s*/i, "")
+      .replace(/\s*```$/, "")
+      .trim();
+  }
+  return trimmed;
+}
+
+export function parseGeminiAuditResponse(
+  rawText: string,
+  modelUsed: string
+): AiPhotoAuditResult {
+  const cleaned = stripJsonFence(rawText);
+  const parsedJson = JSON.parse(cleaned) as unknown;
+  const validated = geminiAuditPayloadSchema.parse(parsedJson);
+
+  const deduped = new Map<string, AiCriterionSuggestion>();
+  for (const item of validated.suggestions) {
+    const code = item.code.trim().toUpperCase();
+    if (!VALID_CRITERIA_MAP.has(code)) continue;
+    if (item.value === "unknown") continue;
+    deduped.set(code, {
+      code,
+      value: item.value,
+      confidence: Math.round(item.confidence * 100) / 100,
+      reason: item.reason.trim() || "Terdeteksi dari analisis visual foto.",
+    });
+  }
+
+  return {
+    photoQuality: validated.photo_quality,
+    qualityReason: validated.quality_reason.trim(),
+    detectedSummary: validated.detected_summary.trim(),
+    suggestions: Array.from(deduped.values()),
+    modelUsed,
+  };
+}
+
+/**
+ * Moderasi lapis pertama (server-side):
+ * membandingkan saran bukti foto AI terhadap jawaban checklist yang benar-benar
+ * dikirim kontributor agar spam/ketidakcocokan terlihat jelas oleh admin.
+ */
+export function evaluateSubmissionAgainstAi(input: {
+  photoQuality: AiPhotoQuality;
+  qualityReason?: string;
+  detectedSummary: string;
+  aiSuggestions: ReadonlyArray<{
+    code: string;
+    value: AnswerApiValue;
+    reason?: string;
+  }>;
+  submittedAnswers: Readonly<Record<string, AnswerApiValue>>;
+}): ComputedSubmissionAiReport {
+  const flags: string[] = [];
+
+  if (input.photoQuality === "blurry") {
+    flags.push(
+      `Kualitas foto buram/kurang jelas${
+        input.qualityReason ? `: ${input.qualityReason}` : "."
+      }`
+    );
+  } else if (input.photoQuality === "irrelevant") {
+    flags.push(
+      `Foto dinilai tidak relevan dengan fasilitas${
+        input.qualityReason ? `: ${input.qualityReason}` : "."
+      }`
+    );
+  }
+
+  const labelByVal: Record<AnswerApiValue, string> = {
+    yes: "Ya",
+    partial: "Sebagian",
+    no: "Tidak",
+    unknown: "Tidak tahu",
+  };
+
+  let comparedCount = 0;
+  let scoreAcc = 0;
+
+  for (const suggestion of input.aiSuggestions) {
+    if (suggestion.value === "unknown") continue;
+    const submitted = input.submittedAnswers[suggestion.code];
+    if (!submitted || submitted === "unknown") continue;
+
+    comparedCount += 1;
+    if (submitted === suggestion.value) {
+      scoreAcc += 1;
+      continue;
+    }
+
+    const isOpposite =
+      (suggestion.value === "no" && submitted === "yes") ||
+      (suggestion.value === "yes" && submitted === "no");
+
+    if (isOpposite) {
+      const criterionLabel =
+        VALID_CRITERIA_MAP.get(suggestion.code)?.label ?? suggestion.code;
+      flags.push(
+        `Ketidaksesuaian ${suggestion.code} (${criterionLabel}): foto mengindikasikan "${labelByVal[suggestion.value]}"${
+          suggestion.reason ? ` (${suggestion.reason})` : ""
+        }, tetapi jawaban diisi "${labelByVal[submitted]}".`
+      );
+    } else {
+      scoreAcc += 0.5;
+      flags.push(
+        `Perbedaan tingkat pada ${suggestion.code}: foto mendeteksi "${labelByVal[suggestion.value]}", kontributor memilih "${labelByVal[submitted]}".`
+      );
+    }
+  }
+
+  let matchScore =
+    comparedCount > 0 ? Math.round((scoreAcc / comparedCount) * 100) : 100;
+  if (input.photoQuality === "irrelevant") {
+    matchScore = Math.min(matchScore, 20);
+  } else if (input.photoQuality === "blurry") {
+    matchScore = Math.min(matchScore, 60);
+  }
+
+  return {
+    aiAuditSummary: input.detectedSummary.slice(0, 480),
+    aiPhotoQuality: input.photoQuality,
+    aiMatchScore: matchScore,
+    aiMismatchFlags: flags.slice(0, 10),
+  };
+}
+
+export async function analyzeAccessibilityPhotoWithGemini(input: {
+  imageBytes: Uint8Array;
+  placeName: string;
+  apiKey: string;
+  model?: string;
+}): Promise<AiPhotoAuditResult> {
+  const mimeType = detectSafeImageMime(input.imageBytes);
+  if (!mimeType) {
+    throw new Error("INVALID_IMAGE_FORMAT");
+  }
+
+  const model = (input.model?.trim() || "gemini-2.5-flash").replace(
+    /^models\//,
+    ""
+  );
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+    model
+  )}:generateContent?key=${encodeURIComponent(input.apiKey)}`;
+
+  const base64Data = Buffer.from(input.imageBytes).toString("base64");
+  const prompt = buildGeminiAuditPrompt(input.placeName);
+
+  const response = await fetch(endpoint, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      contents: [
+        {
+          role: "user",
+          parts: [
+            { text: prompt },
+            {
+              inlineData: {
+                mimeType,
+                data: base64Data,
+              },
+            },
+          ],
+        },
+      ],
+      generationConfig: {
+        temperature: 0.1,
+        responseMimeType: "application/json",
+      },
+    }),
+  });
+
+  if (!response.ok) {
+    const errText = await response.text().catch(() => "");
+    throw new Error(
+      `GEMINI_API_ERROR_${response.status}: ${errText.slice(0, 200)}`
+    );
+  }
+
+  const json = (await response.json()) as {
+    candidates?: Array<{
+      content?: { parts?: Array<{ text?: string }> };
+    }>;
+  };
+  const textPart =
+    json.candidates?.[0]?.content?.parts?.find((p) => typeof p.text === "string")
+      ?.text ?? "";
+
+  if (!textPart) {
+    throw new Error("GEMINI_EMPTY_RESPONSE");
+  }
+
+  return parseGeminiAuditResponse(textPart, model);
+}

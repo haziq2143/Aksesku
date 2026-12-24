@@ -639,6 +639,12 @@ export function AccessibilityMapExplorer({
               Beranda
             </Link>
             <Link
+              href={`/route?profile=${profile}`}
+              className="flex min-h-11 items-center rounded-control px-3 text-sm font-bold text-ink hover:bg-surface/70"
+            >
+              Rencana rute
+            </Link>
+            <Link
               href="/places/new"
               className="flex min-h-11 items-center rounded-control px-3 text-sm font-bold text-ink hover:bg-surface/70"
             >

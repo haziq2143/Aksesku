@@ -10,6 +10,11 @@ import {
   type ScoreLabelKey,
   type ScoreLabelToken,
 } from "@/config/scoring";
+import {
+  applyIssuePenaltyToScore,
+  calculateActiveIssuePenalty,
+  type IssueSeverityCode,
+} from "@/config/issues";
 
 export type BoundingBox = {
   minLng: number;
@@ -85,6 +90,7 @@ export type PlaceWithOptionalScore = {
     completeness: number;
     contributorCount: number;
   } | null;
+  activeIssues?: ReadonlyArray<{ severity: IssueSeverityCode }>;
 };
 
 const VALID_PROFILES = ["wheelchair", "blind", "deaf", "elderly"] as const;
@@ -306,7 +312,9 @@ export function parsePlacesQuery(
 export function toPlaceMarker(input: PlaceWithOptionalScore): PlaceMarker {
   const scoreRecord = input.scoreRecord ?? null;
   const rawScore = scoreRecord?.score ?? null;
-  const score = rawScore === null ? null : roundScore(rawScore);
+  const penalty = calculateActiveIssuePenalty(input.activeIssues ?? []);
+  const adjustedScore = applyIssuePenaltyToScore(rawScore, penalty);
+  const score = adjustedScore === null ? null : roundScore(adjustedScore);
   const labelToken = getScoreLabel(score);
 
   const contributorCount = scoreRecord?.contributorCount ?? 0;

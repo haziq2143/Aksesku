@@ -12,6 +12,10 @@ export const RATE_LIMITS = {
   submissionWindowMs: 60 * 60 * 1000,
   maxPlaceProposalsPerDay: 5,
   placeProposalWindowMs: 24 * 60 * 60 * 1000,
+  maxIssueReportsPerDay: 10,
+  issueReportWindowMs: 24 * 60 * 60 * 1000,
+  maxAiAuditsPerHour: 15,
+  aiAuditWindowMs: 60 * 60 * 1000,
 } as const;
 
 export function getSubmissionWindowStart(now: Date = new Date()): Date {
@@ -22,10 +26,18 @@ export function getPlaceProposalWindowStart(now: Date = new Date()): Date {
   return new Date(now.getTime() - RATE_LIMITS.placeProposalWindowMs);
 }
 
+export function getIssueReportWindowStart(now: Date = new Date()): Date {
+  return new Date(now.getTime() - RATE_LIMITS.issueReportWindowMs);
+}
+
 export function isSubmissionRateLimited(recentSubmissionCount: number): boolean {
   return recentSubmissionCount >= RATE_LIMITS.maxSubmissionsPerHour;
 }
 
 export function isPlaceProposalRateLimited(recentProposalCount: number): boolean {
   return recentProposalCount >= RATE_LIMITS.maxPlaceProposalsPerDay;
+}
+
+export function isIssueReportRateLimited(recentIssueCount: number): boolean {
+  return recentIssueCount >= RATE_LIMITS.maxIssueReportsPerDay;
 }

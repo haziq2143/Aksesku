@@ -1,4 +1,4 @@
-import { PlaceStatus, Prisma } from "@prisma/client";
+import { IssueStatus, PlaceStatus, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import {
   CLUSTER_MAX_ZOOM,
@@ -74,7 +74,10 @@ function buildPlaceWhere(
   return where;
 }
 
-function markerSelect(profileCode: ParsedPlacesQuery["profileCode"]) {
+function markerSelect(
+  profileCode: ParsedPlacesQuery["profileCode"],
+  now: Date
+) {
   return {
     id: true,
     name: true,
@@ -99,6 +102,15 @@ function markerSelect(profileCode: ParsedPlacesQuery["profileCode"]) {
         contributorCount: true,
       },
     },
+    issueReports: {
+      where: {
+        status: IssueStatus.APPROVED,
+        OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+      },
+      select: {
+        severity: true,
+      },
+    },
   } satisfies Prisma.PlaceSelect;
 }
 
@@ -113,12 +125,13 @@ async function fetchMarkerRows(input: {
   take: number;
 }): Promise<MarkerRow[]> {
   if (input.take <= 0) return [];
+  const now = new Date();
   return prisma.place.findMany({
     where: input.where,
     skip: input.skip,
     take: input.take,
     orderBy: [{ name: "asc" }, { id: "asc" }],
-    select: markerSelect(input.profileCode),
+    select: markerSelect(input.profileCode, now),
   });
 }
 
@@ -131,6 +144,7 @@ function rowsToMarkers(rows: readonly MarkerRow[]): PlaceMarker[] {
       longitude: place.longitude,
       category: place.category,
       scoreRecord: place.scores[0] ?? null,
+      activeIssues: place.issueReports,
     })
   );
 }

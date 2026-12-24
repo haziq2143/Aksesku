@@ -9,8 +9,20 @@ export type ChecklistItemProps = {
   helpText: string;
   value: AnswerApiValue | "";
   onChange: (nextValue: AnswerApiValue) => void;
+  aiHint?: {
+    suggestedValue: AnswerApiValue;
+    reason: string;
+    mismatch: boolean;
+  };
   error?: string;
   disabled?: boolean;
+};
+
+const ANSWER_LABEL_ID: Record<AnswerApiValue, string> = {
+  yes: "Ya",
+  partial: "Sebagian",
+  no: "Tidak",
+  unknown: "Tidak tahu",
 };
 
 const OPTIONS: ReadonlyArray<{ value: AnswerApiValue; label: string }> = [
@@ -26,6 +38,7 @@ export function ChecklistItem({
   helpText,
   value,
   onChange,
+  aiHint,
   error,
   disabled = false,
 }: ChecklistItemProps) {
@@ -48,6 +61,22 @@ export function ChecklistItem({
       <p id={helpId} className="clear-both mb-3 max-w-prose text-sm text-ink-muted">
         {helpText}
       </p>
+
+      {aiHint && (
+        <div
+          className={`mb-3 rounded-control border px-3 py-2 text-xs ${
+            aiHint.mismatch
+              ? "border-score-hard bg-score-hard-tint text-ink"
+              : "border-primary bg-primary-tint text-ink"
+          }`}
+        >
+          <p className="font-bold">
+            {aiHint.mismatch ? "⚠ Peringatan AI — Cek Ulang: " : "✨ Saran AI: "}
+            <span>{ANSWER_LABEL_ID[aiHint.suggestedValue]}</span>
+          </p>
+          <p className="mt-0.5 text-ink-muted">{aiHint.reason}</p>
+        </div>
+      )}
 
       <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
         {OPTIONS.map((option) => {

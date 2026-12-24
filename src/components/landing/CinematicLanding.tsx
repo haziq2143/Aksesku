@@ -169,6 +169,12 @@ export function CinematicLanding() {
                   Peta
                 </Link>
                 <Link
+                  href="/route"
+                  className="inline-flex min-h-11 items-center rounded-control px-3 text-sm text-ink-muted hover:bg-canvas"
+                >
+                  Rencana rute
+                </Link>
+                <Link
                   href="/places/new"
                   className="inline-flex min-h-11 items-center rounded-control px-3 text-sm text-ink-muted hover:bg-canvas"
                 >
@@ -258,6 +264,15 @@ export function CinematicLanding() {
                       className="flex min-h-11 items-center rounded-control px-3.5 text-base font-bold text-ink hover:bg-canvas"
                     >
                       Peta
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      href="/route"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex min-h-11 items-center rounded-control px-3.5 text-base font-bold text-ink hover:bg-canvas"
+                    >
+                      Rencana rute
                     </Link>
                   </li>
                   <li>

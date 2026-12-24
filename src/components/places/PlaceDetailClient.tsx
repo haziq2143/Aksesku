@@ -20,6 +20,9 @@ import {
   ScoreShapeIcon,
   StatusPill,
 } from "@/components/ui";
+import { ReadAloudButton } from "@/components/a11y/ReadAloudButton";
+import { IssueReportForm } from "./IssueReportForm";
+import { ImpactSimulatorAndReportCard } from "./ImpactSimulatorAndReportCard";
 
 const HERO_TINT_BY_KEY: Record<ScoreLabelKey, string> = {
   very_accessible: "bg-score-very-tint border-score-very",
@@ -43,7 +46,13 @@ const PLACE_SOURCE_LABEL: Record<PlaceDetailData["place"]["source"], string> = {
   field: "Kontribusi lapangan",
 };
 
-export function PlaceDetailClient({ data }: { data: PlaceDetailData }) {
+export function PlaceDetailClient({
+  data,
+  isSignedIn = false,
+}: {
+  data: PlaceDetailData;
+  isSignedIn?: boolean;
+}) {
   const [profile, setProfile] = useState<ProfileApiCode>(data.profile);
 
   function handleProfileChange(nextProfile: ProfileApiCode) {
@@ -60,11 +69,56 @@ export function PlaceDetailClient({ data }: { data: PlaceDetailData }) {
 
   const activeAllScore = data.all_scores.find((s) => s.profile === profile);
   const activeScore = activeAllScore?.total ?? null;
+  const activeBaseScore = activeAllScore?.base_total ?? null;
   const token = getScoreLabel(activeScore);
   const activeCategories =
     data.category_scores_by_profile[profile] ?? data.category_scores;
   const activeProfileName =
     PROFILES.find((p) => p.apiCode === profile)?.name ?? "Kursi roda";
+
+  const completenessPercent = Math.round(data.score.completeness * 100);
+  const categorySpoken = activeCategories
+    .map((cat) =>
+      cat.score === null
+        ? `${cat.name}: belum ada data`
+        : `${cat.name}: skor ${Math.round(cat.score)}, ${cat.answered_count} dari ${cat.total_count} item terjawab`
+    )
+    .join(". ");
+  const problemsSpoken =
+    data.problem_items.length === 0
+      ? "Tidak ada hambatan permanen yang dilaporkan."
+      : `Yang perlu diperhatikan: ${data.problem_items
+          .map(
+            (item) =>
+              `${item.label}, status ${
+                item.severity === "no" ? "tidak tersedia" : "tersedia sebagian"
+              }`
+          )
+          .join("; ")}.`;
+  const activeIssuesSpoken =
+    data.active_issues.length === 0
+      ? ""
+      : ` Peringatan hambatan sementara aktif (${data.active_issues.length} laporan, penalti ${data.score.issue_penalty} poin): ${data.active_issues
+          .map(
+            (issue) =>
+              `${issue.severity_label}, ${issue.category_label}: ${issue.title}. ${issue.description}`
+          )
+          .join(" ")}`;
+
+  const fullSpokenReport =
+    activeScore === null
+      ? `${data.place.name}, kategori ${data.place.category.name}${
+          data.place.address ? `, beralamat di ${data.place.address}` : ""
+        }. Untuk profil ${activeProfileName.toLowerCase()}, data penilaian belum tersedia.${activeIssuesSpoken} Skor AksesKu berasal dari penilaian kontributor dan bukan sertifikasi resmi.`
+      : `${data.place.name}, kategori ${data.place.category.name}${
+          data.place.address ? `, beralamat di ${data.place.address}` : ""
+        }. Untuk profil ${activeProfileName.toLowerCase()}, skor efektif saat ini ${Math.round(
+          activeScore
+        )} dari 100, ${token.label}. Berdasarkan ${
+          data.score.contributor_count
+        } kontributor dan ${completenessPercent} persen item terisi.${
+          data.score.data_limited ? " Perhatian, data masih terbatas." : ""
+        }${activeIssuesSpoken} Rincian per kategori: ${categorySpoken}. ${problemsSpoken} Skor ini bukan sertifikasi resmi.`;
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:py-8">
@@ -137,36 +191,66 @@ export function PlaceDetailClient({ data }: { data: PlaceDetailData }) {
                   <p className="font-display text-xl font-bold leading-tight text-ink">
                     {token.label}
                   </p>
-                  <p className="text-sm text-ink">
-                    {activeScore === null
-                      ? "Belum ada checklist disetujui"
-                      : `Dari skala 100 untuk ${activeProfileName.toLowerCase()}`}
-                  </p>
+                    <p className="text-sm text-ink">
+                      {activeScore === null
+                        ? "Belum ada checklist disetujui"
+                        : `Dari skala 100 untuk ${activeProfileName.toLowerCase()}`}
+                    </p>
+                  </div>
                 </div>
+                {data.score.issue_penalty > 0 && activeBaseScore !== null && (
+                  <p className="mt-3 rounded-control border border-score-limited bg-surface px-3 py-2 text-xs font-bold text-ink">
+                    Penalti hambatan sementara aktif: -{data.score.issue_penalty} poin
+                    (skor dasar {toDisplayScore(activeBaseScore)})
+                  </p>
+                )}
               </div>
-            </div>
 
-            <DataQualityNote
-              scoreAvailable={activeScore !== null}
-              contributorCount={data.score.contributor_count}
-              completeness={data.score.completeness}
-              lastUpdated={data.score.last_updated}
-              dataLimited={data.score.data_limited}
-            />
+              <DataQualityNote
+                scoreAvailable={activeScore !== null}
+                contributorCount={data.score.contributor_count}
+                completeness={data.score.completeness}
+                lastUpdated={data.score.last_updated}
+                dataLimited={data.score.data_limited}
+              />
 
-            <p className="border-t border-line pt-3 text-[13px] leading-relaxed text-ink-muted">
-              Skor ini dari penilaian kontributor dan sudah dimoderasi. Ini
-              bukan sertifikasi resmi.
-            </p>
+              <ReadAloudButton
+                text={fullSpokenReport}
+                label={`Bacakan rincian (${activeProfileName})`}
+                className="w-full"
+              />
 
-            {data.place.status === "approved" && (
-              <Link
-                href={`/places/${data.place.id}/contribute`}
-                className="inline-flex min-h-12 w-full items-center justify-center rounded-control bg-primary px-5 text-base font-bold text-white hover:bg-primary-hover"
-              >
-                Tambah penilaian
-              </Link>
-            )}
+              <p className="border-t border-line pt-3 text-[13px] leading-relaxed text-ink-muted">
+                Skor ini dari penilaian kontributor dan sudah dimoderasi. Ini
+                bukan sertifikasi resmi.
+              </p>
+
+              <div className="space-y-2.5">
+                {data.place.status === "approved" && (
+                  <Link
+                    href={`/places/${data.place.id}/contribute`}
+                    className="inline-flex min-h-12 w-full items-center justify-center rounded-control bg-primary px-5 text-base font-bold text-white hover:bg-primary-hover"
+                  >
+                    Tambah penilaian
+                  </Link>
+                )}
+                {data.place.status === "approved" && (
+                  <Link
+                    href={`/route?profile=${profile}&add=${data.place.id}`}
+                    className="inline-flex min-h-12 w-full items-center justify-center rounded-control border-2 border-primary bg-surface px-5 text-base font-bold text-primary hover:bg-primary-tint"
+                  >
+                    Tambah ke Rencana Rute
+                  </Link>
+                )}
+                <a
+                  href={`https://www.google.com/maps/dir/?api=1&destination=${data.place.lat},${data.place.lng}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-11 w-full items-center justify-center rounded-control border border-line-strong bg-canvas px-4 text-sm font-bold text-ink hover:bg-surface"
+                >
+                  Buka arah di Google Maps
+                </a>
+              </div>
           </div>
         </aside>
 
@@ -210,6 +294,97 @@ export function PlaceDetailClient({ data }: { data: PlaceDetailData }) {
               </div>
             </div>
           </section>
+
+          {/* Peringatan hambatan sementara aktif & formulir laporan */}
+          <section
+            aria-labelledby="heading-active-issues"
+            className="space-y-4 rounded-card border border-line bg-surface p-5"
+          >
+            <div className="space-y-1">
+              <h2
+                id="heading-active-issues"
+                className="font-display text-xl font-bold text-ink"
+              >
+                Peringatan hambatan sementara ({data.active_issues.length})
+              </h2>
+              <p className="text-sm text-ink-muted">
+                Laporan gangguan aktual (24–72 jam) yang sudah diverifikasi admin,
+                menyesuaikan skor sementara, dan otomatis dibacakan oleh Mode Suara.
+              </p>
+            </div>
+
+            {data.active_issues.length === 0 ? (
+              <p className="rounded-card border border-line bg-canvas p-4 text-sm text-ink-muted">
+                Tidak ada laporan hambatan sementara yang aktif saat ini.
+              </p>
+            ) : (
+              <ul className="space-y-3">
+                {data.active_issues.map((issue) => {
+                  const isCritical = issue.severity === "critical";
+                  return (
+                    <li
+                      key={issue.id}
+                      className={`rounded-card border-2 p-4 ${
+                        isCritical
+                          ? "border-score-hard bg-score-hard-tint"
+                          : "border-score-limited bg-score-limited-tint"
+                      }`}
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span
+                          className={`inline-flex items-center gap-1.5 rounded-pill px-2.5 py-0.5 text-xs font-bold text-white ${
+                            isCritical ? "bg-score-hard" : "bg-score-limited"
+                          }`}
+                        >
+                          <ScoreShapeIcon
+                            icon={isCritical ? "square-x" : "triangle-alert"}
+                            size={13}
+                          />
+                          <span>{issue.severity_label}</span>
+                        </span>
+                        <span className="text-xs font-bold text-ink-muted">
+                          {issue.category_label}
+                        </span>
+                      </div>
+
+                      <h3 className="mt-2 font-display text-base font-bold text-ink">
+                        {issue.title}
+                      </h3>
+                      <p className="mt-1 max-w-prose text-sm leading-relaxed text-ink">
+                        {issue.description}
+                      </p>
+                      <p className="mt-2 text-xs text-ink-muted">
+                        Dilaporkan{" "}
+                        {new Intl.DateTimeFormat("id-ID", {
+                          day: "numeric",
+                          month: "short",
+                          year: "numeric",
+                        }).format(new Date(issue.created_at))}
+                        {issue.expires_at &&
+                          ` · Berlaku s.d. ${new Intl.DateTimeFormat("id-ID", {
+                            day: "numeric",
+                            month: "short",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          }).format(new Date(issue.expires_at))}`}
+                      </p>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+
+            {data.place.status === "approved" && (
+              <IssueReportForm
+                placeId={data.place.id}
+                placeName={data.place.name}
+                isSignedIn={isSignedIn}
+              />
+            )}
+          </section>
+
+          {/* Simulator Perbaikan & Generate Laporan PDF */}
+          <ImpactSimulatorAndReportCard data={data} activeProfile={profile} />
 
           {/* Skor per kategori A-F dengan kelengkapan per kategori */}
           <section className="space-y-4 rounded-card border border-line bg-surface p-5">

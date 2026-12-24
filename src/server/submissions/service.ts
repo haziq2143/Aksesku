@@ -17,6 +17,10 @@ import type { SessionUser } from "@/server/auth-guards";
 import { lockPlaceRow } from "@/server/place-lock";
 import { recalculatePlace } from "@/server/score/recalculatePlace";
 import {
+  evaluateSubmissionAgainstAi,
+  type ComputedSubmissionAiReport,
+} from "@/server/ai/gemini-vision";
+import {
   getPlaceProposalWindowStart,
   getSubmissionWindowStart,
   isPlaceProposalRateLimited,
@@ -63,6 +67,7 @@ export type SubmitChecklistRepo = {
     userId: string;
     placeId: string;
     notes: string | null;
+    aiReport?: ComputedSubmissionAiReport | null;
     answers: Array<{ criterionId: string; value: AnswerValue }>;
   }): Promise<{ submissionId: string; supersededCount: number }>;
 };
@@ -127,6 +132,7 @@ export function createPrismaSubmissionRepos(db: PrismaClient): {
         userId,
         placeId,
         notes,
+        aiReport,
         answers,
       }) => {
         // FR-09: 1 kontributor = 1 kontribusi aktif per lokasi dalam 1 transaksi Prisma.
@@ -166,6 +172,14 @@ export function createPrismaSubmissionRepos(db: PrismaClient): {
               placeId,
               status: SubmissionStatus.PENDING,
               notes,
+              ...(aiReport
+                ? {
+                    aiAuditSummary: aiReport.aiAuditSummary,
+                    aiPhotoQuality: aiReport.aiPhotoQuality,
+                    aiMatchScore: aiReport.aiMatchScore,
+                    aiMismatchFlags: aiReport.aiMismatchFlags,
+                  }
+                : {}),
               answers: {
                 create: answers.map((item) => ({
                   criterionId: item.criterionId,
@@ -292,7 +306,16 @@ export async function submitChecklistService(
     );
   }
 
-  const { placeId, answers, notes } = parsed.data;
+  const { placeId, answers, notes, aiAudit } = parsed.data;
+  const aiReport = aiAudit
+    ? evaluateSubmissionAgainstAi({
+        photoQuality: aiAudit.photoQuality,
+        qualityReason: aiAudit.qualityReason,
+        detectedSummary: aiAudit.detectedSummary,
+        aiSuggestions: aiAudit.suggestions,
+        submittedAnswers: answers,
+      })
+    : null;
 
   // Rate limit per user (maks 10 submission / jam)
   const recentCount = await repo.countRecentSubmissions(
@@ -347,6 +370,7 @@ export async function submitChecklistService(
       userId: user.id,
       placeId: place.id,
       notes,
+      aiReport,
       answers: mappedAnswers,
     });
   } catch (error) {

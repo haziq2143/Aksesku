@@ -211,11 +211,12 @@ Daftar kategori resmi (PRD §8):
 |---|---|---|---|
 | `/` | Landing page interaktif + simulator 4 profil + preview peta | Publik | `profiles`, kategori aktif (slug nyata), data simulasi terpisah, tautan ke `/map?profile=&category=` |
 | `/map` | Peta interaktif layar penuh + daftar alternatif + filter profil/kategori (query `?profile=&category=`) | Publik | `categories`, `profiles`, `GET /api/places` |
-| `/places/[id]` | Detail fasilitas | Publik (non-APPROVED hanya admin/pembuat) | `getPlaceDetail(id, profile)` |
+| `/route` | Perencana Rute Inklusif Multi-Titik & Deteksi *Chain-of-Barriers* (query `?profile=&add=`) | Publik | `POST /api/route-plan`, OSRM Foot Routing + `IssueReport` aktif |
+| `/places/[id]` | Detail fasilitas + Temporary Alert + Simulator Dampak & Ekspor PDF | Publik (non-APPROVED hanya admin/pembuat) | `getPlaceDetail(id, profile)` |
 | `/places/new` | Pengajuan lokasi baru | `CONTRIBUTOR`, `ADMIN` | `categories` + `proposePlace` |
-| `/places/[id]/contribute` | Form checklist 17 item | `CONTRIBUTOR`, `ADMIN` | `place`, `criteria`, `mySubmission` + `submitChecklist` |
-| `/me/submissions` | Daftar kontribusi milik sendiri | `CONTRIBUTOR`, `ADMIN` | `getMySubmissions()` |
-| `/admin` | Antrean moderasi (tab Kontribusi & Lokasi) | `ADMIN` | `getModerationQueue()` + aksi moderasi |
+| `/places/[id]/contribute` | Form checklist 17 item + AI Auto-Audit foto (Gemini Vision) | `CONTRIBUTOR`, `ADMIN` | `place`, `criteria`, `POST /api/ai/audit-photo` + `submitChecklist` |
+| `/me/submissions` | Daftar kontribusi, pengajuan lokasi, & laporan hambatan milik sendiri | `CONTRIBUTOR`, `ADMIN` | `getMySubmissions()` |
+| `/admin` | Antrean moderasi (tab Kontribusi + AI Flag, Lokasi, & Hambatan) | `ADMIN` | `getModerationQueue()` + aksi moderasi |
 | `/login`, `/register` | Autentikasi | Publik | Auth.js Credentials + register action |
 
 ### 4.1 Bentuk Data `getPlaceDetail(id, profile)` (`/places/[id]`)
@@ -467,3 +468,4 @@ completeness = 3 / 17 ≈ 0.1765 (< 0.40) -> data_limited: true
 | 2026-12-18 | Penyelarasan kontrak final Hari 1: palet & ikon WCAG AA dari `docs/DESIGN.md`, ID CUID, Auth.js v5 + `bcryptjs`, enum `PlaceStatus.REJECTED` & `PlaceSource (SEED/OSM/FIELD)`, tanda tangan Server Actions, dan aturan override multiplier `B2`/`D1`/`D3` dikunci. | Disepakati (INT) |
 | 2026-12-18 | Pemisahan route halaman utama: `/` sebagai landing page interaktif publik dan `/map` (mendukung `?profile=`) sebagai peta interaktif layar penuh. | Disepakati |
 | 2026-12-21 | Penyelarasan H7/H8: DTO detail (`CategoryScoreDto`, `category_scores_by_profile`, `tint`/`icon`), presisi skor 2 desimal + `toDisplayScore`, validasi password 8–128 karakter/≤72 byte + pemetaan `P2002`, FR-09 `supersededCount` + row lock + partial unique index, outcome moderasi bersyarat/idempoten, dan pemisahan data simulasi landing dari API/database. | Diterapkan |
+| 2026-12-24 | Penambahan fitur lanjutan + pemulihan Mode Suara: (1) AI Auto-Audit & Verifikasi Bukti (`POST /api/ai/audit-photo`, metadata `aiAuditSummary/aiMatchScore/aiMismatchFlags` untuk moderasi lapis pertama `/admin`); (2) Smart Accessibility Route (`/route`, `POST /api/route-plan`) & Temporary Alert `IssueReport` (`24–72 jam` dengan penyesuaian skor real-time); (3) Simulator Dampak Perbaikan & Ekspor Laporan Advokasi PDF di `/places/[id]`. | Diterapkan |
