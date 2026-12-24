@@ -238,6 +238,7 @@ export function PlaceDetailClient({
                 {data.place.status === "approved" && (
                   <Link
                     href={`/route?profile=${profile}&add=${data.place.id}`}
+                    data-voice-action="add_to_route"
                     className="inline-flex min-h-12 w-full items-center justify-center rounded-control border-2 border-primary bg-surface px-5 text-base font-bold text-primary hover:bg-primary-tint"
                   >
                     Tambah ke Rencana Rute
@@ -247,6 +248,7 @@ export function PlaceDetailClient({
                   href={`https://www.google.com/maps/dir/?api=1&destination=${data.place.lat},${data.place.lng}`}
                   target="_blank"
                   rel="noopener noreferrer"
+                  data-voice-action="open_google_maps"
                   className="inline-flex min-h-11 w-full items-center justify-center rounded-control border border-line-strong bg-canvas px-4 text-sm font-bold text-ink hover:bg-surface"
                 >
                   Buka arah di Google Maps

@@ -99,6 +99,7 @@ export function ProfileSwitcher({
               }}
               type="button"
               role="radio"
+              data-voice-profile={profile.apiCode}
               aria-checked={isSelected}
               tabIndex={disabled ? -1 : index === tabStopIndex ? 0 : -1}
               disabled={disabled}

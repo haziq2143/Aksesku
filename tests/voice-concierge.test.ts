@@ -97,6 +97,49 @@ describe("Voice-First Concierge NLP parser", () => {
     });
   });
 
+  it("mendeteksi perintah aksi rincian tempat, rencana rute, Google Maps, dan ganti profil", () => {
+    expect(parseVoiceConciergeCommand("Buka rincian")).toMatchObject({
+      action: "page_action",
+      pageAction: "open_detail",
+    });
+    expect(parseVoiceConciergeCommand("Lihat detail tempat ini")).toMatchObject({
+      action: "page_action",
+      pageAction: "open_detail",
+    });
+    expect(parseVoiceConciergeCommand("Tambah ke rencana rute")).toMatchObject({
+      action: "page_action",
+      pageAction: "add_to_route",
+    });
+    expect(parseVoiceConciergeCommand("Masukkan tempat ini ke rute")).toMatchObject({
+      action: "page_action",
+      pageAction: "add_to_route",
+    });
+    expect(parseVoiceConciergeCommand("Tambahkan RS Kurnia ke rute")).toMatchObject({
+      action: "add_stop_by_name",
+      query: "RS Kurnia",
+    });
+    expect(parseVoiceConciergeCommand("Tambah tujuan Stasiun Cilegon")).toMatchObject({
+      action: "add_stop_by_name",
+      query: "Stasiun Cilegon",
+    });
+    expect(parseVoiceConciergeCommand("Muat contoh rute")).toMatchObject({
+      action: "page_action",
+      pageAction: "load_sample_route",
+    });
+    expect(parseVoiceConciergeCommand("Buka Google Maps")).toMatchObject({
+      action: "page_action",
+      pageAction: "open_google_maps",
+    });
+    expect(parseVoiceConciergeCommand("Ganti profil tunanetra")).toMatchObject({
+      action: "set_profile",
+      profile: "blind",
+    });
+    expect(parseVoiceConciergeCommand("Mode kursi roda")).toMatchObject({
+      action: "set_profile",
+      profile: "wheelchair",
+    });
+  });
+
   it("mendeteksi wake-word Halo AksesKu / Oke AksesKu dan mengekstrak perintah setelahnya", () => {
     expect(
       extractWakeWordCommand("Halo AksesKu, carikan rumah sakit di Cilegon")

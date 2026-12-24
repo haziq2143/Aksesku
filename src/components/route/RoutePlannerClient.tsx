@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { PROFILES, type ProfileApiCode } from "@/config/scoring";
 import {
   Button,
@@ -14,6 +14,8 @@ import {
   ToastAlert,
 } from "@/components/ui";
 import { ReadAloudButton } from "@/components/a11y/ReadAloudButton";
+import { useVoiceGuide } from "@/components/a11y/VoiceGuideProvider";
+import type { ParsedVoiceCommand } from "@/lib/voice-concierge";
 import type { RouteMapData } from "./RoutePlannerMap";
 
 const RoutePlannerMap = dynamic(
@@ -50,6 +52,7 @@ export function RoutePlannerClient({
   initialStops: RouteCandidatePlace[];
   suggestedPlaces: RouteCandidatePlace[];
 }) {
+  const { speak } = useVoiceGuide();
   const [profile, setProfile] = useState<ProfileApiCode>(initialProfile);
   const [stops, setStops] = useState<RouteCandidatePlace[]>(initialStops);
   const [searchQuery, setSearchQuery] = useState("");
@@ -60,6 +63,125 @@ export function RoutePlannerClient({
   const [routeData, setRouteData] = useState<RouteMapData | null>(null);
   const [calculating, setCalculating] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const stopsRef = useRef<RouteCandidatePlace[]>(stops);
+  useEffect(() => {
+    stopsRef.current = stops;
+  }, [stops]);
+
+  const addStopByVoiceQuery = useCallback(
+    async (voiceQuery: string) => {
+      const cleaned = voiceQuery.trim();
+      if (!cleaned) return;
+      try {
+        const res = await fetch(
+          `/api/places?profile=${profile}&q=${encodeURIComponent(cleaned)}&limit=5&pageSize=5`,
+          { cache: "no-store" }
+        );
+        if (!res.ok) {
+          speak("Gagal mencari fasilitas untuk ditambahkan ke rute.", {
+            force: true,
+          });
+          return;
+        }
+        const json = (await res.json()) as {
+          list?: Array<{
+            id: string;
+            name: string;
+            category: { name: string };
+            lat: number;
+            lng: number;
+            score: number | null;
+            color: string;
+          }>;
+        };
+        const items = Array.isArray(json.list) ? json.list : [];
+        if (items.length === 0) {
+          speak(
+            `Fasilitas dengan nama ${cleaned} tidak ditemukan untuk ditambahkan ke rute.`,
+            { force: true }
+          );
+          return;
+        }
+        const currentStops = stopsRef.current;
+        if (currentStops.length >= 5) {
+          speak("Daftar rute sudah penuh, maksimal 5 titik tujuan.", {
+            force: true,
+          });
+          return;
+        }
+        const pick =
+          items.find((item) => !currentStops.some((s) => s.id === item.id)) ??
+          null;
+        if (!pick) {
+          speak(`${items[0].name} sudah ada di daftar rute Anda.`, {
+            force: true,
+          });
+          return;
+        }
+        const candidate: RouteCandidatePlace = {
+          id: pick.id,
+          name: pick.name,
+          categoryName: pick.category.name,
+          lat: pick.lat,
+          lng: pick.lng,
+          score: pick.score,
+          color: pick.color,
+        };
+        setErrorMsg(null);
+        setStops((prev) =>
+          prev.some((s) => s.id === candidate.id) || prev.length >= 5
+            ? prev
+            : [...prev, candidate]
+        );
+        speak(
+          `${candidate.name} berhasil ditambahkan ke rencana rute.${
+            currentStops.length + 1 >= 2
+              ? " Sedang menghitung skor rute dan hambatan."
+              : " Tambahkan satu tujuan lagi untuk menganalisis rute."
+          }`,
+          { force: true }
+        );
+      } catch {
+        speak("Terjadi gangguan jaringan saat mencari tujuan rute.", {
+          force: true,
+        });
+      }
+    },
+    [profile, speak]
+  );
+
+  // Tangkap perintah suara "Tambahkan [nama] ke rute" (baik saat sudah di /route maupun pindahan dari halaman lain)
+  useEffect(() => {
+    let pendingTimer: number | null = null;
+    try {
+      const pending = window.sessionStorage.getItem(
+        "aksesku_pending_route_query"
+      );
+      if (pending) {
+        window.sessionStorage.removeItem("aksesku_pending_route_query");
+        pendingTimer = window.setTimeout(() => {
+          void addStopByVoiceQuery(pending);
+        }, 0);
+      }
+    } catch {
+      // Abaikan
+    }
+
+    function onRouteVoice(event: Event) {
+      const custom = event as CustomEvent<ParsedVoiceCommand>;
+      if (custom.detail?.action === "add_stop_by_name" && custom.detail.query) {
+        void addStopByVoiceQuery(custom.detail.query);
+      }
+    }
+    window.addEventListener("aksesku:route-voice", onRouteVoice);
+    return () => {
+      if (pendingTimer !== null) {
+        window.clearTimeout(pendingTimer);
+      }
+      window.removeEventListener("aksesku:route-voice", onRouteVoice);
+    };
+  }, [addStopByVoiceQuery]);
 
   // Cari fasilitas publik live dari /api/places
   useEffect(() => {
@@ -270,6 +392,7 @@ export function RoutePlannerClient({
             <Button
               type="button"
               variant="secondary"
+              data-voice-action="load_sample_route"
               onClick={handleUseDemoPreset}
             >
               Muat contoh rute ({Math.min(3, suggestedPlaces.length)} titik)
@@ -507,6 +630,7 @@ export function RoutePlannerClient({
                         href={googleMapsMultiUrl}
                         target="_blank"
                         rel="noopener noreferrer"
+                        data-voice-action="open_google_maps"
                         className="inline-flex min-h-11 items-center rounded-control border border-line-strong bg-canvas px-3.5 text-sm font-bold text-ink hover:bg-surface"
                       >
                         Buka di Google Maps

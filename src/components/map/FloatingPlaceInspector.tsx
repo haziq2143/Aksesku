@@ -123,12 +123,14 @@ export function FloatingPlaceInspector({
         <div className="mt-3.5 grid grid-cols-2 gap-2">
           <Link
             href={`/places/${place.id}?profile=${profile}`}
+            data-voice-action="open_detail"
             className="inline-flex min-h-11 items-center justify-center rounded-control bg-primary px-3 text-sm font-bold text-white hover:bg-primary-hover"
           >
             Lihat rincian
           </Link>
           <Link
             href={`/places/${place.id}/contribute`}
+            data-voice-action="contribute"
             className="inline-flex min-h-11 items-center justify-center rounded-control border-2 border-primary bg-surface px-3 text-sm font-bold text-primary hover:bg-primary-tint"
           >
             Nilai tempat

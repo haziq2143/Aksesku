@@ -238,8 +238,49 @@ export function AccessibilityMapExplorer({
     [showHeatmap, mapItems, viewport?.zoom]
   );
 
+  const selectedPlaceRef = useRef<MapPlaceMarker | null>(null);
+  const visiblePlacesRef = useRef<MapPlaceMarker[]>([]);
+  const profileRef = useRef<ProfileApiCode>(profile);
+
   const handleVoiceCommand = useCallback(
     (cmd: ParsedVoiceCommand) => {
+      if (cmd.action === "set_profile" && cmd.profile) {
+        setProfile(cmd.profile);
+        setPage(1);
+        speak(cmd.summaryText, { force: true });
+        return;
+      }
+
+      if (cmd.action === "page_action" && cmd.pageAction === "open_detail") {
+        const target =
+          selectedPlaceRef.current ?? visiblePlacesRef.current[0] ?? null;
+        if (!target) {
+          speak(
+            "Belum ada tempat yang dipilih di peta. Sebutkan nama tempat atau kota yang ingin dicari terlebih dahulu.",
+            { force: true }
+          );
+          return;
+        }
+        speak(`Membuka rincian ${target.name}.`, { force: true });
+        router.push(`/places/${target.id}?profile=${profileRef.current}`);
+        return;
+      }
+
+      if (cmd.action === "page_action" && cmd.pageAction === "add_to_route") {
+        const target =
+          selectedPlaceRef.current ?? visiblePlacesRef.current[0] ?? null;
+        if (!target) {
+          speak(
+            "Belum ada tempat yang dipilih untuk dimasukkan ke rencana rute.",
+            { force: true }
+          );
+          return;
+        }
+        speak(`Menambahkan ${target.name} ke rencana rute.`, { force: true });
+        router.push(`/route?profile=${profileRef.current}&add=${target.id}`);
+        return;
+      }
+
       if (
         executeSharedGlobalVoiceCommand({
           cmd,
@@ -515,6 +556,12 @@ export function AccessibilityMapExplorer({
       null
     );
   }, [listPlaces, mapItems, selectedId]);
+
+  useEffect(() => {
+    selectedPlaceRef.current = selectedPlace;
+    visiblePlacesRef.current = visiblePlaces;
+    profileRef.current = profile;
+  }, [selectedPlace, visiblePlaces, profile]);
 
   const autoFit = useMemo<MapAutoFit | null>(() => {
     if (!debouncedQuery || mapMode !== "search") return null;

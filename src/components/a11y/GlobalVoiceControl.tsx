@@ -116,6 +116,42 @@ export function executeSharedGlobalVoiceCommand(input: {
     return true;
   }
 
+  if (cmd.action === "set_profile" && cmd.profile) {
+    const profileBtn = document.querySelector<HTMLButtonElement>(
+      `[data-voice-profile="${cmd.profile}"]`
+    );
+    if (profileBtn) {
+      profileBtn.click();
+      speak(cmd.summaryText, { force: true });
+    } else {
+      speak(
+        "Pemilih profil tersedia di halaman Peta, Rincian Tempat, atau Rencana Rute.",
+        { force: true }
+      );
+    }
+    return true;
+  }
+
+  if (cmd.action === "add_stop_by_name" && cmd.query) {
+    if (typeof window !== "undefined" && window.location.pathname === "/route") {
+      window.dispatchEvent(
+        new CustomEvent("aksesku:route-voice", { detail: cmd })
+      );
+      return true;
+    }
+    try {
+      window.sessionStorage.setItem("aksesku_pending_route_query", cmd.query);
+    } catch {
+      // Abaikan
+    }
+    speak(
+      `Membuka Rencana Rute dan mencari ${cmd.query} untuk ditambahkan.`,
+      { force: true }
+    );
+    router.push("/route");
+    return true;
+  }
+
   if (cmd.action === "page_action" && cmd.pageAction) {
     const target = document.querySelector<HTMLElement>(
       `[data-voice-action="${cmd.pageAction}"]`
@@ -125,8 +161,19 @@ export function executeSharedGlobalVoiceCommand(input: {
       target.focus();
       speak(cmd.summaryText, { force: true });
     } else {
+      const fallbackMap: Record<string, string> = {
+        open_detail:
+          "Pilih atau cari satu tempat di peta terlebih dahulu sebelum membuka rincian.",
+        add_to_route:
+          "Buka halaman detail tempat atau pilih satu lokasi di peta untuk menambahkannya ke rute.",
+        open_google_maps:
+          "Petunjuk arah Google Maps tersedia di halaman detail tempat atau setelah memilih minimal dua titik di Rencana Rute.",
+        load_sample_route:
+          "Contoh rute tersedia di halaman Rencana Rute. Ucapkan buka rencana rute terlebih dahulu.",
+      };
       speak(
-        "Aksi ini hanya tersedia di halaman detail fasilitas. Buka salah satu tempat di peta terlebih dahulu.",
+        fallbackMap[cmd.pageAction] ??
+          "Aksi ini hanya tersedia di halaman detail fasilitas. Buka salah satu tempat di peta terlebih dahulu.",
         { force: true }
       );
     }
@@ -188,12 +235,16 @@ export function GlobalVoiceControl() {
         return;
       }
 
-      // Jika sedang di /map, delegasikan perintah peta langsung ke AccessibilityMapExplorer
+      // Jika sedang di /map, delegasikan perintah peta & tempat langsung ke AccessibilityMapExplorer
       if (
         isMapPage &&
         (cmd.action === "search" ||
           cmd.action === "toggle_heatmap" ||
-          cmd.action === "reset")
+          cmd.action === "reset" ||
+          cmd.action === "set_profile" ||
+          (cmd.action === "page_action" &&
+            (cmd.pageAction === "open_detail" ||
+              cmd.pageAction === "add_to_route")))
       ) {
         window.dispatchEvent(
           new CustomEvent("aksesku:voice-command", { detail: cmd })

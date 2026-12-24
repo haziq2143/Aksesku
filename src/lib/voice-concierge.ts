@@ -13,13 +13,19 @@ export type VoiceConciergeAction =
   | "toggle_voice_guide"
   | "stop_standby"
   | "scroll"
+  | "set_profile"
+  | "add_stop_by_name"
   | "page_action";
 
 export type VoicePageActionType =
   | "contribute"
   | "simulate"
   | "export_pdf"
-  | "report_issue";
+  | "report_issue"
+  | "open_detail"
+  | "add_to_route"
+  | "open_google_maps"
+  | "load_sample_route";
 
 export type ParsedVoiceCommand = {
   raw: string;
@@ -212,6 +218,90 @@ export function parseVoiceConciergeCommand(
     };
   }
 
+  // Aksi spesifik tempat & rute (harus diperiksa sebelum open_route/navigate/search)
+  const addNamedStopMatch =
+    /^(?:tolong\s+|coba\s+)?(?:tambahkan|tambah|masukkan)\s+(?:tujuan\s+)?(.+?)\s+(?:ke\s+(?:rencana\s*)?rute|ke\s+daftar\s*rute)$/i.exec(
+      normalized
+    ) ??
+    /^(?:tolong\s+|coba\s+)?(?:tambahkan|tambah)\s+tujuan\s+(.+)$/i.exec(
+      normalized
+    );
+
+  if (addNamedStopMatch) {
+    const candidateName = (addNamedStopMatch[1] ?? "")
+      .replace(/\b(tempat\s*ini|lokasi\s*ini|fasilitas\s*ini|ini)\b/gi, "")
+      .trim();
+    if (candidateName.length >= 2) {
+      return {
+        raw,
+        action: "add_stop_by_name",
+        query: candidateName.slice(0, 80),
+        preferAccessible: false,
+        summaryText: `Menambahkan "${candidateName}" ke rencana rute.`,
+      };
+    }
+  }
+
+  if (
+    /\b(tambah(?:kan)?\s+(?:tempat\s+ini\s+|lokasi\s+ini\s+)?ke\s*(?:rencana\s*)?rute|masukkan\s+(?:tempat\s+ini\s+|lokasi\s+ini\s+)?ke\s*(?:rencana\s*)?rute|rute\s+dari\s+sini)\b/i.test(
+      normalized
+    )
+  ) {
+    return {
+      raw,
+      action: "page_action",
+      pageAction: "add_to_route",
+      query: "",
+      preferAccessible: false,
+      summaryText: "Menambahkan tempat ini ke rencana rute.",
+    };
+  }
+
+  if (
+    /\b(buka\s*(?:rincian|detail)|lihat\s*(?:rincian|detail)|rincian\s*(?:tempat|lengkap|fasilitas)|masuk\s*ke\s*(?:rincian|detail|tempat)|buka\s*tempat\s*(?:ini|pertama|teratas))\b/i.test(
+      normalized
+    )
+  ) {
+    return {
+      raw,
+      action: "page_action",
+      pageAction: "open_detail",
+      query: "",
+      preferAccessible: false,
+      summaryText: "Membuka rincian lengkap fasilitas.",
+    };
+  }
+
+  if (
+    /\b(buka\s*(?:arah\s*)?(?:di\s*)?google\s*maps|petunjuk\s*arah|arahkan\s*ke\s*sini|navigasi\s*ke\s*sini|mulai\s*navigasi)\b/i.test(
+      normalized
+    )
+  ) {
+    return {
+      raw,
+      action: "page_action",
+      pageAction: "open_google_maps",
+      query: "",
+      preferAccessible: false,
+      summaryText: "Membuka petunjuk arah di Google Maps.",
+    };
+  }
+
+  if (
+    /\b(muat\s*contoh\s*rute|contoh\s*rute|pakai\s*contoh\s*rute)\b/i.test(
+      normalized
+    )
+  ) {
+    return {
+      raw,
+      action: "page_action",
+      pageAction: "load_sample_route",
+      query: "",
+      preferAccessible: false,
+      summaryText: "Memuat contoh rute aksesibilitas.",
+    };
+  }
+
   // Aksi langsung pada halaman detail fasilitas
   if (/\b(tambah\s*penilaian|isi\s*checklist|nilai\s*tempat|mulai\s*nilai)\b/i.test(normalized)) {
     return {
@@ -255,6 +345,37 @@ export function parseVoiceConciergeCommand(
       preferAccessible: false,
       summaryText: "Membuka formulir laporan hambatan sementara.",
     };
+  }
+
+  // Ganti profil aksesibilitas langsung tanpa menghapus pencarian
+  if (
+    /\b(ganti|ubah|pilih|aktifkan|pakai|mode)\s*(?:ke\s*)?(?:profil\s*)?(kursi\s*roda|kursiroda|wheelchair|tunanetra|tuna\s*netra|buta|netra|blind|tuli|tunarungu|tuna\s*rungu|deaf|lansia|orang\s*tua|manula|elderly)\b/i.test(
+      normalized
+    ) ||
+    /^profil\s+(kursi\s*roda|kursiroda|tunanetra|tuna\s*netra|tuli|tunarungu|lansia)\b/i.test(
+      normalized
+    )
+  ) {
+    let matchedProfile: ProfileApiCode | undefined;
+    for (const p of PROFILE_PATTERNS) {
+      if (p.regex.test(normalized)) {
+        matchedProfile = p.code;
+        break;
+      }
+    }
+    if (matchedProfile) {
+      const profName =
+        PROFILES.find((p) => p.apiCode === matchedProfile)?.name ??
+        matchedProfile;
+      return {
+        raw,
+        action: "set_profile",
+        profile: matchedProfile,
+        query: "",
+        preferAccessible: false,
+        summaryText: `Mengubah profil aktif ke ${profName}.`,
+      };
+    }
   }
 
   if (/\b(reset|hapus\s*filter|bersihkan\s*pencarian|tampilkan\s*semua)\b/i.test(normalized)) {
@@ -404,5 +525,5 @@ export function buildVoiceConciergeReply(input: {
 
   return `Ditemukan ${input.total} fasilitas untuk profil ${profileName.toLowerCase()}. Rekomendasi teratas: ${
     input.bestPlace.name
-  }, kategori ${input.bestPlace.category.name}, dengan ${scorePart}. Kamera peta sudah diarahkan ke lokasi ini.`;
+  }, kategori ${input.bestPlace.category.name}, dengan ${scorePart}. Kamera peta sudah diarahkan ke lokasi ini. Ucapkan buka rincian untuk melihat detail, atau tambah ke rute.`;
 }
