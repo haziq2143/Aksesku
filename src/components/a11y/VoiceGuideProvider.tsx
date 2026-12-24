@@ -15,6 +15,7 @@ type VoiceGuideContextValue = {
   supported: boolean;
   enabled: boolean;
   speaking: boolean;
+  lastSpokenText: string;
   hasIndonesianVoice: boolean;
   activeVoiceName: string | null;
   toggleEnabled: () => void;
@@ -28,6 +29,7 @@ const VoiceGuideContext = createContext<VoiceGuideContextValue>({
   supported: false,
   enabled: false,
   speaking: false,
+  lastSpokenText: "",
   hasIndonesianVoice: false,
   activeVoiceName: null,
   toggleEnabled: () => undefined,
@@ -163,6 +165,7 @@ export function VoiceGuideProvider({ children }: { children: ReactNode }) {
   const [supported, setSupported] = useState(false);
   const [enabled, setEnabled] = useState(false);
   const [speaking, setSpeaking] = useState(false);
+  const [lastSpokenText, setLastSpokenText] = useState("");
   const [hasIndonesianVoice, setHasIndonesianVoice] = useState(false);
   const [activeVoiceName, setActiveVoiceName] = useState<string | null>(null);
   const enabledRef = useRef(false);
@@ -234,6 +237,7 @@ export function VoiceGuideProvider({ children }: { children: ReactNode }) {
 
       const cleaned = text.replace(/\s+/g, " ").trim();
       if (!cleaned) return;
+      setLastSpokenText(cleaned);
 
       const synth = window.speechSynthesis;
 
@@ -392,6 +396,7 @@ export function VoiceGuideProvider({ children }: { children: ReactNode }) {
         supported,
         enabled,
         speaking,
+        lastSpokenText,
         hasIndonesianVoice,
         activeVoiceName,
         toggleEnabled,

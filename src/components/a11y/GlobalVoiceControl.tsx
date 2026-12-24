@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import {
   extractWakeWordCommand,
+  isLikelyTtsEcho,
   parseVoiceConciergeCommand,
   type ParsedVoiceCommand,
 } from "@/lib/voice-concierge";
@@ -191,7 +192,7 @@ export function executeSharedGlobalVoiceCommand(input: {
 export function GlobalVoiceControl() {
   const pathname = usePathname();
   const router = useRouter();
-  const { speaking, speak, stop, toggleEnabled } = useVoiceGuide();
+  const { speaking, lastSpokenText, speak, stop, toggleEnabled } = useVoiceGuide();
 
   const [listening, setListening] = useState(false);
   const [standbyEnabled, setStandbyEnabled] = useState(false);
@@ -203,6 +204,7 @@ export function GlobalVoiceControl() {
   const standbyRef = useRef<BrowserSpeechRecognition | null>(null);
   const standbyWantedRef = useRef(false);
   const speakingRef = useRef(false);
+  const lastSpokenTextRef = useRef("");
   const armedUntilRef = useRef<number>(0);
 
   const isMapPage = pathname === "/map";
@@ -210,6 +212,10 @@ export function GlobalVoiceControl() {
   useEffect(() => {
     speakingRef.current = speaking;
   }, [speaking]);
+
+  useEffect(() => {
+    lastSpokenTextRef.current = lastSpokenText;
+  }, [lastSpokenText]);
 
   const disableStandby = useCallback(() => {
     standbyWantedRef.current = false;
@@ -292,22 +298,39 @@ export function GlobalVoiceControl() {
       const rec = new Ctor();
       rec.lang = "id-ID";
       rec.continuous = true;
-      rec.interimResults = false;
+      rec.interimResults = true;
       rec.maxAlternatives = 1;
 
       rec.onresult = (event) => {
-        // Anti-echo: abaikan transkrip saat browser sendiri sedang membacakan TTS
-        if (speakingRef.current) return;
-
         const startIdx = event.resultIndex ?? 0;
         for (let i = startIdx; i < event.results.length; i += 1) {
           const item = event.results[i];
-          if (item.isFinal === false) continue;
           const transcript = item?.[0]?.transcript?.trim() ?? "";
           if (!transcript) continue;
 
+          const isFinal = item.isFinal !== false;
+
+          // Barge-In (Interupsi Suara): jika web sedang berbicara dan pengguna mulai bicara
+          // (bukan gema TTS sendiri), langsung hentikan suara web dan dengarkan pengguna!
+          if (speakingRef.current) {
+            if (isLikelyTtsEcho(transcript, lastSpokenTextRef.current)) {
+              continue;
+            }
+            stop();
+            speakingRef.current = false;
+            playVoiceChime("wake");
+            armedUntilRef.current = Date.now() + 8000;
+            setStatusText("Interupsi terdeteksi — mendengarkan perintahmu…");
+            if (!isFinal) {
+              return;
+            }
+          }
+
+          if (!isFinal) continue;
+
           const wake = extractWakeWordCommand(transcript);
           if (wake.matched) {
+            stop();
             if (wake.commandText.length > 0) {
               playVoiceChime("confirm");
               armedUntilRef.current = 0;
@@ -320,13 +343,14 @@ export function GlobalVoiceControl() {
               armedUntilRef.current = Date.now() + 8000;
               setStatusText('Mendengarkan perintahmu… (mis. "Buka peta")');
               window.setTimeout(() => {
-                speak("Ya, saya mendengarkan.", { force: true });
-              }, 240);
+                speak("Ya?", { force: true });
+              }, 220);
             }
             return;
           }
 
           if (Date.now() <= armedUntilRef.current) {
+            stop();
             playVoiceChime("confirm");
             armedUntilRef.current = 0;
             const parsed = parseVoiceConciergeCommand(transcript);
@@ -380,7 +404,7 @@ export function GlobalVoiceControl() {
       }
       standbyRef.current = null;
     };
-  }, [standbyEnabled, handleParsedCommand, speak]);
+  }, [standbyEnabled, handleParsedCommand, speak, stop]);
 
   const toggleStandby = useCallback(() => {
     if (standbyEnabled) {
@@ -411,10 +435,7 @@ export function GlobalVoiceControl() {
     setStatusText(
       'Mode Siaga aktif! Ucapkan "Halo AksesKu, buka peta" atau "Oke AksesKu, bacakan halaman ini".'
     );
-    speak(
-      "Mode siaga aktif. Mulai sekarang cukup ucapkan Halo AksesKu diikuti perintah Anda.",
-      { force: true }
-    );
+    speak("Mode siaga aktif. Silakan bicara kapan saja.", { force: true });
   }, [disableStandby, speak, standbyEnabled]);
 
   const stopOneShot = useCallback(() => {
@@ -441,6 +462,9 @@ export function GlobalVoiceControl() {
       );
       return;
     }
+
+    // Hentikan suara web segera saat pengguna menekan tombol Bicara / Alt+M
+    stop();
 
     const recognition = new Ctor();
     recognition.lang = "id-ID";
@@ -496,7 +520,7 @@ export function GlobalVoiceControl() {
       setListening(false);
       setStatusText("Gagal mengaktifkan mikrofon.");
     }
-  }, [handleParsedCommand, listening, stopOneShot]);
+  }, [handleParsedCommand, listening, stop, stopOneShot]);
 
   // Pintasan Alt+M pada halaman non-/map
   useEffect(() => {

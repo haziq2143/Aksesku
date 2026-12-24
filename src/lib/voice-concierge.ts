@@ -135,6 +135,53 @@ export function extractWakeWordCommand(rawTranscript: string): {
   };
 }
 
+const INTERRUPT_PHRASE_REGEX =
+  /\b(diam|stop|berhenti|tunggu|bentar|sebentar|halo\s*akses\s*ku|oke\s*akses\s*ku|hai\s*akses\s*ku)\b/i;
+
+/**
+ * Membedakan apakah transkrip yang tertangkap mikrofon saat web sedang berbicara
+ * kemungkinan besar adalah gema suara speaker sendiri (TTS echo) atau interupsi
+ * nyata dari pengguna (barge-in).
+ */
+export function isLikelyTtsEcho(
+  transcript: string,
+  lastSpokenText: string
+): boolean {
+  const cleanTranscript = transcript
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!cleanTranscript) return true;
+
+  const cleanSpoken = lastSpokenText
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!cleanSpoken) return false;
+
+  const spokenWords = new Set(
+    cleanSpoken.split(" ").filter((w) => w.length >= 2)
+  );
+  const transcriptWords = cleanTranscript
+    .split(" ")
+    .filter((w) => w.length >= 2);
+  if (transcriptWords.length === 0) return true;
+
+  const matchedCount = transcriptWords.filter((w) => spokenWords.has(w)).length;
+  const overlapRatio = matchedCount / transcriptWords.length;
+
+  // Perintah interupsi eksplisit / kata panggil langsung memotong TTS
+  // kecuali jika kalimat panjang tersebut hampir identik dengan teks TTS sendiri
+  if (INTERRUPT_PHRASE_REGEX.test(cleanTranscript)) {
+    return transcriptWords.length >= 4 && overlapRatio >= 0.8;
+  }
+
+  // Jika >= 65% kata sama persis dengan kalimat yang sedang dibacakan web -> gema speaker
+  return overlapRatio >= 0.65;
+}
+
 /**
  * Mem-parsing kalimat suara Bahasa Indonesia menjadi filter peta AksesKu
  * secara deterministik (tanpa memerlukan LLM/biaya API).

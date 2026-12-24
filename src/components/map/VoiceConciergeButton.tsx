@@ -6,6 +6,7 @@ import {
   type ParsedVoiceCommand,
 } from "@/lib/voice-concierge";
 import { playVoiceChime } from "@/lib/voice-chime";
+import { useVoiceGuide } from "@/components/a11y/VoiceGuideProvider";
 
 type BrowserSpeechRecognition = {
   lang: string;
@@ -43,6 +44,7 @@ export function VoiceConciergeButton({
   onCommand: (command: ParsedVoiceCommand) => void;
   compact?: boolean;
 }) {
+  const { stop } = useVoiceGuide();
   const [listening, setListening] = useState(false);
   const [statusText, setStatusText] = useState<string | null>(null);
   const [fallbackOpen, setFallbackOpen] = useState(false);
@@ -73,6 +75,9 @@ export function VoiceConciergeButton({
       );
       return;
     }
+
+    // Hentikan suara web segera saat pengguna mengaktifkan mikrofon
+    stop();
 
     const recognition = new Ctor();
     recognition.lang = "id-ID";
@@ -127,7 +132,7 @@ export function VoiceConciergeButton({
       setListening(false);
       setStatusText("Gagal menyalakan mikrofon. Coba ulangi.");
     }
-  }, [listening, onCommand, stopListening]);
+  }, [listening, onCommand, stop, stopListening]);
 
   // Pintasan global Alt+M untuk langsung memicu asisten suara tanpa klik
   useEffect(() => {

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildVoiceConciergeReply,
   extractWakeWordCommand,
+  isLikelyTtsEcho,
   parseVoiceConciergeCommand,
   pickBestVoicePlace,
 } from "@/lib/voice-concierge";
@@ -176,5 +177,21 @@ describe("Voice-First Concierge NLP parser", () => {
     });
     expect(reply).toContain("Ramayana Cilegon");
     expect(reply).toContain("86");
+  });
+
+  it("membedakan interupsi pengguna (barge-in) dari gema suara TTS sendiri", () => {
+    const ttsSentence =
+      "Ditemukan 3 fasilitas untuk profil kursi roda. Rekomendasi teratas Rumah Sakit Kurnia Cilegon.";
+
+    // Gema dari speaker sendiri -> harus diabaikan
+    expect(
+      isLikelyTtsEcho("fasilitas untuk profil kursi roda", ttsSentence)
+    ).toBe(true);
+
+    // Pengguna memotong dengan perintah baru -> langsung interupsi (bukan echo)
+    expect(isLikelyTtsEcho("buka rincian", ttsSentence)).toBe(false);
+    expect(isLikelyTtsEcho("Halo AksesKu", ttsSentence)).toBe(false);
+    expect(isLikelyTtsEcho("stop", ttsSentence)).toBe(false);
+    expect(isLikelyTtsEcho("tambah ke rencana rute", ttsSentence)).toBe(false);
   });
 });
