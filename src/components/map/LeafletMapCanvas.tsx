@@ -2,8 +2,17 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
-import { Circle, MapContainer, Marker, TileLayer, useMap, useMapEvents } from "react-leaflet";
+import {
+  Circle,
+  MapContainer,
+  Marker,
+  Popup,
+  TileLayer,
+  useMap,
+  useMapEvents,
+} from "react-leaflet";
 import { toDisplayScore } from "@/config/scoring";
+import type { HeatmapZoneCell } from "@/lib/blindspot-heatmap";
 import {
   isMapCluster,
   type MapAutoFit,
@@ -36,6 +45,8 @@ type LeafletMapCanvasProps = {
   autoFit?: MapAutoFit | null;
   showFloatingZoom?: boolean;
   controlsBottomClass?: string;
+  showHeatmap?: boolean;
+  heatmapZones?: readonly HeatmapZoneCell[];
 };
 
 // Tampilan awal seluruh Indonesia (bukan satu kota), lalu auto-fit bounds.
@@ -506,6 +517,8 @@ export function LeafletMapCanvas({
   autoFit,
   showFloatingZoom = true,
   controlsBottomClass,
+  showHeatmap = false,
+  heatmapZones = [],
 }: LeafletMapCanvasProps) {
   const [zoom, setZoom] = useState(DEFAULT_ZOOM);
   const [userLocation, setUserLocation] = useState<UserLocation | null>(null);
@@ -551,6 +564,30 @@ export function LeafletMapCanvas({
       )}
 
       {userLocation && <UserLocationMarker location={userLocation} />}
+
+      {showHeatmap &&
+        heatmapZones.map((zone) => (
+          <Circle
+            key={zone.id}
+            center={[zone.lat, zone.lng]}
+            radius={zone.radiusMeters}
+            pathOptions={{
+              color: zone.color,
+              weight: zone.dashed ? 2.5 : 2,
+              opacity: 0.85,
+              fillColor: zone.color,
+              fillOpacity: zone.fillOpacity,
+              dashArray: zone.dashed ? "8 6" : undefined,
+            }}
+          >
+            <Popup>
+              <div className="space-y-1 text-sm">
+                <p className="font-bold text-ink">{zone.label}</p>
+                <p className="text-xs text-ink-muted">{zone.description}</p>
+              </div>
+            </Popup>
+          </Circle>
+        ))}
 
       <DeclutteredMarkersLayer
         places={places}

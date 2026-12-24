@@ -1,0 +1,86 @@
+import { describe, expect, it } from "vitest";
+import {
+  buildVoiceConciergeReply,
+  parseVoiceConciergeCommand,
+  pickBestVoicePlace,
+} from "@/lib/voice-concierge";
+import type { MapPlaceMarker } from "@/components/map/map-types";
+
+const SAMPLE_PLACES: MapPlaceMarker[] = [
+  {
+    id: "p1",
+    name: "Pasar Kelapa",
+    category: { slug: "pusat-belanja", name: "Pasar dan pusat perbelanjaan" },
+    lat: -6.024,
+    lng: 106.051,
+    score: 45,
+    label_key: "limited",
+    label: "Aksesibilitas terbatas",
+    color: "#B33A08",
+    icon: "diamond-minus",
+    data_limited: false,
+    contributor_count: 3,
+  },
+  {
+    id: "p2",
+    name: "Ramayana Cilegon",
+    category: { slug: "pusat-belanja", name: "Pasar dan pusat perbelanjaan" },
+    lat: -6.021,
+    lng: 106.063,
+    score: 86,
+    label_key: "very_accessible",
+    label: "Sangat aksesibel",
+    color: "#0B7A62",
+    icon: "circle-check",
+    data_limited: false,
+    contributor_count: 4,
+  },
+];
+
+describe("Voice-First Concierge NLP parser", () => {
+  it("mem-parsing kalimat panjang natural menjadi profil, kategori, dan lokasi", () => {
+    const cmd = parseVoiceConciergeCommand(
+      "Carikan kafe terdekat di Cilegon yang punya toilet aksesibel buat kursi roda"
+    );
+
+    expect(cmd.action).toBe("search");
+    expect(cmd.profile).toBe("wheelchair");
+    expect(cmd.category).toBe("pusat-belanja");
+    expect(cmd.query.toLowerCase()).toBe("cilegon");
+    expect(cmd.preferAccessible).toBe(true);
+  });
+
+  it("mendeteksi profil tunanetra & kategori rumah sakit", () => {
+    const cmd = parseVoiceConciergeCommand(
+      "Tolong cari rumah sakit di Serang untuk tunanetra"
+    );
+
+    expect(cmd.profile).toBe("blind");
+    expect(cmd.category).toBe("rumah-sakit");
+    expect(cmd.query.toLowerCase()).toBe("serang");
+  });
+
+  it("mendeteksi perintah aksi zona merah, rencana rute, dan reset", () => {
+    expect(parseVoiceConciergeCommand("Aktifkan layer zona merah").action).toBe(
+      "toggle_heatmap"
+    );
+    expect(parseVoiceConciergeCommand("Buka rencana rute").action).toBe(
+      "open_route"
+    );
+    expect(parseVoiceConciergeCommand("Reset filter").action).toBe("reset");
+  });
+
+  it("memilih tempat berskor tertinggi ketika pengguna meminta fasilitas ramah aksesibel", () => {
+    const best = pickBestVoicePlace(SAMPLE_PLACES, true);
+    expect(best?.id).toBe("p2");
+
+    const reply = buildVoiceConciergeReply({
+      total: 2,
+      bestPlace: best,
+      profile: "wheelchair",
+      command: parseVoiceConciergeCommand("cari mal di Cilegon yang ramah kursi roda"),
+    });
+    expect(reply).toContain("Ramayana Cilegon");
+    expect(reply).toContain("86");
+  });
+});

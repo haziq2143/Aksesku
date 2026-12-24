@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import {
   DEFAULT_PROFILE_API,
@@ -9,6 +10,13 @@ import {
   PROFILES,
   type ProfileApiCode,
 } from "@/config/scoring";
+import { computeBlindSpotHeatmap } from "@/lib/blindspot-heatmap";
+import {
+  buildVoiceConciergeReply,
+  pickBestVoicePlace,
+  type ParsedVoiceCommand,
+} from "@/lib/voice-concierge";
+import { useVoiceGuide } from "@/components/a11y/VoiceGuideProvider";
 import {
   Button,
   CheckIcon,
@@ -32,6 +40,7 @@ import { FloatingPlaceInspector } from "./FloatingPlaceInspector";
 import { MapLegend } from "./MapLegend";
 import { MapPlaceCard } from "./MapPlaceCard";
 import { PlaceQuickDetail } from "./PlaceQuickDetail";
+import { VoiceConciergeButton } from "./VoiceConciergeButton";
 
 const LeafletMapCanvas = dynamic(
   () =>
@@ -88,7 +97,12 @@ export function AccessibilityMapExplorer({
   initialQuery?: string;
   user?: HeaderUser;
 }) {
+  const router = useRouter();
+  const { speak } = useVoiceGuide();
   const [profile, setProfile] = useState<ProfileApiCode>(initialProfile);
+  const [showHeatmap, setShowHeatmap] = useState(false);
+  const [heatmapPanelOpen, setHeatmapPanelOpen] = useState(true);
+  const pendingVoiceCommandRef = useRef<ParsedVoiceCommand | null>(null);
   const [query, setQuery] = useState(initialQuery);
   const [debouncedQuery, setDebouncedQuery] = useState(initialQuery.trim());
   const [category, setCategory] = useState(initialCategory);
@@ -190,6 +204,59 @@ export function AccessibilityMapExplorer({
     setLoadMoreError(null);
     setReloadTick((t) => t + 1);
   }, []);
+
+  const heatmapAnalysis = useMemo(
+    () =>
+      showHeatmap
+        ? computeBlindSpotHeatmap(mapItems, viewport?.zoom ?? 6)
+        : null,
+    [showHeatmap, mapItems, viewport?.zoom]
+  );
+
+  const handleVoiceCommand = useCallback(
+    (cmd: ParsedVoiceCommand) => {
+      if (cmd.action === "open_route") {
+        speak(cmd.summaryText, { force: true });
+        router.push(`/route?profile=${cmd.profile ?? profile}`);
+        return;
+      }
+      if (cmd.action === "toggle_heatmap") {
+        setShowHeatmap((prev) => {
+          const next = !prev;
+          speak(
+            next
+              ? "Layer Zona Merah dan Blind Spot diaktifkan."
+              : "Layer Zona Merah dan Blind Spot dimatikan.",
+            { force: true }
+          );
+          return next;
+        });
+        return;
+      }
+      if (cmd.action === "reset") {
+        setQuery("");
+        setDebouncedQuery("");
+        setCategory("");
+        setPage(1);
+        setSelectedId(null);
+        speak(cmd.summaryText, { force: true });
+        return;
+      }
+
+      pendingVoiceCommandRef.current = cmd;
+      if (cmd.profile) {
+        setProfile(cmd.profile);
+      }
+      if (cmd.category !== undefined) {
+        setCategory(cmd.category);
+      }
+      setQuery(cmd.query);
+      setDebouncedQuery(cmd.query);
+      setPage(1);
+      setReloadTick((t) => t + 1);
+    },
+    [profile, router, speak]
+  );
 
   const handleBoundsChange = useCallback((bbox: string, zoom: number) => {
     setViewport((prev) =>
@@ -313,15 +380,32 @@ export function AccessibilityMapExplorer({
           });
         } else {
           setListPlaces(nextList);
-          setSelectedId((prev) => {
-            if (!prev) return null;
-            const stillVisible =
-              nextList.some((place) => place.id === prev) ||
-              nextMapItems.some(
-                (item) => !isMapCluster(item) && item.id === prev
-              );
-            return stillVisible ? prev : null;
-          });
+          const pendingVoice = pendingVoiceCommandRef.current;
+          if (pendingVoice) {
+            pendingVoiceCommandRef.current = null;
+            const best = pickBestVoicePlace(
+              nextList,
+              pendingVoice.preferAccessible
+            );
+            setSelectedId(best?.id ?? null);
+            const reply = buildVoiceConciergeReply({
+              total: nextTotal,
+              bestPlace: best,
+              profile,
+              command: pendingVoice,
+            });
+            speak(reply, { force: true });
+          } else {
+            setSelectedId((prev) => {
+              if (!prev) return null;
+              const stillVisible =
+                nextList.some((place) => place.id === prev) ||
+                nextMapItems.some(
+                  (item) => !isMapCluster(item) && item.id === prev
+                );
+              return stillVisible ? prev : null;
+            });
+          }
         }
         setTotal(nextTotal);
         setHasMore(Boolean(json.meta?.hasMore));
@@ -362,6 +446,7 @@ export function AccessibilityMapExplorer({
     debouncedViewport,
     page,
     reloadTick,
+    speak,
   ]);
 
   const visiblePlaces = useMemo(() => {
@@ -725,6 +810,8 @@ export function AccessibilityMapExplorer({
             </div>
           </div>
 
+          <VoiceConciergeButton onCommand={handleVoiceCommand} />
+
           <div className="flex items-center gap-2">
             <label htmlFor="desktop-category" className="sr-only">
               Filter kategori
@@ -888,6 +975,11 @@ export function AccessibilityMapExplorer({
                   )}
                 </div>
 
+                <VoiceConciergeButton
+                  onCommand={handleVoiceCommand}
+                  compact={true}
+                />
+
                 <button
                   ref={mobileFilterBtnRef}
                   type="button"
@@ -972,6 +1064,20 @@ export function AccessibilityMapExplorer({
                     compact={true}
                     showHeading={false}
                   />
+
+                  <button
+                    type="button"
+                    aria-pressed={showHeatmap}
+                    onClick={() => setShowHeatmap((v) => !v)}
+                    className={`flex min-h-11 w-full items-center justify-between rounded-control border px-3 text-xs font-bold transition-colors ${
+                      showHeatmap
+                        ? "border-score-hard bg-score-hard-tint text-ink"
+                        : "border-line-strong bg-surface text-ink hover:bg-canvas"
+                    }`}
+                  >
+                    <span>Layer Zona Merah / Blind Spot</span>
+                    <span>{showHeatmap ? "Aktif" : "Mati"}</span>
+                  </button>
                 </div>
               )}
 
@@ -1002,7 +1108,85 @@ export function AccessibilityMapExplorer({
             autoFit={autoFit}
             showFloatingZoom={true}
             controlsBottomClass="!bottom-[98px] !right-2 sm:!right-3 lg:!bottom-7 lg:!right-4"
+            showHeatmap={showHeatmap}
+            heatmapZones={heatmapAnalysis?.zones ?? []}
           />
+
+          {/* Toggle Layer Zona Merah / Blind Spot & Ringkasan Analitik Pemda (desktop kiri atas) */}
+          <div className="pointer-events-none absolute left-4 top-4 z-[430] hidden max-w-[310px] space-y-2 lg:block">
+            <button
+              type="button"
+              aria-pressed={showHeatmap}
+              onClick={() => {
+                setShowHeatmap((v) => !v);
+                setHeatmapPanelOpen(true);
+              }}
+              className={`pointer-events-auto inline-flex min-h-11 items-center gap-2 rounded-card border px-3.5 text-sm font-bold shadow-float backdrop-blur-xs transition-colors ${
+                showHeatmap
+                  ? "border-score-hard bg-score-hard text-white"
+                  : "border-line bg-surface/95 text-ink hover:bg-primary-tint hover:text-primary"
+              }`}
+            >
+              <span
+                aria-hidden="true"
+                className={`h-2.5 w-2.5 rounded-full ${
+                  showHeatmap ? "bg-white" : "bg-score-hard"
+                }`}
+              />
+              <span>
+                {showHeatmap
+                  ? "Layer Blind Spot: Aktif"
+                  : "Layer Zona Merah / Blind Spot"}
+              </span>
+            </button>
+
+            {showHeatmap && heatmapAnalysis && heatmapPanelOpen && (
+              <div className="pointer-events-auto space-y-2.5 rounded-card border border-line bg-surface/95 p-3.5 text-xs shadow-float backdrop-blur-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="font-display text-sm font-bold text-ink">
+                    Analitik Blind Spot Wilayah
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setHeatmapPanelOpen(false)}
+                    aria-label="Sembunyikan ringkasan analitik"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-control text-ink-muted hover:bg-canvas hover:text-ink"
+                  >
+                    ×
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-3 gap-1.5 text-center">
+                  <div className="rounded-control border border-score-very bg-score-very-tint p-1.5">
+                    <p className="text-[11px] font-bold text-ink-muted">Ramah</p>
+                    <p className="font-display text-base font-bold text-ink tabular-nums">
+                      {heatmapAnalysis.summary.friendlyZones}
+                    </p>
+                  </div>
+                  <div className="rounded-control border border-score-limited bg-score-limited-tint p-1.5">
+                    <p className="text-[11px] font-bold text-ink-muted">
+                      Terbatas
+                    </p>
+                    <p className="font-display text-base font-bold text-ink tabular-nums">
+                      {heatmapAnalysis.summary.limitedZones}
+                    </p>
+                  </div>
+                  <div className="rounded-control border border-dashed border-score-hard bg-score-hard-tint p-1.5">
+                    <p className="text-[11px] font-bold text-ink-muted">
+                      Blind Spot
+                    </p>
+                    <p className="font-display text-base font-bold text-score-hard tabular-nums">
+                      {heatmapAnalysis.summary.blindSpotZones}
+                    </p>
+                  </div>
+                </div>
+
+                <p className="leading-relaxed text-ink">
+                  {heatmapAnalysis.summary.policyRecommendation}
+                </p>
+              </div>
+            )}
+          </div>
 
           {/* ZONA 4 — 2 Kartu Inspector Mengambang di kanan atas peta (desktop) */}
           {selectedPlace && (

@@ -86,6 +86,21 @@ export type ModerationIssueItem = {
   };
 };
 
+export type MacroBlindSpotAnalytics = {
+  total_approved_places: number;
+  rated_places: number;
+  unrated_places: number;
+  low_score_places: number;
+  blind_spot_percent: number;
+  category_gaps: Array<{
+    category_name: string;
+    total: number;
+    rated: number;
+    blind_spot_count: number;
+    blind_spot_percent: number;
+  }>;
+};
+
 export type ModerationQueueData = {
   stats: {
     places_approved: number;
@@ -94,6 +109,7 @@ export type ModerationQueueData = {
     issues_pending: number;
     issues_active: number;
   };
+  macro_analytics: MacroBlindSpotAnalytics;
   submissions: ModerationSubmissionItem[];
   places: ModerationPlaceItem[];
   issues: ModerationIssueItem[];
@@ -114,12 +130,16 @@ export async function getModerationQueue(): Promise<ModerationQueueData> {
     pendingSubmissions,
     pendingIssues,
     activeIssues,
+    categories,
+    ratedCountsByPlace,
+    lowScorePlaceCount,
   ] = await Promise.all([
     prisma.place.findMany({
       where: { status: PlaceStatus.APPROVED },
       select: {
         id: true,
         name: true,
+        categoryId: true,
         latitude: true,
         longitude: true,
       },
@@ -241,6 +261,26 @@ export async function getModerationQueue(): Promise<ModerationQueueData> {
         },
       },
     }),
+    prisma.placeCategory.findMany({
+      where: { isActive: true },
+      select: { id: true, name: true },
+    }),
+    prisma.placeScore.findMany({
+      where: {
+        score: { not: null },
+        place: { status: PlaceStatus.APPROVED },
+      },
+      distinct: ["placeId"],
+      select: { placeId: true },
+    }),
+    prisma.placeScore.findMany({
+      where: {
+        score: { lt: 60 },
+        place: { status: PlaceStatus.APPROVED },
+      },
+      distinct: ["placeId"],
+      select: { placeId: true },
+    }),
   ]);
 
   // Ambil kontribusi APPROVED eksisting untuk lokasi-lokasi di antrean agar admin
@@ -327,13 +367,64 @@ export async function getModerationQueue(): Promise<ModerationQueueData> {
     };
   };
 
+  const ratedPlaceIds = new Set(ratedCountsByPlace.map((r) => r.placeId));
+  const lowScorePlaceIds = new Set(lowScorePlaceCount.map((r) => r.placeId));
+  const catNameById = new Map(categories.map((c) => [c.id, c.name]));
+  const catAgg = new Map<
+    string,
+    { total: number; rated: number; blindSpot: number }
+  >();
+
+  for (const p of approvedPlaces) {
+    const name = catNameById.get(p.categoryId) ?? "Lainnya";
+    const entry = catAgg.get(name) ?? { total: 0, rated: 0, blindSpot: 0 };
+    entry.total += 1;
+    const isRated = ratedPlaceIds.has(p.id);
+    if (isRated) {
+      entry.rated += 1;
+    }
+    if (!isRated || lowScorePlaceIds.has(p.id)) {
+      entry.blindSpot += 1;
+    }
+    catAgg.set(name, entry);
+  }
+
+  const totalApproved = approvedPlaces.length;
+  const ratedPlaces = ratedPlaceIds.size;
+  const unratedPlaces = Math.max(0, totalApproved - ratedPlaces);
+  const lowScorePlaces = lowScorePlaceIds.size;
+  const blindSpotPercent =
+    totalApproved > 0
+      ? Math.round(((unratedPlaces + lowScorePlaces) / totalApproved) * 100)
+      : 0;
+
+  const categoryGaps = Array.from(catAgg.entries())
+    .map(([category_name, v]) => ({
+      category_name,
+      total: v.total,
+      rated: v.rated,
+      blind_spot_count: v.blindSpot,
+      blind_spot_percent:
+        v.total > 0 ? Math.round((v.blindSpot / v.total) * 100) : 0,
+    }))
+    .sort((a, b) => b.blind_spot_count - a.blind_spot_count)
+    .slice(0, 4);
+
   return {
     stats: {
-      places_approved: approvedPlaces.length,
+      places_approved: totalApproved,
       places_pending: pendingPlaces.length,
       submissions_pending: pendingSubmissions.length,
       issues_pending: pendingIssues.length,
       issues_active: activeIssues.length,
+    },
+    macro_analytics: {
+      total_approved_places: totalApproved,
+      rated_places: ratedPlaces,
+      unrated_places: unratedPlaces,
+      low_score_places: lowScorePlaces,
+      blind_spot_percent: blindSpotPercent,
+      category_gaps: categoryGaps,
     },
     submissions: pendingSubmissions.map((sub) => {
       const currentConsensusMap = consensusByPlaceId.get(sub.placeId) ?? {};

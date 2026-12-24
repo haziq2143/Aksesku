@@ -265,6 +265,97 @@ export function ModerationQueueClient({
         </div>
       </dl>
 
+      {/* Dashboard Makro Pemda / Admin: Blind Spot & Access Desert Analytics */}
+      <section
+        aria-labelledby="heading-pemda-blindspot"
+        className="space-y-4 rounded-card border border-line bg-surface p-5"
+      >
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="space-y-1">
+            <p className="text-xs font-bold uppercase tracking-wider text-score-hard">
+              Analitik Kebijakan Pemda · Blind Spot &amp; Access Desert
+            </p>
+            <h2
+              id="heading-pemda-blindspot"
+              className="font-display text-xl font-bold text-ink"
+            >
+              Prioritas Kesenjangan Aksesibilitas Wilayah
+            </h2>
+            <p className="max-w-prose text-sm text-ink-muted">
+              Menunjukkan proporsi fasilitas publik yang belum teraudit atau
+              masih ber-skor rendah (&lt; 60) sebagai bahan prioritas survei &amp;
+              anggaran perbaikan.
+            </p>
+          </div>
+          <Link
+            href="/map"
+            className="inline-flex min-h-11 items-center rounded-control border-2 border-primary bg-surface px-4 text-sm font-bold text-primary hover:bg-primary-tint"
+          >
+            Buka Peta Zona Merah →
+          </Link>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-3">
+          <div className="rounded-card border border-score-very bg-score-very-tint p-3.5">
+            <p className="text-xs font-bold text-ink-muted">Sudah teraudit</p>
+            <p className="mt-1 font-display text-2xl font-bold text-ink tabular-nums">
+              {initialData.macro_analytics.rated_places.toLocaleString("id-ID")}
+            </p>
+          </div>
+          <div className="rounded-card border border-score-limited bg-score-limited-tint p-3.5">
+            <p className="text-xs font-bold text-ink-muted">
+              Skor rendah (&lt; 60)
+            </p>
+            <p className="mt-1 font-display text-2xl font-bold text-ink tabular-nums">
+              {initialData.macro_analytics.low_score_places.toLocaleString("id-ID")}
+            </p>
+          </div>
+          <div className="rounded-card border border-dashed border-score-hard bg-score-hard-tint p-3.5">
+            <p className="text-xs font-bold text-ink-muted">
+              Rasio Blind Spot / Access Desert
+            </p>
+            <p className="mt-1 font-display text-2xl font-bold text-score-hard tabular-nums">
+              {initialData.macro_analytics.blind_spot_percent}%
+            </p>
+          </div>
+        </div>
+
+        {initialData.macro_analytics.category_gaps.length > 0 && (
+          <div className="space-y-2.5 pt-1">
+            <p className="text-sm font-bold text-ink">
+              Kategori paling membutuhkan survei &amp; perbaikan:
+            </p>
+            <div className="grid gap-2.5 sm:grid-cols-2">
+              {initialData.macro_analytics.category_gaps.map((gap) => (
+                <div
+                  key={gap.category_name}
+                  className="space-y-1.5 rounded-card border border-line bg-canvas p-3"
+                >
+                  <div className="flex items-center justify-between gap-2 text-sm">
+                    <span className="truncate font-bold text-ink">
+                      {gap.category_name}
+                    </span>
+                    <span className="shrink-0 text-xs font-bold text-score-hard tabular-nums">
+                      {gap.blind_spot_percent}% blind spot
+                    </span>
+                  </div>
+                  <div className="h-2 w-full overflow-hidden rounded-pill bg-surface ring-1 ring-line">
+                    <div
+                      className="h-full rounded-pill bg-score-hard"
+                      style={{ width: `${gap.blind_spot_percent}%` }}
+                    />
+                  </div>
+                  <p className="text-xs text-ink-muted tabular-nums">
+                    {gap.rated.toLocaleString("id-ID")} teraudit dari{" "}
+                    {gap.total.toLocaleString("id-ID")} fasilitas
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </section>
+
       {/* Pengumuman hasil moderasi (aria-live) */}
       {feedback && (
         <ToastAlert
