@@ -194,13 +194,11 @@ export function GlobalVoiceControl() {
   const router = useRouter();
   const { speaking, lastSpokenText, speak, stop, toggleEnabled } = useVoiceGuide();
 
-  const [listening, setListening] = useState(false);
   const [standbyEnabled, setStandbyEnabled] = useState(false);
   const [statusText, setStatusText] = useState<string | null>(null);
   const [textModeOpen, setTextModeOpen] = useState(false);
   const [textInput, setTextInput] = useState("");
 
-  const oneShotRef = useRef<BrowserSpeechRecognition | null>(null);
   const standbyRef = useRef<BrowserSpeechRecognition | null>(null);
   const standbyWantedRef = useRef(false);
   const speakingRef = useRef(false);
@@ -473,108 +471,18 @@ export function GlobalVoiceControl() {
     speak("Mode siaga aktif. Silakan bicara kapan saja.", { force: true });
   }, [disableStandby, speak, standbyEnabled]);
 
-  const stopOneShot = useCallback(() => {
-    try {
-      oneShotRef.current?.stop();
-    } catch {
-      // Abaikan
-    }
-    oneShotRef.current = null;
-    setListening(false);
-  }, []);
-
-  const startOneShot = useCallback(() => {
-    if (listening) {
-      stopOneShot();
-      return;
-    }
-
-    const Ctor = getSpeechRecognitionCtor();
-    if (!Ctor) {
-      setTextModeOpen(true);
-      setStatusText(
-        "Browser belum mendukung mikrofon suara. Ketik perintah navigasi di bawah."
-      );
-      return;
-    }
-
-    // Hentikan suara web segera saat pengguna menekan tombol Bicara / Alt+M
-    stop();
-
-    const recognition = new Ctor();
-    recognition.lang = "id-ID";
-    recognition.interimResults = false;
-    recognition.continuous = false;
-    recognition.maxAlternatives = 1;
-
-    recognition.onstart = () => {
-      playVoiceChime("wake");
-      setListening(true);
-      setStatusText(
-        'Mendengarkan… coba: "Buka peta", "Bacakan halaman ini", atau "Unduh PDF"'
-      );
-    };
-
-    recognition.onresult = (event) => {
-      const transcript = event.results?.[0]?.[0]?.transcript?.trim() ?? "";
-      setListening(false);
-      if (!transcript) {
-        setStatusText("Suara tidak tertangkap. Ulangi perintahmu.");
-        return;
-      }
-      playVoiceChime("confirm");
-      const wake = extractWakeWordCommand(transcript);
-      const effectiveText =
-        wake.matched && wake.commandText ? wake.commandText : transcript;
-      const parsed = parseVoiceConciergeCommand(effectiveText);
-      setStatusText(`“${transcript}” → ${parsed.summaryText}`);
-      handleParsedCommand(parsed);
-    };
-
-    recognition.onerror = (event) => {
-      setListening(false);
-      if (event.error === "not-allowed") {
-        setStatusText(
-          "Izin mikrofon ditolak browser. Gunakan kotak perintah teks di sebelah."
-        );
-        setTextModeOpen(true);
-      } else {
-        setStatusText("Mikrofon tidak menangkap suara. Coba ulangi.");
-      }
-    };
-
-    recognition.onend = () => {
-      setListening(false);
-      oneShotRef.current = null;
-    };
-
-    oneShotRef.current = recognition;
-    try {
-      recognition.start();
-    } catch {
-      setListening(false);
-      setStatusText("Gagal mengaktifkan mikrofon.");
-    }
-  }, [handleParsedCommand, listening, stop, stopOneShot]);
-
-  // Pintasan Alt+M pada halaman non-/map
+  // Pintasan Alt+M pada halaman non-/map untuk menyalakan/mematikan Mode Siaga "Halo AksesKu"
   useEffect(() => {
     if (isMapPage) return;
     function onKeyDown(e: KeyboardEvent) {
       if (e.altKey && e.key.toLowerCase() === "m") {
         e.preventDefault();
-        startOneShot();
+        toggleStandby();
       }
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isMapPage, startOneShot]);
-
-  useEffect(() => {
-    return () => {
-      oneShotRef.current?.abort();
-    };
-  }, []);
+  }, [isMapPage, toggleStandby]);
 
   function handleTextSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -673,53 +581,16 @@ export function GlobalVoiceControl() {
           type="button"
           onClick={toggleStandby}
           aria-pressed={standbyEnabled}
-          title='Aktifkan mode siaga terus-menerus dengan kata panggil "Halo AksesKu"'
-          className={`inline-flex min-h-12 items-center gap-1.5 rounded-pill border-2 px-3 text-xs font-bold shadow-float transition-colors ${
+          title='Aktifkan mode siaga terus-menerus dengan kata panggil "Halo AksesKu" (Alt+M)'
+          className={`inline-flex min-h-12 items-center gap-2 rounded-pill border-2 px-4 text-sm font-bold shadow-float transition-colors ${
             standbyEnabled
               ? "border-score-very bg-score-very text-white"
-              : "border-line-strong bg-surface text-ink hover:border-primary hover:bg-primary-tint"
-          }`}
-        >
-          <span
-            aria-hidden="true"
-            className={`h-2.5 w-2.5 rounded-full ${
-              standbyEnabled ? "bg-white" : "bg-primary"
-            }`}
-          />
-          <span>
-            {standbyEnabled ? 'Siaga: "Halo AksesKu"' : '"Halo AksesKu"'}
-          </span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setTextModeOpen((v) => !v)}
-          aria-expanded={textModeOpen}
-          aria-label="Ketik perintah suara global"
-          title="Ketik perintah suara (alternatif mikrofon)"
-          className="inline-flex h-12 w-11 items-center justify-center rounded-pill border border-line-strong bg-surface text-xs font-bold text-ink shadow-float hover:bg-canvas"
-        >
-          Aa
-        </button>
-
-        <button
-          type="button"
-          onClick={startOneShot}
-          aria-pressed={listening}
-          aria-label={
-            listening
-              ? "Hentikan kendali suara global"
-              : "Perintah Suara Sekali Klik (Alt+M)"
-          }
-          className={`inline-flex min-h-12 items-center gap-2 rounded-pill border-2 px-4 text-sm font-bold shadow-float transition-colors ${
-            listening
-              ? "border-score-hard bg-score-hard text-white"
               : "border-primary bg-primary text-white hover:bg-primary-hover"
           }`}
         >
           <svg
-            width="18"
-            height="18"
+            width="17"
+            height="17"
             viewBox="0 0 24 24"
             fill="none"
             aria-hidden="true"
@@ -740,9 +611,20 @@ export function GlobalVoiceControl() {
               strokeLinecap="round"
             />
           </svg>
-          <span className="hidden sm:inline">
-            {listening ? "Mendengarkan…" : "Bicara"}
+          <span>
+            {standbyEnabled ? 'Siaga: "Halo AksesKu"' : '"Halo AksesKu"'}
           </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setTextModeOpen((v) => !v)}
+          aria-expanded={textModeOpen}
+          aria-label="Ketik perintah suara global"
+          title="Ketik perintah suara (alternatif mikrofon)"
+          className="inline-flex h-12 w-11 items-center justify-center rounded-pill border border-line-strong bg-surface text-xs font-bold text-ink shadow-float hover:bg-canvas"
+        >
+          Aa
         </button>
       </div>
     </div>
