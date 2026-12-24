@@ -197,6 +197,7 @@ export function GlobalVoiceControl() {
   const [standbyEnabled, setStandbyEnabled] = useState(false);
   const [statusText, setStatusText] = useState<string | null>(null);
   const [textModeOpen, setTextModeOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
   const [textInput, setTextInput] = useState("");
 
   const standbyRef = useRef<BrowserSpeechRecognition | null>(null);
@@ -215,6 +216,15 @@ export function GlobalVoiceControl() {
   useEffect(() => {
     lastSpokenTextRef.current = lastSpokenText;
   }, [lastSpokenText]);
+
+  // Tutup otomatis notifikasi transkrip setelah 6,5 detik agar layar HP tetap lega
+  useEffect(() => {
+    if (!statusText) return;
+    const timer = window.setTimeout(() => {
+      setStatusText(null);
+    }, 6500);
+    return () => window.clearTimeout(timer);
+  }, [statusText]);
 
   // Izinkan halaman (/map atau /route) membuka jendela dengar singkat (mis. menunggu jawaban "Ya" untuk saran "Apakah yang dimaksud")
   useEffect(() => {
@@ -498,36 +508,65 @@ export function GlobalVoiceControl() {
     handleParsedCommand(parsed);
   }
 
-  // Pada /map, hanya tampilkan pill ringkas "Siaga: Halo AksesKu" di kiri atas/kanan bawah
-  // agar tidak bertabrakan dengan tombol Zoom/GPS peta
+  // Pada /map, tampilkan pill ringkas "Halo AksesKu" di kiri bawah (di atas bottom sheet di HP, tengah bawah di desktop)
+  // agar tidak bertabrakan dengan tombol Zoom/GPS di sisi kanan maupun bottom sheet daftar
   if (isMapPage) {
     return (
       <div
         data-voice-skip="true"
-        className="fixed bottom-4 left-1/2 z-[560] hidden -translate-x-1/2 items-center gap-2 lg:flex"
+        className="fixed bottom-[98px] left-3 z-[560] flex max-w-[calc(100vw-5rem)] flex-col items-start gap-2 lg:bottom-4 lg:left-1/2 lg:max-w-[360px] lg:-translate-x-1/2 lg:items-center"
       >
-        <button
-          type="button"
-          onClick={toggleStandby}
-          aria-pressed={standbyEnabled}
-          className={`inline-flex min-h-11 items-center gap-2 rounded-pill border-2 px-3.5 text-xs font-bold shadow-float transition-colors ${
-            standbyEnabled
-              ? "border-score-very bg-score-very text-white"
-              : "border-line-strong bg-surface/95 text-ink hover:border-primary hover:bg-primary-tint"
-          }`}
-        >
-          <span
-            aria-hidden="true"
-            className={`h-2.5 w-2.5 rounded-full ${
-              standbyEnabled ? "bg-white" : "bg-primary"
+        {statusText && (
+          <div
+            aria-live="polite"
+            className="flex items-start gap-2 rounded-2xl border border-line-strong/80 bg-surface/95 px-3.5 py-2 text-xs font-bold text-ink shadow-float backdrop-blur-md"
+          >
+            <span className="flex-1 leading-snug">{statusText}</span>
+            <button
+              type="button"
+              onClick={() => setStatusText(null)}
+              aria-label="Tutup notifikasi suara"
+              className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-canvas hover:text-ink"
+            >
+              ×
+            </button>
+          </div>
+        )}
+
+        <div className="inline-flex items-center rounded-pill border border-line-strong/80 bg-surface/95 p-1 shadow-float backdrop-blur-md">
+          <button
+            type="button"
+            onClick={toggleStandby}
+            aria-pressed={standbyEnabled}
+            title='Aktifkan mode siaga "Halo AksesKu"'
+            className={`inline-flex min-h-10 items-center gap-2 rounded-pill px-3.5 text-xs font-bold transition-colors sm:text-[13px] ${
+              standbyEnabled
+                ? "bg-score-very text-white"
+                : "bg-primary text-white hover:bg-primary-hover"
             }`}
-          />
-          <span>
-            {standbyEnabled
-              ? 'Siaga Aktif: "Halo AksesKu"'
-              : 'Aktifkan "Halo AksesKu"'}
-          </span>
-        </button>
+          >
+            <span className="relative flex h-2.5 w-2.5 shrink-0 items-center justify-center">
+              {standbyEnabled && (
+                <span
+                  aria-hidden="true"
+                  className="absolute inline-flex h-full w-full animate-ping rounded-full bg-white/75 motion-reduce:animate-none"
+                />
+              )}
+              <span
+                aria-hidden="true"
+                className="relative inline-flex h-2 w-2 rounded-full bg-white"
+              />
+            </span>
+            <span className="whitespace-nowrap sm:hidden">
+              {standbyEnabled ? "Siaga Aktif" : "Halo AksesKu"}
+            </span>
+            <span className="hidden whitespace-nowrap sm:inline">
+              {standbyEnabled
+                ? 'Siaga: "Halo AksesKu"'
+                : 'Aktifkan "Halo AksesKu"'}
+            </span>
+          </button>
+        </div>
       </div>
     );
   }
@@ -535,96 +574,186 @@ export function GlobalVoiceControl() {
   return (
     <div
       data-voice-skip="true"
-      className="fixed bottom-4 right-4 z-[600] flex max-w-[340px] flex-col items-end gap-2"
+      className="fixed bottom-[calc(0.75rem+env(safe-area-inset-bottom))] right-3 z-[600] flex w-[min(340px,calc(100vw-1.5rem))] flex-col items-end gap-2 sm:bottom-5 sm:right-5"
     >
       {statusText && (
         <div
           aria-live="polite"
-          className="flex items-start gap-2 rounded-card border border-line-strong bg-surface/95 px-3 py-2 text-xs font-bold text-ink shadow-float backdrop-blur-xs"
+          className="flex w-full items-start gap-2 rounded-2xl border border-line-strong/80 bg-surface/95 px-3.5 py-2.5 text-xs font-bold text-ink shadow-float backdrop-blur-md"
         >
-          <span className="flex-1">{statusText}</span>
+          <span
+            aria-hidden="true"
+            className={`mt-1 h-2 w-2 shrink-0 rounded-full ${
+              standbyEnabled ? "bg-score-very" : "bg-primary"
+            }`}
+          />
+          <span className="flex-1 leading-relaxed">{statusText}</span>
           <button
             type="button"
             onClick={() => setStatusText(null)}
             aria-label="Tutup notifikasi suara"
-            className="text-ink-muted hover:text-ink"
+            className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-canvas hover:text-ink"
           >
             ×
           </button>
         </div>
       )}
 
+      {helpOpen && (
+        <div
+          role="region"
+          aria-label="Panduan perintah suara Halo AksesKu"
+          className="w-full space-y-2 rounded-2xl border border-line-strong/80 bg-surface/98 p-3.5 text-xs text-ink shadow-float backdrop-blur-md"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <p className="font-display text-sm font-bold text-ink">
+              Perintah Suara &ldquo;Halo AksesKu&rdquo;
+            </p>
+            <button
+              type="button"
+              onClick={() => setHelpOpen(false)}
+              aria-label="Tutup panduan perintah suara"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-full text-ink-muted hover:bg-canvas hover:text-ink"
+            >
+              ×
+            </button>
+          </div>
+          <ul className="space-y-1 text-[12px] leading-snug text-ink-muted">
+            <li>
+              <strong className="text-ink">&ldquo;Cari rumah sakit di Cilegon&rdquo;</strong> — cari &amp; arahkan peta
+            </li>
+            <li>
+              <strong className="text-ink">&ldquo;Buka rincian&rdquo;</strong> — buka detail tempat terpilih
+            </li>
+            <li>
+              <strong className="text-ink">&ldquo;Tambah ke rencana rute&rdquo;</strong> /{" "}
+              <strong className="text-ink">&ldquo;Carikan rute menuju RS&rdquo;</strong>
+            </li>
+            <li>
+              <strong className="text-ink">&ldquo;Ganti profil tunanetra / kursi roda&rdquo;</strong>
+            </li>
+            <li>
+              <strong className="text-ink">&ldquo;Bacakan halaman ini&rdquo;</strong> ·{" "}
+              <strong className="text-ink">&ldquo;Unduh PDF&rdquo;</strong> ·{" "}
+              <strong className="text-ink">&ldquo;Buka Google Maps&rdquo;</strong>
+            </li>
+          </ul>
+        </div>
+      )}
+
       {textModeOpen && (
         <form
           onSubmit={handleTextSubmit}
-          className="flex w-full gap-1.5 rounded-card border border-line-strong bg-surface p-2 shadow-float"
+          className="flex w-full gap-1.5 rounded-2xl border border-line-strong/80 bg-surface/95 p-2 shadow-float backdrop-blur-md"
         >
           <input
             type="text"
             value={textInput}
             onChange={(e) => setTextInput(e.target.value)}
-            placeholder='Mis. "Halo AksesKu, buka peta" / "Unduh PDF"'
+            placeholder='Ketik perintah… mis. "Buka peta"'
             aria-label="Ketik perintah suara global"
-            className="min-h-10 min-w-0 flex-1 rounded-control border border-line-strong bg-canvas px-2.5 text-xs text-ink"
+            className="min-h-10 min-w-0 flex-1 rounded-xl border border-line-strong bg-canvas px-3 text-xs text-ink"
           />
           <button
             type="submit"
-            className="min-h-10 rounded-control bg-primary px-3 text-xs font-bold text-white hover:bg-primary-hover"
+            className="min-h-10 shrink-0 rounded-xl bg-primary px-3.5 text-xs font-bold text-white hover:bg-primary-hover"
           >
-            OK
+            Kirim
           </button>
         </form>
       )}
 
-      <div className="flex flex-wrap items-center justify-end gap-1.5">
+      <div className="inline-flex items-center gap-1 rounded-pill border border-line-strong/80 bg-surface/95 p-1.5 shadow-float backdrop-blur-md">
         <button
           type="button"
           onClick={toggleStandby}
           aria-pressed={standbyEnabled}
           title='Aktifkan mode siaga terus-menerus dengan kata panggil "Halo AksesKu" (Alt+M)'
-          className={`inline-flex min-h-12 items-center gap-2 rounded-pill border-2 px-4 text-sm font-bold shadow-float transition-colors ${
+          className={`inline-flex min-h-11 items-center gap-2 rounded-pill px-3.5 text-xs font-bold transition-colors sm:px-4 sm:text-sm ${
             standbyEnabled
-              ? "border-score-very bg-score-very text-white"
-              : "border-primary bg-primary text-white hover:bg-primary-hover"
+              ? "bg-score-very text-white"
+              : "bg-primary text-white hover:bg-primary-hover"
           }`}
         >
-          <svg
-            width="17"
-            height="17"
-            viewBox="0 0 24 24"
-            fill="none"
-            aria-hidden="true"
-          >
-            <rect
-              x="9"
-              y="2.5"
-              width="6"
-              height="11"
-              rx="3"
-              stroke="currentColor"
-              strokeWidth="2.2"
-            />
-            <path
-              d="M5.5 11.5a6.5 6.5 0 0013 0M12 18v3.5M8.5 21.5h7"
-              stroke="currentColor"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-            />
-          </svg>
-          <span>
+          {standbyEnabled ? (
+            <span className="relative flex h-3 w-3 shrink-0 items-center justify-center">
+              <span
+                aria-hidden="true"
+                className="absolute inline-flex h-full w-full animate-ping rounded-full bg-white/75 motion-reduce:animate-none"
+              />
+              <span
+                aria-hidden="true"
+                className="relative inline-flex h-2 w-2 rounded-full bg-white"
+              />
+            </span>
+          ) : (
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              aria-hidden="true"
+              className="shrink-0"
+            >
+              <rect
+                x="9"
+                y="2.5"
+                width="6"
+                height="11"
+                rx="3"
+                stroke="currentColor"
+                strokeWidth="2.2"
+              />
+              <path
+                d="M5.5 11.5a6.5 6.5 0 0013 0M12 18v3.5M8.5 21.5h7"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+              />
+            </svg>
+          )}
+          <span className="whitespace-nowrap sm:hidden">
+            {standbyEnabled ? "Siaga Aktif" : "Halo AksesKu"}
+          </span>
+          <span className="hidden whitespace-nowrap sm:inline">
             {standbyEnabled ? 'Siaga: "Halo AksesKu"' : '"Halo AksesKu"'}
           </span>
         </button>
 
         <button
           type="button"
-          onClick={() => setTextModeOpen((v) => !v)}
+          onClick={() => {
+            setHelpOpen(false);
+            setTextModeOpen((v) => !v);
+          }}
           aria-expanded={textModeOpen}
           aria-label="Ketik perintah suara global"
           title="Ketik perintah suara (alternatif mikrofon)"
-          className="inline-flex h-12 w-11 items-center justify-center rounded-pill border border-line-strong bg-surface text-xs font-bold text-ink shadow-float hover:bg-canvas"
+          className={`inline-flex h-11 w-10 items-center justify-center rounded-pill text-xs font-bold transition-colors ${
+            textModeOpen
+              ? "bg-primary-tint text-primary"
+              : "text-ink-muted hover:bg-canvas hover:text-ink"
+          }`}
         >
           Aa
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setTextModeOpen(false);
+            setHelpOpen((v) => !v);
+          }}
+          aria-expanded={helpOpen}
+          aria-label="Panduan perintah suara Halo AksesKu"
+          title="Lihat contoh perintah suara"
+          className={`inline-flex h-11 w-10 items-center justify-center rounded-pill text-sm font-bold transition-colors ${
+            helpOpen
+              ? "bg-primary-tint text-primary"
+              : "text-ink-muted hover:bg-canvas hover:text-ink"
+          }`}
+        >
+          ?
         </button>
       </div>
     </div>
