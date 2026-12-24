@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { AuthError, requireUser } from "@/server/auth";
 import {
+  GeminiAuditError,
   analyzeAccessibilityPhotoWithGemini,
   detectSafeImageMime,
 } from "@/server/ai/gemini-vision";
@@ -18,7 +19,7 @@ export async function POST(request: Request) {
           error: {
             code: "AI_NOT_CONFIGURED",
             message:
-              "GEMINI_API_KEY belum diisi di .env server. Kamu tetap dapat mengisi checklist 17 kriteria secara manual di bawah.",
+              "GEMINI_API_KEY belum diisi di .env server (jangan lupa restart npm run dev setelah mengisi .env).",
           },
         },
         { status: 503 }
@@ -38,7 +39,8 @@ export async function POST(request: Request) {
         {
           error: {
             code: "VALIDATION_ERROR",
-            message: "Pilih file foto fasilitas (JPEG, PNG, atau WEBP) terlebih dahulu.",
+            message:
+              "Pilih file foto fasilitas (JPEG, PNG, atau WEBP) terlebih dahulu.",
           },
         },
         { status: 422 }
@@ -91,6 +93,17 @@ export async function POST(request: Request) {
           },
         },
         { status: error.code === "UNAUTHORIZED" ? 401 : 403 }
+      );
+    }
+    if (error instanceof GeminiAuditError) {
+      return NextResponse.json(
+        {
+          error: {
+            code: error.code,
+            message: error.message,
+          },
+        },
+        { status: error.httpStatus }
       );
     }
     console.error("POST /api/ai/audit-photo error:", error);

@@ -45,6 +45,27 @@ describe("AI Auto-Audit & Evidence Verification (Gemini Vision)", () => {
     expect(parsed.suggestions.map((s) => s.code)).toEqual(["A1", "A3"]);
   });
 
+  it("mem-parsing JSON meski disertai teks pengantar atau kapitalisasi nilai berbeda", () => {
+    const raw = `Berikut hasil auditnya:
+    {
+      "photo_quality": "CLEAR",
+      "quality_reason": null,
+      "detected_summary": "${"A".repeat(600)}",
+      "suggestions": [
+        { "code": "a1", "value": "YES", "confidence": "0.88", "reason": null }
+      ]
+    }`;
+
+    const parsed = parseGeminiAuditResponse(raw, "gemini-2.5-flash");
+    expect(parsed.photoQuality).toBe("clear");
+    expect(parsed.detectedSummary.length).toBeLessThanOrEqual(480);
+    expect(parsed.suggestions[0]).toMatchObject({
+      code: "A1",
+      value: "yes",
+      confidence: 0.88,
+    });
+  });
+
   it("menandai ketidaksesuaian jika jawaban kontributor bertolak belakang dengan bukti foto", () => {
     const report = evaluateSubmissionAgainstAi({
       photoQuality: "clear",

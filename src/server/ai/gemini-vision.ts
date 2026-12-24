@@ -25,20 +25,54 @@ export type ComputedSubmissionAiReport = {
   aiMismatchFlags: string[];
 };
 
+export class GeminiAuditError extends Error {
+  constructor(
+    readonly code:
+      | "INVALID_IMAGE_FORMAT"
+      | "INVALID_API_KEY"
+      | "MODEL_NOT_FOUND"
+      | "RATE_LIMITED"
+      | "EMPTY_RESPONSE"
+      | "PARSE_ERROR"
+      | "NETWORK_ERROR"
+      | "UPSTREAM_ERROR",
+    message: string,
+    readonly httpStatus: number = 502
+  ) {
+    super(message);
+    this.name = "GeminiAuditError";
+  }
+}
+
 const VALID_CRITERIA_MAP = new Map(CRITERIA.map((c) => [c.code, c]));
 
 const geminiSuggestionSchema = z.object({
   code: z.string(),
-  value: z.enum(["yes", "partial", "no", "unknown"]),
-  confidence: z.number().min(0).max(1).default(0.7),
-  reason: z.string().max(260).default(""),
+  value: z
+    .string()
+    .transform((v) => v.trim().toLowerCase())
+    .pipe(z.enum(["yes", "partial", "no", "unknown"])),
+  confidence: z.coerce.number().min(0).max(1).catch(0.75),
+  reason: z
+    .string()
+    .nullish()
+    .transform((v) => (v ?? "").trim().slice(0, 260)),
 });
 
 const geminiAuditPayloadSchema = z.object({
-  photo_quality: z.enum(["clear", "blurry", "irrelevant"]),
-  quality_reason: z.string().max(320),
-  detected_summary: z.string().max(480),
-  suggestions: z.array(geminiSuggestionSchema).default([]),
+  photo_quality: z
+    .string()
+    .transform((v) => v.trim().toLowerCase())
+    .pipe(z.enum(["clear", "blurry", "irrelevant"])),
+  quality_reason: z
+    .string()
+    .nullish()
+    .transform((v) => (v ?? "").trim().slice(0, 320)),
+  detected_summary: z
+    .string()
+    .nullish()
+    .transform((v) => (v ?? "Analisis visual selesai.").trim().slice(0, 480)),
+  suggestions: z.array(geminiSuggestionSchema).catch([]),
 });
 
 /**
@@ -117,25 +151,47 @@ export function buildGeminiAuditPrompt(placeName: string): string {
   ].join("\n");
 }
 
-function stripJsonFence(raw: string): string {
-  const trimmed = raw.trim();
-  if (trimmed.startsWith("```")) {
-    return trimmed
+function extractJsonObject(raw: string): string {
+  let cleaned = raw.trim();
+  if (cleaned.startsWith("```")) {
+    cleaned = cleaned
       .replace(/^```(?:json)?\s*/i, "")
       .replace(/\s*```$/, "")
       .trim();
   }
-  return trimmed;
+  const firstBrace = cleaned.indexOf("{");
+  const lastBrace = cleaned.lastIndexOf("}");
+  if (firstBrace !== -1 && lastBrace > firstBrace) {
+    return cleaned.slice(firstBrace, lastBrace + 1);
+  }
+  return cleaned;
 }
 
 export function parseGeminiAuditResponse(
   rawText: string,
   modelUsed: string
 ): AiPhotoAuditResult {
-  const cleaned = stripJsonFence(rawText);
-  const parsedJson = JSON.parse(cleaned) as unknown;
-  const validated = geminiAuditPayloadSchema.parse(parsedJson);
+  let parsedJson: unknown;
+  try {
+    parsedJson = JSON.parse(extractJsonObject(rawText));
+  } catch {
+    throw new GeminiAuditError(
+      "PARSE_ERROR",
+      "Format jawaban AI belum valid JSON. Silakan klik Analisis Otomatis lagi.",
+      502
+    );
+  }
 
+  const parsed = geminiAuditPayloadSchema.safeParse(parsedJson);
+  if (!parsed.success) {
+    throw new GeminiAuditError(
+      "PARSE_ERROR",
+      "Struktur jawaban AI tidak sesuai skema audit. Silakan coba lagi.",
+      502
+    );
+  }
+
+  const validated = parsed.data;
   const deduped = new Map<string, AiCriterionSuggestion>();
   for (const item of validated.suggestions) {
     const code = item.code.trim().toUpperCase();
@@ -145,14 +201,15 @@ export function parseGeminiAuditResponse(
       code,
       value: item.value,
       confidence: Math.round(item.confidence * 100) / 100,
-      reason: item.reason.trim() || "Terdeteksi dari analisis visual foto.",
+      reason: item.reason || "Terdeteksi dari analisis visual foto.",
     });
   }
 
   return {
     photoQuality: validated.photo_quality,
-    qualityReason: validated.quality_reason.trim(),
-    detectedSummary: validated.detected_summary.trim(),
+    qualityReason:
+      validated.quality_reason || "Foto selesai diperiksa oleh AI.",
+    detectedSummary: validated.detected_summary,
     suggestions: Array.from(deduped.values()),
     modelUsed,
   };
@@ -247,6 +304,133 @@ export function evaluateSubmissionAgainstAi(input: {
   };
 }
 
+function classifyGeminiHttpError(status: number, bodyText: string): GeminiAuditError {
+  const lower = bodyText.toLowerCase();
+  if (
+    status === 401 ||
+    status === 403 ||
+    lower.includes("api key not valid") ||
+    lower.includes("api_key_invalid")
+  ) {
+    return new GeminiAuditError(
+      "INVALID_API_KEY",
+      "GEMINI_API_KEY tidak valid atau belum aktif di Google AI Studio. Periksa kembali .env server.",
+      502
+    );
+  }
+  if (status === 404 || lower.includes("is not found for api version")) {
+    return new GeminiAuditError(
+      "MODEL_NOT_FOUND",
+      "Model Gemini tidak ditemukan untuk API key ini. Pastikan GEMINI_MODEL memakai gemini-2.5-flash atau gemini-2.0-flash.",
+      502
+    );
+  }
+  if (status === 429 || lower.includes("resource_exhausted") || lower.includes("quota")) {
+    return new GeminiAuditError(
+      "RATE_LIMITED",
+      "Kuota Free Tier Gemini sedang penuh sementara. Tunggu beberapa saat lalu coba lagi.",
+      429
+    );
+  }
+  return new GeminiAuditError(
+    "UPSTREAM_ERROR",
+    `Layanan Gemini mengembalikan status ${status}. Coba beberapa saat lagi atau isi checklist manual.`,
+    502
+  );
+}
+
+async function callSingleGeminiModel(input: {
+  model: string;
+  mimeType: string;
+  base64Data: string;
+  prompt: string;
+  apiKey: string;
+}): Promise<AiPhotoAuditResult> {
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+    input.model
+  )}:generateContent?key=${encodeURIComponent(input.apiKey)}`;
+
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 25_000);
+
+  let response: Response;
+  try {
+    response = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      signal: controller.signal,
+      body: JSON.stringify({
+        contents: [
+          {
+            role: "user",
+            parts: [
+              { text: input.prompt },
+              {
+                inlineData: {
+                  mimeType: input.mimeType,
+                  data: input.base64Data,
+                },
+              },
+            ],
+          },
+        ],
+        generationConfig: {
+          temperature: 0.1,
+          responseMimeType: "application/json",
+        },
+      }),
+    });
+  } catch (err) {
+    clearTimeout(timeoutId);
+    const isTimeout = err instanceof Error && err.name === "AbortError";
+    throw new GeminiAuditError(
+      "NETWORK_ERROR",
+      isTimeout
+        ? "Permintaan ke Gemini melewati batas waktu (25 detik). Gunakan ukuran foto lebih kecil atau coba lagi."
+        : "Server tidak dapat terhubung ke API Gemini. Periksa koneksi internet server lalu coba lagi.",
+      504
+    );
+  }
+  clearTimeout(timeoutId);
+
+  if (!response.ok) {
+    const errText = await response.text().catch(() => "");
+    console.error(`Gemini API HTTP ${response.status} [${input.model}]:`, errText.slice(0, 300));
+    throw classifyGeminiHttpError(response.status, errText);
+  }
+
+  const json = (await response.json()) as {
+    candidates?: Array<{
+      content?: { parts?: Array<{ text?: string; thought?: boolean }> };
+      finishReason?: string;
+    }>;
+  };
+
+  const parts = json.candidates?.[0]?.content?.parts ?? [];
+  // Pada Gemini 2.5 (thinking model), abaikan part `thought: true` dan gabungkan teks jawaban JSON.
+  const textPart =
+    parts
+      .filter((p) => !p.thought && typeof p.text === "string")
+      .map((p) => p.text!)
+      .join("\n")
+      .trim() ||
+    parts
+      .filter((p) => typeof p.text === "string")
+      .map((p) => p.text!)
+      .join("\n")
+      .trim();
+
+  if (!textPart) {
+    throw new GeminiAuditError(
+      "EMPTY_RESPONSE",
+      "Gemini tidak mengembalikan hasil analisis untuk foto ini. Coba gunakan foto lain yang lebih terang.",
+      502
+    );
+  }
+
+  return parseGeminiAuditResponse(textPart, input.model);
+}
+
 export async function analyzeAccessibilityPhotoWithGemini(input: {
   imageBytes: Uint8Array;
   placeName: string;
@@ -255,64 +439,56 @@ export async function analyzeAccessibilityPhotoWithGemini(input: {
 }): Promise<AiPhotoAuditResult> {
   const mimeType = detectSafeImageMime(input.imageBytes);
   if (!mimeType) {
-    throw new Error("INVALID_IMAGE_FORMAT");
+    throw new GeminiAuditError(
+      "INVALID_IMAGE_FORMAT",
+      "Format foto tidak didukung. Gunakan file JPEG, PNG, atau WEBP.",
+      422
+    );
   }
 
-  const model = (input.model?.trim() || "gemini-2.5-flash").replace(
+  const primaryModel = (input.model?.trim() || "gemini-2.5-flash").replace(
     /^models\//,
     ""
   );
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-    model
-  )}:generateContent?key=${encodeURIComponent(input.apiKey)}`;
+  const candidateModels = Array.from(
+    new Set([primaryModel, "gemini-2.5-flash-lite", "gemini-2.0-flash"])
+  );
 
   const base64Data = Buffer.from(input.imageBytes).toString("base64");
   const prompt = buildGeminiAuditPrompt(input.placeName);
 
-  const response = await fetch(endpoint, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      contents: [
-        {
-          role: "user",
-          parts: [
-            { text: prompt },
-            {
-              inlineData: {
-                mimeType,
-                data: base64Data,
-              },
-            },
-          ],
-        },
-      ],
-      generationConfig: {
-        temperature: 0.1,
-        responseMimeType: "application/json",
-      },
-    }),
-  });
-
-  if (!response.ok) {
-    const errText = await response.text().catch(() => "");
-    throw new Error(
-      `GEMINI_API_ERROR_${response.status}: ${errText.slice(0, 200)}`
-    );
+  let lastError: GeminiAuditError | null = null;
+  for (const model of candidateModels) {
+    try {
+      return await callSingleGeminiModel({
+        model,
+        mimeType,
+        base64Data,
+        prompt,
+        apiKey: input.apiKey,
+      });
+    } catch (error) {
+      if (!(error instanceof GeminiAuditError)) {
+        throw error;
+      }
+      lastError = error;
+      // Jangan coba model cadangan jika masalahnya API key tidak valid atau koneksi terputus
+      if (
+        error.code === "INVALID_API_KEY" ||
+        error.code === "NETWORK_ERROR" ||
+        error.code === "INVALID_IMAGE_FORMAT"
+      ) {
+        throw error;
+      }
+    }
   }
 
-  const json = (await response.json()) as {
-    candidates?: Array<{
-      content?: { parts?: Array<{ text?: string }> };
-    }>;
-  };
-  const textPart =
-    json.candidates?.[0]?.content?.parts?.find((p) => typeof p.text === "string")
-      ?.text ?? "";
-
-  if (!textPart) {
-    throw new Error("GEMINI_EMPTY_RESPONSE");
-  }
-
-  return parseGeminiAuditResponse(textPart, model);
+  throw (
+    lastError ??
+    new GeminiAuditError(
+      "UPSTREAM_ERROR",
+      "Layanan analisis foto AI sedang tidak tersedia. Silakan lanjutkan pengisian checklist manual.",
+      502
+    )
+  );
 }
