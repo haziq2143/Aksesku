@@ -318,10 +318,10 @@ function classifyGeminiHttpError(status: number, bodyText: string): GeminiAuditE
       502
     );
   }
-  if (status === 404 || lower.includes("is not found for api version")) {
+  if (status === 404 || lower.includes("is not found for api version") || lower.includes("no longer available")) {
     return new GeminiAuditError(
       "MODEL_NOT_FOUND",
-      "Model Gemini tidak ditemukan untuk API key ini. Pastikan GEMINI_MODEL memakai gemini-2.5-flash atau gemini-2.0-flash.",
+      "Model Gemini tidak ditemukan atau sudah dinonaktifkan untuk API key ini. Gunakan GEMINI_MODEL=\"gemini-3.5-flash-lite\" atau \"gemini-flash-latest\".",
       502
     );
   }
@@ -351,7 +351,7 @@ async function callSingleGeminiModel(input: {
   )}:generateContent?key=${encodeURIComponent(input.apiKey)}`;
 
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 25_000);
+  const timeoutId = setTimeout(() => controller.abort(), 15_000);
 
   let response: Response;
   try {
@@ -377,6 +377,7 @@ async function callSingleGeminiModel(input: {
         generationConfig: {
           temperature: 0.1,
           responseMimeType: "application/json",
+          maxOutputTokens: 1200,
         },
       }),
     });
@@ -384,9 +385,9 @@ async function callSingleGeminiModel(input: {
     clearTimeout(timeoutId);
     const isTimeout = err instanceof Error && err.name === "AbortError";
     throw new GeminiAuditError(
-      "NETWORK_ERROR",
+      isTimeout ? "UPSTREAM_ERROR" : "NETWORK_ERROR",
       isTimeout
-        ? "Permintaan ke Gemini melewati batas waktu (25 detik). Gunakan ukuran foto lebih kecil atau coba lagi."
+        ? "Permintaan ke model Gemini ini melewati batas waktu (15 detik)."
         : "Server tidak dapat terhubung ke API Gemini. Periksa koneksi internet server lalu coba lagi.",
       504
     );
@@ -446,12 +447,17 @@ export async function analyzeAccessibilityPhotoWithGemini(input: {
     );
   }
 
-  const primaryModel = (input.model?.trim() || "gemini-2.5-flash").replace(
-    /^models\//,
-    ""
-  );
+  const primaryModel = (
+    input.model?.trim() || "gemini-flash-lite-latest"
+  ).replace(/^models\//, "");
   const candidateModels = Array.from(
-    new Set([primaryModel, "gemini-2.5-flash-lite", "gemini-2.0-flash"])
+    new Set([
+      primaryModel,
+      "gemini-flash-lite-latest",
+      "gemini-3.5-flash-lite",
+      "gemini-3.5-flash",
+      "gemini-flash-latest",
+    ])
   );
 
   const base64Data = Buffer.from(input.imageBytes).toString("base64");
