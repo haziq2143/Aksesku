@@ -108,6 +108,7 @@ const ACCESSIBLE_PREF_REGEX =
 
 const FILLER_PHRASES = [
   /\b(tolong|coba|mohon|bisa|carikan|cariin|cari|tampilkan|tunjukkan|lihat|cek|temukan|tambahkan|tambah|masukkan|pilih|tujuan)\b/gi,
+  /\b(rute|jalur|jalan|menuju|arah|arahkan|ke|dari|sampai|hingga|dong|yah|ya|saja|aja)\b/gi,
   /\b(fasilitas\s*publik|tempat|lokasi|fasilitas|terdekat|dekat\s*sini|yang|punya|memiliki|dengan|untuk|buat|bagi|area|wilayah|kota|kabupaten|di)\b/gi,
   /\b(toilet\s*aksesibel|toilet\s*disabilitas|toilet|aksesibel|ramah\s*disabilitas|ramah|aman|terbaik|tertinggi|paling|ada\s*ramp|ada\s*lift)\b/gi,
   /\b(kursi\s*roda|kursiroda|tunanetra|tuna\s*netra|tunarungu|tuna\s*rungu|tuli|lansia|manula|orang\s*tua|lanjut\s*usia|disabilitas|fisik)\b/gi,

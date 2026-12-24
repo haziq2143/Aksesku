@@ -149,6 +149,11 @@ describe("Voice-First Concierge NLP parser", () => {
       query: "alun alun",
       category: "taman",
     });
+    expect(parseVoiceConciergeCommand("Carikan rute menuju rumah sakit")).toMatchObject({
+      action: "search",
+      query: "",
+      category: "rumah-sakit",
+    });
   });
 
   it("mendeteksi wake-word Halo AksesKu / Oke AksesKu dan mengekstrak perintah setelahnya", () => {

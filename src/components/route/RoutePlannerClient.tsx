@@ -43,6 +43,15 @@ export type RouteCandidatePlace = {
   color: string;
 };
 
+function distanceSq(
+  a: { lat: number; lng: number },
+  b: { lat: number; lng: number }
+): number {
+  const dLat = a.lat - b.lat;
+  const dLng = a.lng - b.lng;
+  return dLat * dLat + dLng * dLng;
+}
+
 export function RoutePlannerClient({
   initialProfile,
   initialStops,
@@ -82,11 +91,22 @@ export function RoutePlannerClient({
       const cleaned = input.query.trim();
       const params = new URLSearchParams({
         profile,
-        limit: "10",
-        pageSize: "10",
+        limit: "25",
+        pageSize: "25",
       });
       if (cleaned) params.set("q", cleaned);
       if (input.category) params.set("category", input.category);
+
+      // Jika hanya menyebut kategori (tanpa nama kota) dan sudah ada titik sebelumnya,
+      // prioritaskan pencarian di sekitar titik terakhir (bbox ±0.15 derajat ≈ ±16 km)
+      const lastStop = stopsRef.current[stopsRef.current.length - 1] ?? null;
+      if (!cleaned && input.category && lastStop) {
+        const pad = 0.15;
+        params.set(
+          "bbox",
+          `${(lastStop.lng - pad).toFixed(4)},${(lastStop.lat - pad).toFixed(4)},${(lastStop.lng + pad).toFixed(4)},${(lastStop.lat + pad).toFixed(4)}`
+        );
+      }
 
       if (!cleaned && !input.category) {
         speak("Sebutkan nama fasilitas yang ingin dicari atau ditambahkan ke rute.", {
@@ -122,18 +142,18 @@ export function RoutePlannerClient({
           }>;
         };
 
-        // Fallback: jika filter kategori terlalu ketat dan hasil kosong, ulangi pencarian hanya dengan nama tempat
-        if (
-          cleaned &&
-          input.category &&
-          (!Array.isArray(json.list) || json.list.length === 0)
-        ) {
+        // Fallback: jika hasil kosong (mis. kategori terlalu ketat atau di luar bbox dekat), ulangi lebih luas
+        if (!Array.isArray(json.list) || json.list.length === 0) {
           const fallbackParams = new URLSearchParams({
             profile,
-            q: cleaned,
-            limit: "10",
-            pageSize: "10",
+            limit: "20",
+            pageSize: "20",
           });
+          if (cleaned) {
+            fallbackParams.set("q", cleaned);
+          } else if (input.category) {
+            fallbackParams.set("category", input.category);
+          }
           res = await fetch(`/api/places?${fallbackParams.toString()}`, {
             cache: "no-store",
           });
@@ -141,7 +161,7 @@ export function RoutePlannerClient({
             json = (await res.json()) as typeof json;
           }
         }
-        const mapped: RouteCandidatePlace[] = (
+        let mapped: RouteCandidatePlace[] = (
           Array.isArray(json.list) ? json.list : []
         ).map((p) => ({
           id: p.id,
@@ -152,6 +172,13 @@ export function RoutePlannerClient({
           score: p.score,
           color: p.color,
         }));
+
+        // Jika sudah ada titik kunjungan sebelumnya, urutkan kandidat dari yang paling dekat ke titik terakhir
+        if (lastStop && mapped.length > 1) {
+          mapped = [...mapped].sort(
+            (a, b) => distanceSq(a, lastStop) - distanceSq(b, lastStop)
+          );
+        }
 
         setSearchResults(mapped);
         setVoiceResultsActive(true);
@@ -285,15 +312,20 @@ export function RoutePlannerClient({
 
       if (cmd.action === "search") {
         const wantsDirectAdd =
-          /\b(tambah(?:kan)?|masukkan|pilih)\b/i.test(cmd.raw);
+          /\b(tambah(?:kan)?|masukkan|pilih)\b/i.test(cmd.raw) ||
+          /\b(rute\s*(?:menuju|ke)|menuju\s*(?:ke)?|ke\s*arah)\b/i.test(cmd.raw);
         const cleanedAddQuery = cmd.raw
           .replace(
-            /^(?:tolong\s+|coba\s+|mohon\s+)?(?:tambahkan|tambah|masukkan|pilih|cari(?:kan)?|cariin)\s+(?:tujuan\s+|fasilitas\s+|tempat\s+)?/i,
+            /^(?:tolong\s+|coba\s+|mohon\s+)?(?:tambahkan|tambah|masukkan|pilih|cari(?:kan)?|cariin)\s+(?:rute\s+)?(?:menuju\s+|ke\s+)?(?:tujuan\s+|fasilitas\s+|tempat\s+)?/i,
             ""
           )
           .replace(/\s+(?:ke\s+(?:rencana\s*)?rute|dong|ya|yah)$/i, "")
           .trim();
-        const effectiveQuery = (wantsDirectAdd ? cleanedAddQuery : cmd.query) || cmd.query || cleanedAddQuery;
+        const effectiveQuery =
+          cmd.category && !cmd.query
+            ? ""
+            : (wantsDirectAdd ? cmd.query || cleanedAddQuery : cmd.query) ||
+              cleanedAddQuery;
         void searchOrAddStopByVoice({
           query: effectiveQuery,
           category: cmd.category,
