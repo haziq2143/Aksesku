@@ -16,6 +16,8 @@ export type VoiceConciergeAction =
   | "set_profile"
   | "add_stop_by_name"
   | "confirm_suggestion"
+  | "voice_help"
+  | "dismiss"
   | "page_action";
 
 export type VoicePageActionType =
@@ -30,7 +32,8 @@ export type VoicePageActionType =
   | "add_first_stop"
   | "start_scanner"
   | "scan_now"
-  | "stop_scanner";
+  | "stop_scanner"
+  | "locate_me";
 
 export type ParsedVoiceCommand = {
   raw: string;
@@ -120,7 +123,7 @@ const FILLER_PHRASES = [
 ];
 
 const WAKE_WORD_REGEX =
-  /\b(?:halo|hallo|hello|hai|hey|hei|oke|ok|okay)\s+(?:akses\s*ku|aksesku|akses\s*ke)\b[,\s.:!?-]*(.*)$/i;
+  /\b(?:halo|hallo|hello|hai|hey|hei|oke|ok|okay)\s+(?:akses\s*ku|aksesku|akses\s*ke|ekses\s*ku|eksesku|aksi\s*ku|aksiku|akses)\b[,\s.:!?-]*(.*)$/i;
 
 /**
  * Mendeteksi kata panggil ("Halo AksesKu" / "Oke AksesKu" / "Hai AksesKu")
@@ -209,6 +212,38 @@ export function parseVoiceConciergeCommand(
       query: "",
       preferAccessible: false,
       summaryText: "Mengonfirmasi saran fasilitas.",
+    };
+  }
+
+  if (/\b(bantuan\s*suara|daftar\s*perintah|bisa\s*ngomong\s*apa|cara\s*pakai\s*suara|^bantuan$)\b/i.test(normalized)) {
+    return {
+      raw,
+      action: "voice_help",
+      query: "",
+      preferAccessible: false,
+      summaryText:
+        "Anda dapat mengucapkan: Buka peta, Cari rumah sakit di Cilegon, Buka rincian, Tambah ke rencana rute, Buka scanner, atau Bacakan halaman ini.",
+    };
+  }
+
+  if (/^(tutup|tutup\s*panel|tutup\s*jendela|batal|selesai)$/i.test(normalized)) {
+    return {
+      raw,
+      action: "dismiss",
+      query: "",
+      preferAccessible: false,
+      summaryText: "Menutup panel yang sedang terbuka.",
+    };
+  }
+
+  if (/\b(lokasi\s*saya|posisi\s*saya|aktifkan\s*gps|cari\s*dekat\s*sini|di\s*mana\s*saya)\b/i.test(normalized)) {
+    return {
+      raw,
+      action: "page_action",
+      pageAction: "locate_me",
+      query: "",
+      preferAccessible: false,
+      summaryText: "Mengarahkan peta ke lokasi GPS Anda saat ini.",
     };
   }
 
@@ -534,6 +569,7 @@ export function parseVoiceConciergeCommand(
     { regex: /\b(buka\s*moderasi|halaman\s*admin|panel\s*admin|moderasi)\b/i, path: "/admin", label: "Moderasi Admin" },
     { regex: /\b(halaman\s*masuk|buka\s*login|masuk\s*akun|login)\b/i, path: "/login", label: "Halaman Masuk" },
     { regex: /\b(halaman\s*daftar|daftar\s*akun|registrasi|register)\b/i, path: "/register", label: "Halaman Pendaftaran" },
+    { regex: /\b(keluar\s*akun|logout|sign\s*out)\b/i, path: "/api/auth/signout", label: "Keluar Akun" },
   ];
 
   for (const nav of navTargets) {

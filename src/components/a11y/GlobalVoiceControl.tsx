@@ -171,6 +171,8 @@ export function executeSharedGlobalVoiceCommand(input: {
           "Petunjuk arah Google Maps tersedia di halaman detail tempat atau setelah memilih minimal dua titik di Rencana Rute.",
         load_sample_route:
           "Contoh rute tersedia di halaman Rencana Rute. Ucapkan buka rencana rute terlebih dahulu.",
+        locate_me:
+          "Tombol lokasi GPS tersedia di halaman Peta. Ucapkan buka peta terlebih dahulu.",
       };
       speak(
         fallbackMap[cmd.pageAction] ??
@@ -195,6 +197,8 @@ export function GlobalVoiceControl() {
   const { speaking, lastSpokenText, speak, stop, toggleEnabled } = useVoiceGuide();
 
   const [standbyEnabled, setStandbyEnabled] = useState(false);
+  const [isArmed, setIsArmed] = useState(false);
+  const [interimText, setInterimText] = useState<string | null>(null);
   const [statusText, setStatusText] = useState<string | null>(null);
   const [textModeOpen, setTextModeOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
@@ -205,10 +209,60 @@ export function GlobalVoiceControl() {
   const speakingRef = useRef(false);
   const lastSpokenTextRef = useRef("");
   const armedUntilRef = useRef<number>(0);
+  const armedTimerRef = useRef<number | null>(null);
+  const wakeGraceUntilRef = useRef<number>(0);
+  const errorStreakRef = useRef<number>(0);
 
   const isMapPage = pathname === "/map";
   const isRoutePage = pathname === "/route";
   const isScannerPage = pathname === "/scanner";
+
+  const setArmedWindow = useCallback((durationMs: number) => {
+    if (armedTimerRef.current !== null) {
+      window.clearTimeout(armedTimerRef.current);
+      armedTimerRef.current = null;
+    }
+    if (durationMs <= 0) {
+      armedUntilRef.current = 0;
+      setIsArmed(false);
+      setInterimText(null);
+      return;
+    }
+    armedUntilRef.current = Date.now() + durationMs;
+    setIsArmed(true);
+    armedTimerRef.current = window.setTimeout(() => {
+      armedTimerRef.current = null;
+      if (Date.now() >= armedUntilRef.current) {
+        setIsArmed(false);
+        setInterimText(null);
+      }
+    }, durationMs + 50);
+  }, []);
+
+  // Pulihkan Mode Siaga "Halo AksesKu" otomatis jika sebelumnya aktif pada sesi tab ini
+  useEffect(() => {
+    const Ctor = getSpeechRecognitionCtor();
+    if (!Ctor) return;
+    try {
+      if (window.sessionStorage.getItem(STANDBY_STORAGE_KEY) === "1") {
+        standbyWantedRef.current = true;
+        const timer = window.setTimeout(() => {
+          setStandbyEnabled(true);
+        }, 0);
+        return () => window.clearTimeout(timer);
+      }
+    } catch {
+      // Abaikan
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (armedTimerRef.current !== null) {
+        window.clearTimeout(armedTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     speakingRef.current = speaking;
@@ -232,14 +286,11 @@ export function GlobalVoiceControl() {
     function onArmVoice(event: Event) {
       const custom = event as CustomEvent<{ durationMs?: number }>;
       const duration = custom.detail?.durationMs ?? 10000;
-      armedUntilRef.current = Math.max(
-        armedUntilRef.current,
-        Date.now() + duration
-      );
+      setArmedWindow(duration);
     }
     window.addEventListener("aksesku:voice-arm", onArmVoice);
     return () => window.removeEventListener("aksesku:voice-arm", onArmVoice);
-  }, []);
+  }, [setArmedWindow]);
 
   const disableStandby = useCallback(() => {
     standbyWantedRef.current = false;
@@ -261,6 +312,23 @@ export function GlobalVoiceControl() {
     (cmd: ParsedVoiceCommand) => {
       if (cmd.action === "stop_standby") {
         disableStandby();
+        setArmedWindow(0);
+        speak(cmd.summaryText, { force: true });
+        return;
+      }
+
+      if (cmd.action === "voice_help") {
+        setTextModeOpen(false);
+        setHelpOpen(true);
+        speak(cmd.summaryText, { force: true });
+        return;
+      }
+
+      if (cmd.action === "dismiss") {
+        setHelpOpen(false);
+        setTextModeOpen(false);
+        setStatusText(null);
+        window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
         speak(cmd.summaryText, { force: true });
         return;
       }
@@ -337,7 +405,7 @@ export function GlobalVoiceControl() {
       speak(`${cmd.summaryText} Membuka peta.`, { force: true });
       router.push(`/map?${params.toString()}`);
     },
-    [disableStandby, isMapPage, isRoutePage, isScannerPage, router, speak, stop, toggleEnabled]
+    [disableStandby, isMapPage, isRoutePage, isScannerPage, router, setArmedWindow, speak, stop, toggleEnabled]
   );
 
   // Mesin pendengar pasif Wake-Word ("Halo AksesKu" / "Oke AksesKu")
@@ -363,7 +431,14 @@ export function GlobalVoiceControl() {
       rec.interimResults = true;
       rec.maxAlternatives = 1;
 
+      rec.onstart = () => {
+        errorStreakRef.current = 0;
+      };
+
       rec.onresult = (event) => {
+        // Masa tenggang singkat 350ms setelah bunyi "Ya?" agar gema tidak memicu perintah palsu
+        if (Date.now() < wakeGraceUntilRef.current) return;
+
         const startIdx = event.resultIndex ?? 0;
         for (let i = startIdx; i < event.results.length; i += 1) {
           const item = event.results[i];
@@ -381,32 +456,41 @@ export function GlobalVoiceControl() {
             stop();
             speakingRef.current = false;
             playVoiceChime("wake");
-            armedUntilRef.current = Date.now() + 8000;
+            setArmedWindow(8000);
+            setInterimText(transcript);
             setStatusText("Interupsi terdeteksi — mendengarkan perintahmu…");
             if (!isFinal) {
               return;
             }
           }
 
-          if (!isFinal) continue;
+          if (!isFinal) {
+            // Tampilkan pratinjau live kata yang sedang diucapkan saat jendela siaga terbuka (seperti Google Assistant)
+            if (Date.now() <= armedUntilRef.current) {
+              setInterimText(transcript);
+            }
+            continue;
+          }
 
+          setInterimText(null);
           const wake = extractWakeWordCommand(transcript);
           if (wake.matched) {
             stop();
             if (wake.commandText.length > 0) {
               playVoiceChime("confirm");
-              armedUntilRef.current = 0;
+              setArmedWindow(0);
               const parsed = parseVoiceConciergeCommand(wake.commandText);
               setStatusText(`“${transcript}” → ${parsed.summaryText}`);
               handleParsedCommand(parsed);
             } else {
               // Hanya memanggil "Halo AksesKu" -> bunyi chime "ding-dong!" + jendela 8 detik
               playVoiceChime("wake");
-              armedUntilRef.current = Date.now() + 8000;
+              wakeGraceUntilRef.current = Date.now() + 350;
+              setArmedWindow(8000);
               setStatusText('Mendengarkan perintahmu… (mis. "Buka peta")');
               window.setTimeout(() => {
                 speak("Ya?", { force: true });
-              }, 220);
+              }, 200);
             }
             return;
           }
@@ -414,7 +498,7 @@ export function GlobalVoiceControl() {
           if (Date.now() <= armedUntilRef.current) {
             stop();
             playVoiceChime("confirm");
-            armedUntilRef.current = 0;
+            setArmedWindow(0);
             const parsed = parseVoiceConciergeCommand(transcript);
             setStatusText(`“${transcript}” → ${parsed.summaryText}`);
             handleParsedCommand(parsed);
@@ -431,19 +515,28 @@ export function GlobalVoiceControl() {
         ) {
           standbyWantedRef.current = false;
           setStandbyEnabled(false);
+          setArmedWindow(0);
+          try {
+            window.sessionStorage.removeItem(STANDBY_STORAGE_KEY);
+          } catch {
+            // Abaikan
+          }
           setStatusText(
             event.error === "network" || event.error === "service-not-allowed"
               ? "Browser ini (mis. Opera/Brave) membatasi layanan Speech-to-Text. Gunakan Chrome/Edge untuk suara, atau tombol Aa."
               : "Izin mikrofon ditolak browser. Aktifkan izin mic di address bar atau gunakan tombol Aa."
           );
           setTextModeOpen(true);
+        } else if (event.error && event.error !== "no-speech" && event.error !== "aborted") {
+          errorStreakRef.current += 1;
         }
       };
 
       rec.onend = () => {
         standbyRef.current = null;
         if (!cancelled && standbyWantedRef.current) {
-          restartTimer = window.setTimeout(startLoop, 450);
+          const delay = Math.min(220 + errorStreakRef.current * 350, 1500);
+          restartTimer = window.setTimeout(startLoop, delay);
         }
       };
 
@@ -469,7 +562,7 @@ export function GlobalVoiceControl() {
       }
       standbyRef.current = null;
     };
-  }, [standbyEnabled, handleParsedCommand, speak, stop]);
+  }, [standbyEnabled, handleParsedCommand, setArmedWindow, speak, stop]);
 
   const toggleStandby = useCallback(() => {
     if (standbyEnabled) {
@@ -538,15 +631,20 @@ export function GlobalVoiceControl() {
         data-voice-skip="true"
         className="fixed bottom-[98px] left-3 z-[560] flex max-w-[calc(100vw-5rem)] flex-col items-start gap-2 lg:bottom-4 lg:left-1/2 lg:max-w-[360px] lg:-translate-x-1/2 lg:items-center"
       >
-        {statusText && (
+        {(interimText || statusText) && (
           <div
             aria-live="polite"
             className="flex items-start gap-2 rounded-2xl border border-line-strong/80 bg-surface/95 px-3.5 py-2 text-xs font-bold text-ink shadow-float backdrop-blur-md"
           >
-            <span className="flex-1 leading-snug">{statusText}</span>
+            <span className="flex-1 leading-snug">
+              {interimText ? `… ${interimText}` : statusText}
+            </span>
             <button
               type="button"
-              onClick={() => setStatusText(null)}
+              onClick={() => {
+                setInterimText(null);
+                setStatusText(null);
+              }}
               aria-label="Tutup notifikasi suara"
               className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-canvas hover:text-ink"
             >
@@ -562,30 +660,42 @@ export function GlobalVoiceControl() {
             aria-pressed={standbyEnabled}
             title='Aktifkan mode siaga "Halo AksesKu"'
             className={`inline-flex min-h-10 items-center gap-2 rounded-pill px-3.5 text-xs font-bold transition-colors sm:text-[13px] ${
-              standbyEnabled
-                ? "bg-score-very text-white"
-                : "bg-primary text-white hover:bg-primary-hover"
+              isArmed
+                ? "bg-amber-500 text-slate-950"
+                : standbyEnabled
+                  ? "bg-score-very text-white"
+                  : "bg-primary text-white hover:bg-primary-hover"
             }`}
           >
             <span className="relative flex h-2.5 w-2.5 shrink-0 items-center justify-center">
-              {standbyEnabled && (
+              {(standbyEnabled || isArmed) && (
                 <span
                   aria-hidden="true"
-                  className="absolute inline-flex h-full w-full animate-ping rounded-full bg-white/75 motion-reduce:animate-none"
+                  className={`absolute inline-flex h-full w-full animate-ping rounded-full motion-reduce:animate-none ${
+                    isArmed ? "bg-slate-950/60" : "bg-white/75"
+                  }`}
                 />
               )}
               <span
                 aria-hidden="true"
-                className="relative inline-flex h-2 w-2 rounded-full bg-white"
+                className={`relative inline-flex h-2 w-2 rounded-full ${
+                  isArmed ? "bg-slate-950" : "bg-white"
+                }`}
               />
             </span>
             <span className="whitespace-nowrap sm:hidden">
-              {standbyEnabled ? "Siaga Aktif" : "Halo AksesKu"}
+              {isArmed
+                ? "Mendengarkan…"
+                : standbyEnabled
+                  ? "Siaga Aktif"
+                  : "Halo AksesKu"}
             </span>
             <span className="hidden whitespace-nowrap sm:inline">
-              {standbyEnabled
-                ? 'Siaga: "Halo AksesKu"'
-                : 'Aktifkan "Halo AksesKu"'}
+              {isArmed
+                ? "Mendengarkan perintahmu…"
+                : standbyEnabled
+                  ? 'Siaga: "Halo AksesKu"'
+                  : 'Aktifkan "Halo AksesKu"'}
             </span>
           </button>
         </div>
@@ -598,7 +708,7 @@ export function GlobalVoiceControl() {
       data-voice-skip="true"
       className="fixed bottom-[calc(0.75rem+env(safe-area-inset-bottom))] right-3 z-[600] flex w-[min(340px,calc(100vw-1.5rem))] flex-col items-end gap-2 sm:bottom-5 sm:right-5"
     >
-      {statusText && (
+      {(interimText || statusText) && (
         <div
           aria-live="polite"
           className="flex w-full items-start gap-2 rounded-2xl border border-line-strong/80 bg-surface/95 px-3.5 py-2.5 text-xs font-bold text-ink shadow-float backdrop-blur-md"
@@ -606,13 +716,22 @@ export function GlobalVoiceControl() {
           <span
             aria-hidden="true"
             className={`mt-1 h-2 w-2 shrink-0 rounded-full ${
-              standbyEnabled ? "bg-score-very" : "bg-primary"
+              isArmed
+                ? "bg-amber-500 animate-ping motion-reduce:animate-none"
+                : standbyEnabled
+                  ? "bg-score-very"
+                  : "bg-primary"
             }`}
           />
-          <span className="flex-1 leading-relaxed">{statusText}</span>
+          <span className="flex-1 leading-relaxed">
+            {interimText ? `… ${interimText}` : statusText}
+          </span>
           <button
             type="button"
-            onClick={() => setStatusText(null)}
+            onClick={() => {
+              setInterimText(null);
+              setStatusText(null);
+            }}
             aria-label="Tutup notifikasi suara"
             className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-canvas hover:text-ink"
           >
@@ -692,20 +811,26 @@ export function GlobalVoiceControl() {
           aria-pressed={standbyEnabled}
           title='Aktifkan mode siaga terus-menerus dengan kata panggil "Halo AksesKu" (Alt+M)'
           className={`inline-flex min-h-11 items-center gap-2 rounded-pill px-3.5 text-xs font-bold transition-colors sm:px-4 sm:text-sm ${
-            standbyEnabled
-              ? "bg-score-very text-white"
-              : "bg-primary text-white hover:bg-primary-hover"
+            isArmed
+              ? "bg-amber-500 text-slate-950"
+              : standbyEnabled
+                ? "bg-score-very text-white"
+                : "bg-primary text-white hover:bg-primary-hover"
           }`}
         >
-          {standbyEnabled ? (
+          {standbyEnabled || isArmed ? (
             <span className="relative flex h-3 w-3 shrink-0 items-center justify-center">
               <span
                 aria-hidden="true"
-                className="absolute inline-flex h-full w-full animate-ping rounded-full bg-white/75 motion-reduce:animate-none"
+                className={`absolute inline-flex h-full w-full animate-ping rounded-full motion-reduce:animate-none ${
+                  isArmed ? "bg-slate-950/60" : "bg-white/75"
+                }`}
               />
               <span
                 aria-hidden="true"
-                className="relative inline-flex h-2 w-2 rounded-full bg-white"
+                className={`relative inline-flex h-2 w-2 rounded-full ${
+                  isArmed ? "bg-slate-950" : "bg-white"
+                }`}
               />
             </span>
           ) : (
@@ -735,10 +860,18 @@ export function GlobalVoiceControl() {
             </svg>
           )}
           <span className="whitespace-nowrap sm:hidden">
-            {standbyEnabled ? "Siaga Aktif" : "Halo AksesKu"}
+            {isArmed
+              ? "Mendengarkan…"
+              : standbyEnabled
+                ? "Siaga Aktif"
+                : "Halo AksesKu"}
           </span>
           <span className="hidden whitespace-nowrap sm:inline">
-            {standbyEnabled ? 'Siaga: "Halo AksesKu"' : '"Halo AksesKu"'}
+            {isArmed
+              ? "Mendengarkan…"
+              : standbyEnabled
+                ? 'Siaga: "Halo AksesKu"'
+                : '"Halo AksesKu"'}
           </span>
         </button>
 

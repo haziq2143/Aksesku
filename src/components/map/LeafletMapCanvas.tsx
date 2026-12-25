@@ -439,6 +439,7 @@ function FloatingZoomControls({
       <div className="pointer-events-auto flex items-center gap-1 sm:gap-1.5">
         <button
           type="button"
+          data-voice-action="locate_me"
           onClick={() => requestLocation(true)}
           disabled={locating}
           aria-label={
