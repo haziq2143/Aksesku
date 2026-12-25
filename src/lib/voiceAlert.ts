@@ -7,6 +7,7 @@
  */
 
 import type { ProfileApiCode } from "@/config/scoring";
+import { IndonesianAudioPlayer } from "./indonesian-tts";
 import type { ArAlertStatus, ArPosition, ArScanMode } from "./localDetector";
 
 const DEFAULT_COOLDOWN_MS = 5000;
@@ -48,6 +49,7 @@ export function panValueForPosition(position: ArPosition): number {
 export class SpatialVoiceAlertEngine {
   private audioCtx: AudioContext | null = null;
   private cooldownMap = new Map<string, number>();
+  private cloudPlayer = new IndonesianAudioPlayer();
   private unlocked = false;
 
   /**
@@ -187,24 +189,34 @@ export class SpatialVoiceAlertEngine {
     // Ping spasial sebelum kalimat peringatan
     this.playSpatialPing(input.position, input.status);
 
-    // Pembacaan suara Bahasa Indonesia
-    if ("speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined") {
-      const cleaned = input.text.replace(/\s+/g, " ").trim();
-      if (!cleaned) return true;
+    // Pembacaan suara Bahasa Indonesia (otomatis fallback ke /api/tts di Opera/browser tanpa paket suara id-ID)
+    const cleaned = input.text.replace(/\s+/g, " ").trim();
+    if (!cleaned) return true;
 
+    const voice = pickIndonesianVoice();
+    if (!voice) {
+      if (input.status === "DANGER" || input.force) {
+        this.cloudPlayer.stop();
+        if ("speechSynthesis" in window) {
+          window.speechSynthesis.cancel();
+        }
+      }
+      window.setTimeout(() => {
+        this.cloudPlayer.play(cleaned);
+      }, input.status === "DANGER" ? 90 : 120);
+      return true;
+    }
+
+    if ("speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined") {
+      this.cloudPlayer.stop();
       const synth = window.speechSynthesis;
       if (input.status === "DANGER" || input.force) {
         synth.cancel();
       }
 
       const utterance = new SpeechSynthesisUtterance(cleaned);
-      const voice = pickIndonesianVoice();
-      if (voice) {
-        utterance.voice = voice;
-        utterance.lang = voice.lang;
-      } else {
-        utterance.lang = "id-ID";
-      }
+      utterance.voice = voice;
+      utterance.lang = voice.lang;
       utterance.rate = 1.05;
       utterance.pitch = 1;
       utterance.volume = 1;
@@ -219,6 +231,7 @@ export class SpatialVoiceAlertEngine {
   }
 
   stopSpeech(): void {
+    this.cloudPlayer.stop();
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
       window.speechSynthesis.cancel();
     }

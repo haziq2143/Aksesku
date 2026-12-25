@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import { usePathname } from "next/navigation";
+import { IndonesianAudioPlayer } from "@/lib/indonesian-tts";
 
 type VoiceGuideContextValue = {
   supported: boolean;
@@ -172,6 +173,16 @@ export function VoiceGuideProvider({ children }: { children: ReactNode }) {
   const voicesRef = useRef<SpeechSynthesisVoice[]>([]);
   const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
   const speakTimerRef = useRef<number | null>(null);
+  const cloudPlayerRef = useRef<IndonesianAudioPlayer | null>(null);
+
+  useEffect(() => {
+    const player = new IndonesianAudioPlayer();
+    cloudPlayerRef.current = player;
+    return () => {
+      player.stop();
+      cloudPlayerRef.current = null;
+    };
+  }, []);
 
   // Deteksi dukungan Web Speech API, dengarkan voiceschanged, dan muat preferensi tersimpan
   useEffect(() => {
@@ -221,8 +232,10 @@ export function VoiceGuideProvider({ children }: { children: ReactNode }) {
       speakTimerRef.current = null;
     }
     utteranceRef.current = null;
-    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
-    window.speechSynthesis.cancel();
+    cloudPlayerRef.current?.stop();
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
     setSpeaking(false);
   }, []);
 
@@ -298,6 +311,25 @@ export function VoiceGuideProvider({ children }: { children: ReactNode }) {
       };
 
       const selectedVoice = pickIndonesianVoice(voicesRef.current);
+
+      // Jika browser (mis. Opera/Brave di Windows) tidak punya paket suara Bahasa Indonesia,
+      // paksa gunakan audio Bahasa Indonesia alami via /api/tts agar tidak terbaca logat Inggris!
+      if (!selectedVoice && cloudPlayerRef.current) {
+        if (synth.speaking || synth.pending) {
+          synth.cancel();
+        }
+        cloudPlayerRef.current.play(cleaned, {
+          onStart: () => setSpeaking(true),
+          onEnd: () => setSpeaking(false),
+          onError: () => {
+            // Fallback terakhir ke Web Speech bawaan jika sedang offline
+            runUtterance(null, false);
+          },
+        });
+        return;
+      }
+
+      cloudPlayerRef.current?.stop();
 
       if (synth.speaking || synth.pending) {
         synth.cancel();
