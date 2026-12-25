@@ -112,13 +112,47 @@ export function LiveBarrierScanner({
     profileRef.current = profile;
   }, [profile]);
 
-  // Dengarkan perintah suara "Halo AksesKu" untuk ganti mode langsung di /scanner
+  const scannerVoiceHandlersRef = useRef<{
+    start: () => void;
+    scanNow: () => void;
+    stop: () => void;
+    report: () => void;
+  }>({
+    start: () => undefined,
+    scanNow: () => undefined,
+    stop: () => undefined,
+    report: () => undefined,
+  });
+
+  // Dengarkan perintah suara "Halo AksesKu" langsung di /scanner (nyalakan kamera, pindai, hentikan, ganti mode, lapor)
   useEffect(() => {
     function onScannerVoice(event: Event) {
-      const custom = event as CustomEvent<{ mode?: ArScanMode }>;
-      if (custom.detail?.mode === "barrier" || custom.detail?.mode === "crosswalk") {
+      const custom = event as CustomEvent<{
+        action?: string;
+        mode?: ArScanMode;
+      }>;
+      const detail = custom.detail;
+      if (!detail) return;
+
+      if (detail.mode === "barrier" || detail.mode === "crosswalk") {
         voiceEngineRef.current?.stopSpeech();
-        setMode(custom.detail.mode);
+        setMode(detail.mode);
+        return;
+      }
+      if (detail.action === "start_scanner") {
+        scannerVoiceHandlersRef.current.start();
+        return;
+      }
+      if (detail.action === "scan_now") {
+        scannerVoiceHandlersRef.current.scanNow();
+        return;
+      }
+      if (detail.action === "stop_scanner") {
+        scannerVoiceHandlersRef.current.stop();
+        return;
+      }
+      if (detail.action === "report_issue") {
+        scannerVoiceHandlersRef.current.report();
       }
     }
     window.addEventListener("aksesku:scanner-voice", onScannerVoice);
@@ -526,6 +560,35 @@ export function LiveBarrierScanner({
     testImageUrl,
   ]);
 
+  useEffect(() => {
+    scannerVoiceHandlersRef.current = {
+      start: () => {
+        void handleStartScan();
+      },
+      scanNow: () => {
+        if (!audioUnlocked) {
+          voiceEngineRef.current?.unlock();
+          setAudioUnlocked(true);
+        }
+        void triggerAiScan({ manual: true });
+      },
+      stop: () => {
+        stopCamera();
+        setTestImageUrl(null);
+        voiceEngineRef.current?.stopSpeech();
+      },
+      report: () => {
+        void handleReportBarrierToMap();
+      },
+    };
+  }, [
+    audioUnlocked,
+    handleReportBarrierToMap,
+    handleStartScan,
+    stopCamera,
+    triggerAiScan,
+  ]);
+
   const style = STATUS_STYLE[alertState.status];
   const isDeafVisualPulse =
     profile === "deaf" && alertState.status !== "SAFE";
@@ -906,6 +969,7 @@ export function LiveBarrierScanner({
 
             <button
               type="button"
+              data-voice-action="report_issue"
               disabled={reporting}
               onClick={() => {
                 void handleReportBarrierToMap();

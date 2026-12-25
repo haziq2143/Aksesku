@@ -114,7 +114,7 @@ const ACCESSIBLE_PREF_REGEX =
   /\b(ramah|aksesibel|terbaik|tertinggi|aman|toilet\s*aksesibel|ada\s*toilet|ada\s*ramp|ada\s*lift)\b/i;
 
 const FILLER_PHRASES = [
-  /\b(tolong|coba|mohon|bisa|carikan|cariin|cari|tampilkan|tunjukkan|lihat|cek|temukan|tambahkan|tambah|masukkan|pilih|tujuan)\b/gi,
+  /\b(tolong|coba|mohon|bisa|carikan|cariin|cari|tampilkan|tunjukkan|lihat|cek|temukan|tambahkan|tambahin|tambah|masukkan|masukin|pilih|tujuan)\b/gi,
   /\b(rute|jalur|jalan|menuju|arah|arahkan|ke|dari|sampai|hingga|dong|yah|ya|saja|aja)\b/gi,
   /\b(fasilitas\s*publik|tempat|lokasi|fasilitas|terdekat|dekat\s*sini|yang|punya|memiliki|dengan|untuk|buat|bagi|area|wilayah|kota|kabupaten|di)\b/gi,
   /\b(toilet\s*aksesibel|toilet\s*disabilitas|toilet|aksesibel|ramah\s*disabilitas|ramah|aman|terbaik|tertinggi|paling|ada\s*ramp|ada\s*lift)\b/gi,
@@ -419,7 +419,7 @@ export function parseVoiceConciergeCommand(
     };
   }
 
-  if (/\b(mulai\s*pindai|nyalakan\s*kamera|aktifkan\s*kamera|buka\s*kamera)\b/i.test(normalized)) {
+  if (/\b(mulai\s*(?:pindai|scan)|nyala(?:kan|in)\s*kamera|hidup(?:kan|in)\s*kamera|aktif(?:kan|in)\s*kamera|buka\s*kamera)\b/i.test(normalized)) {
     return {
       raw,
       action: "page_action",
@@ -430,7 +430,7 @@ export function parseVoiceConciergeCommand(
     };
   }
 
-  if (/\b(pindai\s*sekarang|scan\s*sekarang|analisis\s*sekarang|cek\s*depan)\b/i.test(normalized)) {
+  if (/\b(pindai\s*sekarang|scan\s*sekarang|analisis\s*sekarang|cek\s*(?:depan|sekarang)|lihat\s*depan)\b/i.test(normalized)) {
     return {
       raw,
       action: "page_action",
@@ -441,7 +441,7 @@ export function parseVoiceConciergeCommand(
     };
   }
 
-  if (/\b(hentikan\s*kamera|matikan\s*kamera|stop\s*kamera|berhenti\s*pindai)\b/i.test(normalized)) {
+  if (/\b(hentikan\s*kamera|mati(?:kan|in)\s*kamera|stop\s*kamera|berhenti\s*(?:pindai|scan)|tutup\s*kamera)\b/i.test(normalized)) {
     return {
       raw,
       action: "page_action",
@@ -560,11 +560,11 @@ export function parseVoiceConciergeCommand(
 
   // Navigasi halaman global
   const navTargets: Array<{ regex: RegExp; path: string; label: string }> = [
-    { regex: /\b(buka\s*beranda|halaman\s*utama|ke\s*beranda|home)\b/i, path: "/", label: "Beranda" },
-    { regex: /\b(buka\s*peta|lihat\s*peta|ke\s*peta)\b/i, path: "/map", label: "Peta Aksesibilitas" },
-    { regex: /\b(mode\s*menyeberang|bantu\s*menyeberang|crosswalk)\b/i, path: "/scanner?mode=crosswalk", label: "AR Mode Menyeberang" },
-    { regex: /\b(buka\s*scanner|pindai\s*hambatan|kamera\s*ar|ar\s*scanner|scanner)\b/i, path: "/scanner", label: "AR Barrier Scanner" },
-    { regex: /\b(tambah\s*lokasi|ajukan\s*lokasi|lokasi\s*baru)\b/i, path: "/places/new", label: "Tambah Lokasi Baru" },
+    { regex: /\b(buka(?:in)?\s*beranda|halaman\s*utama|ke\s*beranda|pindah\s*ke\s*beranda|home)\b/i, path: "/", label: "Beranda" },
+    { regex: /\b(buka(?:in)?\s*peta|lihat\s*peta|ke\s*peta|pindah\s*ke\s*peta)\b/i, path: "/map", label: "Peta Aksesibilitas" },
+    { regex: /\b(mode\s*menyeberang|ganti\s*(?:ke\s*)?mode\s*menyeberang|bantu\s*menyeberang|crosswalk)\b/i, path: "/scanner?mode=crosswalk", label: "AR Mode Menyeberang" },
+    { regex: /\b(buka(?:in)?\s*scanner|pindah\s*ke\s*scanner|pindai\s*hambatan|mode\s*hambatan|kamera\s*ar|ar\s*scanner|scanner)\b/i, path: "/scanner", label: "AR Barrier Scanner" },
+    { regex: /\b(tambah(?:kan|in)?\s*lokasi|ajukan\s*lokasi|lokasi\s*baru)\b/i, path: "/places/new", label: "Tambah Lokasi Baru" },
     { regex: /\b(kontribusi\s*saya|riwayat\s*saya|penilaian\s*saya)\b/i, path: "/me/submissions", label: "Kontribusi Saya" },
     { regex: /\b(buka\s*moderasi|halaman\s*admin|panel\s*admin|moderasi)\b/i, path: "/admin", label: "Moderasi Admin" },
     { regex: /\b(halaman\s*masuk|buka\s*login|masuk\s*akun|login)\b/i, path: "/login", label: "Halaman Masuk" },

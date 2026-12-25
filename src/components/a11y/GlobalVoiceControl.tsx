@@ -377,22 +377,40 @@ export function GlobalVoiceControl() {
         return;
       }
 
-      // Jika sedang di /scanner, alihkan mode langsung tanpa reload halaman
-      if (
-        isScannerPage &&
-        cmd.action === "navigate" &&
-        cmd.targetPath?.startsWith("/scanner")
-      ) {
-        const nextMode = cmd.targetPath.includes("mode=crosswalk")
-          ? "crosswalk"
-          : "barrier";
-        window.dispatchEvent(
-          new CustomEvent("aksesku:scanner-voice", {
-            detail: { mode: nextMode },
-          })
-        );
-        speak(cmd.summaryText, { force: true });
-        return;
+      // Jika sedang di /scanner, delegasikan semua perintah kamera, pindai, mode, dan laporan langsung ke LiveBarrierScanner
+      if (isScannerPage) {
+        if (
+          cmd.action === "navigate" &&
+          cmd.targetPath?.startsWith("/scanner")
+        ) {
+          const nextMode = cmd.targetPath.includes("mode=crosswalk")
+            ? "crosswalk"
+            : "barrier";
+          window.dispatchEvent(
+            new CustomEvent("aksesku:scanner-voice", {
+              detail: { action: "set_mode", mode: nextMode },
+            })
+          );
+          speak(cmd.summaryText, { force: true });
+          return;
+        }
+        if (
+          cmd.action === "page_action" &&
+          (cmd.pageAction === "start_scanner" ||
+            cmd.pageAction === "scan_now" ||
+            cmd.pageAction === "stop_scanner" ||
+            cmd.pageAction === "report_issue")
+        ) {
+          window.dispatchEvent(
+            new CustomEvent("aksesku:scanner-voice", {
+              detail: { action: cmd.pageAction },
+            })
+          );
+          if (cmd.pageAction !== "start_scanner") {
+            speak(cmd.summaryText, { force: true });
+          }
+          return;
+        }
       }
 
       if (cmd.action === "confirm_suggestion") {

@@ -197,6 +197,18 @@ describe("Voice-First Concierge NLP parser", () => {
       action: "page_action",
       pageAction: "locate_me",
     });
+    expect(parseVoiceConciergeCommand("Nyalain kamera")).toMatchObject({
+      action: "page_action",
+      pageAction: "start_scanner",
+    });
+    expect(parseVoiceConciergeCommand("Pindai sekarang")).toMatchObject({
+      action: "page_action",
+      pageAction: "scan_now",
+    });
+    expect(parseVoiceConciergeCommand("Matiin kamera")).toMatchObject({
+      action: "page_action",
+      pageAction: "stop_scanner",
+    });
 
     expect(extractWakeWordCommand("Halo AksesKu")).toEqual({
       matched: true,
