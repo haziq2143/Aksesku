@@ -208,6 +208,7 @@ export function GlobalVoiceControl() {
 
   const isMapPage = pathname === "/map";
   const isRoutePage = pathname === "/route";
+  const isScannerPage = pathname === "/scanner";
 
   useEffect(() => {
     speakingRef.current = speaking;
@@ -297,6 +298,24 @@ export function GlobalVoiceControl() {
         return;
       }
 
+      // Jika sedang di /scanner, alihkan mode langsung tanpa reload halaman
+      if (
+        isScannerPage &&
+        cmd.action === "navigate" &&
+        cmd.targetPath?.startsWith("/scanner")
+      ) {
+        const nextMode = cmd.targetPath.includes("mode=crosswalk")
+          ? "crosswalk"
+          : "barrier";
+        window.dispatchEvent(
+          new CustomEvent("aksesku:scanner-voice", {
+            detail: { mode: nextMode },
+          })
+        );
+        speak(cmd.summaryText, { force: true });
+        return;
+      }
+
       if (cmd.action === "confirm_suggestion") {
         return;
       }
@@ -318,7 +337,7 @@ export function GlobalVoiceControl() {
       speak(`${cmd.summaryText} Membuka peta.`, { force: true });
       router.push(`/map?${params.toString()}`);
     },
-    [disableStandby, isMapPage, isRoutePage, router, speak, stop, toggleEnabled]
+    [disableStandby, isMapPage, isRoutePage, isScannerPage, router, speak, stop, toggleEnabled]
   );
 
   // Mesin pendengar pasif Wake-Word ("Halo AksesKu" / "Oke AksesKu")
@@ -506,11 +525,6 @@ export function GlobalVoiceControl() {
     setTextInput("");
     setTextModeOpen(false);
     handleParsedCommand(parsed);
-  }
-
-  // Jangan tampilkan dock mengambang di /scanner agar tidak menutupi HUD kamera & alert card
-  if (pathname === "/scanner") {
-    return null;
   }
 
   // Pada /map, tampilkan pill ringkas "Halo AksesKu" di kiri bawah (di atas bottom sheet di HP, tengah bawah di desktop)

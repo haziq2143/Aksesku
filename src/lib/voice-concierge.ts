@@ -27,7 +27,10 @@ export type VoicePageActionType =
   | "add_to_route"
   | "open_google_maps"
   | "load_sample_route"
-  | "add_first_stop";
+  | "add_first_stop"
+  | "start_scanner"
+  | "scan_now"
+  | "stop_scanner";
 
 export type ParsedVoiceCommand = {
   raw: string;
@@ -378,6 +381,39 @@ export function parseVoiceConciergeCommand(
       query: "",
       preferAccessible: false,
       summaryText: "Memuat contoh rute aksesibilitas.",
+    };
+  }
+
+  if (/\b(mulai\s*pindai|nyalakan\s*kamera|aktifkan\s*kamera|buka\s*kamera)\b/i.test(normalized)) {
+    return {
+      raw,
+      action: "page_action",
+      pageAction: "start_scanner",
+      query: "",
+      preferAccessible: false,
+      summaryText: "Menyalakan kamera AR Scanner.",
+    };
+  }
+
+  if (/\b(pindai\s*sekarang|scan\s*sekarang|analisis\s*sekarang|cek\s*depan)\b/i.test(normalized)) {
+    return {
+      raw,
+      action: "page_action",
+      pageAction: "scan_now",
+      query: "",
+      preferAccessible: false,
+      summaryText: "Memindai gambar dengan AI Auditor sekarang.",
+    };
+  }
+
+  if (/\b(hentikan\s*kamera|matikan\s*kamera|stop\s*kamera|berhenti\s*pindai)\b/i.test(normalized)) {
+    return {
+      raw,
+      action: "page_action",
+      pageAction: "stop_scanner",
+      query: "",
+      preferAccessible: false,
+      summaryText: "Menghentikan kamera AR Scanner.",
     };
   }
 

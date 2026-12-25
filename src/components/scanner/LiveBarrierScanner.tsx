@@ -29,7 +29,7 @@ const INITIAL_ALERT: ActiveAlertState = {
   status: "SAFE",
   label: "Siap Memindai",
   voiceAlert:
-    "Tekan Mulai Pindai untuk mengaktifkan radar kamera dan panduan suara.",
+    "Tekan Mulai Pindai untuk menyalakan kamera, atau unggah Gambar Uji untuk tes langsung di desktop.",
   position: "center",
   barrierType: "none",
   confidence: 1,
@@ -42,29 +42,25 @@ const STATUS_STYLE: Record<
   {
     card: string;
     badge: string;
-    borderPulse: string;
     icon: string;
     statusLabel: string;
   }
 > = {
   SAFE: {
-    card: "border-emerald-400/90 bg-emerald-950/92 text-white",
-    badge: "bg-emerald-500 text-slate-950",
-    borderPulse: "ring-emerald-400/50",
+    card: "border-emerald-500/70 bg-emerald-950/60 text-white",
+    badge: "bg-emerald-400 text-slate-950",
     icon: "✓",
     statusLabel: "AMAN",
   },
   WARNING: {
-    card: "border-amber-400/95 bg-amber-950/94 text-white",
+    card: "border-amber-400/90 bg-amber-950/70 text-white",
     badge: "bg-amber-400 text-slate-950",
-    borderPulse: "ring-amber-400/80",
     icon: "!",
     statusLabel: "WASPADA",
   },
   DANGER: {
-    card: "border-red-400 bg-red-950/95 text-white",
+    card: "border-red-500 bg-red-950/80 text-white",
     badge: "bg-red-500 text-white",
-    borderPulse: "ring-red-500",
     icon: "✕",
     statusLabel: "BAHAYA",
   },
@@ -113,6 +109,20 @@ export function LiveBarrierScanner({
   useEffect(() => {
     profileRef.current = profile;
   }, [profile]);
+
+  // Dengarkan perintah suara "Halo AksesKu" untuk ganti mode langsung di /scanner
+  useEffect(() => {
+    function onScannerVoice(event: Event) {
+      const custom = event as CustomEvent<{ mode?: ArScanMode }>;
+      if (custom.detail?.mode === "barrier" || custom.detail?.mode === "crosswalk") {
+        voiceEngineRef.current?.stopSpeech();
+        setMode(custom.detail.mode);
+      }
+    }
+    window.addEventListener("aksesku:scanner-voice", onScannerVoice);
+    return () =>
+      window.removeEventListener("aksesku:scanner-voice", onScannerVoice);
+  }, []);
 
   // Inisialisasi & bersihkan SpatialVoiceAlertEngine saat unmount (zero memory leak)
   useEffect(() => {
@@ -188,8 +198,6 @@ export function LiveBarrierScanner({
       return;
     }
 
-    // Mode Pindai Hambatan: hanya timpa kartu AI jika ada objek sangat dekat (>35%)
-    // atau belum ada hasil AI dalam 6 detik terakhir
     const aiIsFresh = Date.now() - lastAiAlertAtRef.current < 6000;
     if (summary.nearestObject && summary.nearestObject.isNear) {
       const obj = summary.nearestObject;
@@ -248,7 +256,7 @@ export function LiveBarrierScanner({
     onLocalSummary: handleLocalSummary,
   });
 
-  // Logika Mode Menyeberang: jika tidak ada kendaraan selama >3 detik -> status SAFE + pengingat faktual
+  // Logika Mode Menyeberang: tidak ada kendaraan >3 detik -> SAFE + pengingat faktual
   useEffect(() => {
     if (mode !== "crosswalk" || cameraStatus !== "active") return;
     const interval = window.setInterval(() => {
@@ -373,7 +381,7 @@ export function LiveBarrierScanner({
     [captureFrameBase64, captureTestImageBase64, testImageUrl]
   );
 
-  // Polling otomatis AI Gemini setiap 4,5 detik HANYA jika adegan kamera berubah (hemat kuota)
+  // Polling otomatis AI Gemini setiap 4,5 detik HANYA jika adegan kamera berubah
   useEffect(() => {
     if (cameraStatus !== "active" || testImageUrl) return;
     const timer = window.setInterval(() => {
@@ -461,7 +469,6 @@ export function LiveBarrierScanner({
         ? captureTestImageBase64()
         : captureFrameBase64();
 
-      // Simpan ringkasan snapshot di sessionStorage agar halaman tujuan bisa memakainya
       try {
         window.sessionStorage.setItem(
           "aksesku_ar_last_report",
@@ -480,7 +487,7 @@ export function LiveBarrierScanner({
       }
 
       if (coords) {
-        const pad = 0.004; // ±400m
+        const pad = 0.004;
         const bbox = `${(coords.lng - pad).toFixed(5)},${(coords.lat - pad).toFixed(5)},${(coords.lng + pad).toFixed(5)},${(coords.lat + pad).toFixed(5)}`;
         const res = await fetch(
           `/api/places?profile=${profile}&bbox=${bbox}&limit=3&pageSize=3`,
@@ -493,7 +500,7 @@ export function LiveBarrierScanner({
           const nearest = json.list?.[0];
           if (nearest) {
             setReportFeedback({
-              message: `Koordinat GPS (${coords.lat.toFixed(4)}, ${coords.lng.toFixed(4)}) & hasil pindai "${alertState.label}" siap dilaporkan pada fasilitas terdekat: ${nearest.name}.`,
+              message: `GPS (${coords.lat.toFixed(4)}, ${coords.lng.toFixed(4)}) & temuan "${alertState.label}" siap dilaporkan pada: ${nearest.name}.`,
               targetHref: `/places/${nearest.id}?profile=${profile}#heading-active-issues`,
               targetLabel: `Laporkan di ${nearest.name}`,
             });
@@ -501,20 +508,21 @@ export function LiveBarrierScanner({
           }
         }
         setReportFeedback({
-          message: `Koordinat GPS (${coords.lat.toFixed(4)}, ${coords.lng.toFixed(4)}) & snapshot "${alertState.label}" terekam. Ajukan titik hambatan baru ke peta AksesKu.`,
+          message: `GPS (${coords.lat.toFixed(4)}, ${coords.lng.toFixed(4)}) & snapshot "${alertState.label}" terekam. Ajukan titik hambatan baru ke peta AksesKu.`,
           targetHref: `/places/new?lat=${coords.lat.toFixed(6)}&lng=${coords.lng.toFixed(6)}`,
-          targetLabel: "Buka Formulir Peta AksesKu",
+          targetLabel: "Buka Formulir Peta",
         });
       } else {
         setReportFeedback({
-          message: `Hasil pindai "${alertState.label}" siap dikirim. Aktifkan GPS atau pilih lokasi di peta AksesKu untuk menyelesaikan laporan.`,
+          message: `Hasil pindai "${alertState.label}" siap dikirim. Pilih lokasi di peta AksesKu untuk menyelesaikan laporan.`,
           targetHref: "/places/new",
-          targetLabel: "Laporkan di Peta AksesKu",
+          targetLabel: "Laporkan di Peta",
         });
       }
     } catch {
       setReportFeedback({
-        message: "Gagal menyiapkan koordinat GPS. Kamu tetap bisa melapor lewat halaman peta.",
+        message:
+          "Gagal mengambil GPS. Kamu tetap bisa melapor langsung lewat halaman peta.",
         targetHref: "/places/new",
         targetLabel: "Buka Halaman Laporan",
       });
@@ -539,187 +547,53 @@ export function LiveBarrierScanner({
 
   return (
     <div
-      className={`relative flex min-h-[calc(100dvh-72px)] w-full flex-col overflow-hidden bg-slate-950 text-white ${
+      className={`flex min-h-[calc(100dvh-72px)] w-full flex-col bg-slate-950 text-white ${
         isDangerPulse
-          ? "ring-8 ring-inset ring-red-500 motion-reduce:ring-4"
+          ? "ring-4 ring-inset ring-red-500"
           : isDeafVisualPulse
-            ? "ring-8 ring-inset ring-amber-400"
+            ? "ring-4 ring-inset ring-amber-400"
             : ""
       }`}
     >
-      {/* Latar Kamera / Gambar Uji + Canvas Overlay AR 30fps */}
-      <div className="relative flex-1 overflow-hidden bg-slate-950">
-        <video
-          ref={videoRef}
-          playsInline
-          muted
-          className={`absolute inset-0 h-full w-full object-cover ${
-            cameraStatus === "active" && !testImageUrl ? "block" : "hidden"
-          }`}
-        />
-
-        {testImageUrl && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            ref={testImgRef}
-            src={testImageUrl}
-            alt="Gambar uji untuk AR Barrier Scanner"
-            onLoad={() => {
-              void handleTestImageLoaded();
-            }}
-            className="absolute inset-0 h-full w-full object-contain bg-slate-950"
-          />
-        )}
-
-        <canvas
-          ref={overlayCanvasRef}
-          aria-hidden="true"
-          className={`pointer-events-none absolute inset-0 h-full w-full ${
-            testImageUrl ? "object-contain" : "object-cover"
-          }`}
-        />
-
-        {/* Overlay Mulai Pindai saat kamera belum aktif */}
-        {!isLiveOrImage && (
-          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-gradient-to-b from-slate-950/90 via-slate-900/95 to-slate-950 px-5 py-10 text-center">
-            <div className="max-w-md space-y-5 rounded-3xl border border-white/15 bg-slate-900/90 p-6 shadow-2xl backdrop-blur-md">
-              <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-primary text-white shadow-lg">
-                <svg
-                  width="32"
-                  height="32"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M4 8V6a2 2 0 012-2h2M20 8V6a2 2 0 00-2-2h-2M4 16v2a2 2 0 002 2h2M20 16v2a2 2 0 01-2 2h-2"
-                    stroke="currentColor"
-                    strokeWidth="2.2"
-                    strokeLinecap="round"
-                  />
-                  <circle
-                    cx="12"
-                    cy="12"
-                    r="3.5"
-                    stroke="currentColor"
-                    strokeWidth="2.2"
-                  />
-                </svg>
-              </div>
-              <div className="space-y-2">
-                <h1 className="font-display text-2xl font-bold text-white">
-                  Live AR Barrier &amp; Crosswalk Assist
-                </h1>
-                <p className="text-sm leading-relaxed text-slate-300">
-                  Gabungan radar objek lokal 30fps di browser + analisis
-                  aksesibilitas Gemini Vision dengan audio spasial kiri/kanan.
-                </p>
-              </div>
-
-              {cameraError && (
-                <p
-                  role="alert"
-                  className="rounded-xl border border-red-400/60 bg-red-950/80 px-3.5 py-2.5 text-xs font-bold text-red-200"
-                >
-                  {cameraError}
-                </p>
-              )}
-
-              <div className="flex flex-col gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    void handleStartScan();
-                  }}
-                  disabled={cameraStatus === "starting"}
-                  className="inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-primary px-5 text-base font-bold text-white shadow-lg hover:bg-primary-hover disabled:opacity-60"
-                >
-                  {cameraStatus === "starting"
-                    ? "Menyalakan Kamera…"
-                    : "Mulai Pindai & Aktifkan Suara"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="inline-flex min-h-12 w-full items-center justify-center rounded-2xl border border-white/25 bg-white/10 px-4 text-sm font-bold text-white hover:bg-white/20"
-                >
-                  Unggah / Gunakan Gambar Uji (Desktop)
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* TOP HUD: Mode Switch, Profil, Safety Disclaimer, Status Bar & Tombol Uji */}
-        <div className="pointer-events-none absolute inset-x-0 top-0 z-20 space-y-2 p-3 sm:p-4">
-          <div className="pointer-events-auto mx-auto flex max-w-4xl flex-col gap-2">
-            {/* Baris 1: Toggle Mode Besar + Tombol Gambar Uji / Stop */}
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div
-                role="tablist"
-                aria-label="Mode Pemindaian AR"
-                className="grid flex-1 grid-cols-2 gap-1.5 rounded-2xl border border-white/20 bg-slate-950/85 p-1 backdrop-blur-md sm:max-w-md"
+      {/* TOP CONTROL BAR (Terpisah rapi, TIDAK menimpa kamera atau tombol mulai) */}
+      <div className="border-b border-white/10 bg-slate-900/95 px-3 py-3 sm:px-5">
+        <div className="mx-auto flex max-w-[1440px] flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
+          {/* Kiri: Mode Toggle + Profil */}
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div
+              role="tablist"
+              aria-label="Mode Pemindaian AR"
+              className="grid w-full grid-cols-2 gap-1 rounded-xl border border-white/15 bg-slate-950 p-1 sm:w-auto"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mode === "barrier"}
+                onClick={() => setMode("barrier")}
+                className={`min-h-12 rounded-lg px-3.5 text-xs font-bold transition-colors sm:text-sm ${
+                  mode === "barrier"
+                    ? "bg-primary text-white shadow"
+                    : "text-slate-300 hover:bg-white/10 hover:text-white"
+                }`}
               >
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={mode === "barrier"}
-                  onClick={() => setMode("barrier")}
-                  className={`min-h-12 rounded-xl px-3 text-xs font-bold transition-colors sm:text-sm ${
-                    mode === "barrier"
-                      ? "bg-primary text-white shadow"
-                      : "text-slate-200 hover:bg-white/10"
-                  }`}
-                >
-                  Pindai Hambatan
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={mode === "crosswalk"}
-                  onClick={() => setMode("crosswalk")}
-                  className={`min-h-12 rounded-xl px-3 text-xs font-bold transition-colors sm:text-sm ${
-                    mode === "crosswalk"
-                      ? "bg-amber-500 text-slate-950 shadow"
-                      : "text-slate-200 hover:bg-white/10"
-                  }`}
-                >
-                  Mode Menyeberang
-                </button>
-              </div>
-
-              <div className="flex items-center gap-1.5">
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/*"
-                  onChange={handleUploadTestImage}
-                  className="hidden"
-                />
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="inline-flex min-h-12 items-center rounded-xl border border-white/25 bg-slate-950/85 px-3 text-xs font-bold text-white backdrop-blur-md hover:bg-slate-800"
-                >
-                  Gambar Uji
-                </button>
-                {isLiveOrImage && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      stopCamera();
-                      setTestImageUrl(null);
-                      voiceEngineRef.current?.stopSpeech();
-                    }}
-                    className="inline-flex min-h-12 items-center rounded-xl border border-red-400/50 bg-red-950/85 px-3 text-xs font-bold text-red-100 backdrop-blur-md hover:bg-red-900"
-                  >
-                    Hentikan
-                  </button>
-                )}
-              </div>
+                Pindai Hambatan
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mode === "crosswalk"}
+                onClick={() => setMode("crosswalk")}
+                className={`min-h-12 rounded-lg px-3.5 text-xs font-bold transition-colors sm:text-sm ${
+                  mode === "crosswalk"
+                    ? "bg-amber-400 text-slate-950 shadow"
+                    : "text-slate-300 hover:bg-white/10 hover:text-white"
+                }`}
+              >
+                Mode Menyeberang
+              </button>
             </div>
 
-            {/* Baris 2: Selector Cepat Profil Kebutuhan */}
+            {/* Selector 4 Profil */}
             <div
               role="radiogroup"
               aria-label="Profil kebutuhan pemindai"
@@ -735,188 +609,402 @@ export function LiveBarrierScanner({
                     data-voice-profile={p.apiCode}
                     aria-checked={selected}
                     onClick={() => setProfile(p.apiCode)}
-                    className={`min-h-12 rounded-pill border px-3.5 text-xs font-bold backdrop-blur-md transition-colors ${
+                    className={`min-h-12 rounded-pill border px-3 text-xs font-bold transition-colors ${
                       selected
                         ? "border-white bg-white text-slate-950"
-                        : "border-white/20 bg-slate-950/75 text-slate-100 hover:bg-slate-800"
+                        : "border-white/15 bg-slate-800/80 text-slate-200 hover:bg-slate-700"
                     }`}
                   >
                     {p.name}
-                    {p.apiCode === "deaf" && selected ? " (Visual)" : ""}
                   </button>
                 );
               })}
             </div>
+          </div>
 
-            {/* Baris 3: Safety Disclaimer & Status Bar */}
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div
-                role="note"
-                className={`rounded-xl border px-3 py-1.5 text-[11px] font-bold backdrop-blur-md sm:text-xs ${
-                  mode === "crosswalk"
-                    ? "border-amber-400/80 bg-amber-950/90 text-amber-100"
-                    : "border-white/15 bg-slate-950/80 text-slate-200"
-                }`}
-              >
-                Alat bantu situasi — bukan pengganti kewaspadaan atau panduan
-                lalu lintas resmi.
-              </div>
-
-              <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
-                <span className="inline-flex items-center gap-1.5 rounded-pill border border-white/15 bg-slate-950/85 px-2.5 py-1 backdrop-blur-md">
-                  <span
-                    aria-hidden="true"
-                    className={`h-2 w-2 rounded-full ${
-                      modelStatus === "ready"
-                        ? "bg-emerald-400"
-                        : modelStatus === "loading"
-                          ? "bg-amber-400 animate-pulse motion-reduce:animate-none"
-                          : "bg-slate-400"
-                    }`}
-                  />
-                  <span>
-                    {modelStatus === "ready"
-                      ? "Radar Lokal Aktif"
+          {/* Kanan: Indikator Status + Tombol Gambar Uji */}
+          <div className="flex flex-wrap items-center justify-between gap-2 lg:justify-end">
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
+              <span className="inline-flex items-center gap-1.5 rounded-pill border border-white/15 bg-slate-950 px-2.5 py-1.5">
+                <span
+                  aria-hidden="true"
+                  className={`h-2 w-2 rounded-full ${
+                    modelStatus === "ready"
+                      ? "bg-emerald-400"
                       : modelStatus === "loading"
-                        ? "Memuat Radar Lokal…"
-                        : modelStatus === "fallback"
-                          ? "Radar Fallback"
-                          : "Radar Siaga"}
-                  </span>
+                        ? "bg-amber-400 animate-pulse motion-reduce:animate-none"
+                        : "bg-slate-400"
+                  }`}
+                />
+                <span>
+                  {modelStatus === "ready"
+                    ? "Radar Lokal Aktif"
+                    : modelStatus === "loading"
+                      ? "Memuat Radar…"
+                      : modelStatus === "fallback"
+                        ? "Radar Fallback"
+                        : "Radar Siaga"}
                 </span>
+              </span>
 
-                <span className="inline-flex items-center gap-1.5 rounded-pill border border-white/15 bg-slate-950/85 px-2.5 py-1 backdrop-blur-md">
-                  <span
-                    aria-hidden="true"
-                    className={`h-2 w-2 rounded-full ${
-                      aiStatus === "scanning"
-                        ? "bg-sky-400 animate-ping motion-reduce:animate-none"
-                        : aiStatus === "fallback"
-                          ? "bg-amber-400"
-                          : "bg-emerald-400"
-                    }`}
-                  />
-                  <span>
-                    {aiStatus === "scanning"
-                      ? "AI Menganalisis…"
+              <span className="inline-flex items-center gap-1.5 rounded-pill border border-white/15 bg-slate-950 px-2.5 py-1.5">
+                <span
+                  aria-hidden="true"
+                  className={`h-2 w-2 rounded-full ${
+                    aiStatus === "scanning"
+                      ? "bg-sky-400 animate-ping motion-reduce:animate-none"
                       : aiStatus === "fallback"
-                        ? "AI Istirahat (Lokal)"
-                        : "AI Auditor Siap"}
-                  </span>
+                        ? "bg-amber-400"
+                        : "bg-emerald-400"
+                  }`}
+                />
+                <span>
+                  {aiStatus === "scanning"
+                    ? "AI Menganalisis…"
+                    : aiStatus === "fallback"
+                      ? "Mode Lokal"
+                      : "AI Auditor Siap"}
                 </span>
-              </div>
+              </span>
             </div>
+
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleUploadTestImage}
+              className="hidden"
+            />
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="inline-flex min-h-12 items-center gap-1.5 rounded-xl border border-white/20 bg-slate-800 px-3.5 text-xs font-bold text-white hover:bg-slate-700"
+            >
+              Unggah Gambar Uji
+            </button>
           </div>
         </div>
+      </div>
 
-        {/* BOTTOM HUD: Floating Alert Card + Tombol Aksi */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:p-4">
-          <div className="pointer-events-auto mx-auto max-w-4xl space-y-2.5">
-            {reportFeedback && (
-              <div
-                role="status"
-                className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-primary/60 bg-slate-900/95 px-4 py-3 text-xs text-white shadow-xl backdrop-blur-md"
-              >
-                <p className="flex-1 font-bold leading-snug">
-                  {reportFeedback.message}
-                </p>
-                {reportFeedback.targetHref && (
-                  <Link
-                    href={reportFeedback.targetHref}
-                    className="inline-flex min-h-11 items-center rounded-xl bg-primary px-3.5 text-xs font-bold text-white hover:bg-primary-hover"
+      {/* SAFETY DISCLAIMER BAR (Tipis, selalu terlihat, tidak menghalangi kamera) */}
+      <div
+        role="note"
+        className={`border-b px-4 py-2 text-center text-xs font-bold ${
+          mode === "crosswalk"
+            ? "border-amber-400/40 bg-amber-950/90 text-amber-100"
+            : "border-white/10 bg-slate-900/70 text-slate-300"
+        }`}
+      >
+        Alat bantu situasi — bukan pengganti kewaspadaan atau panduan lalu
+        lintas resmi.
+      </div>
+
+      {/* MAIN WORKSPACE: Kiri Kamera AR Lega + Kanan Panel Alert & Aksi (Di HP tersusun vertikal bersih) */}
+      <div className="mx-auto grid w-full max-w-[1440px] flex-1 grid-cols-1 gap-4 p-3 pb-24 sm:p-5 lg:grid-cols-[1fr_390px] lg:pb-6">
+        {/* KOLOM KIRI: Stage Kamera AR / Gambar Uji */}
+        <section
+          aria-label="Tampilan kamera AR"
+          className="relative flex min-h-[340px] flex-col overflow-hidden rounded-3xl border border-white/15 bg-slate-900 shadow-2xl sm:min-h-[460px] lg:min-h-[560px]"
+        >
+          <video
+            ref={videoRef}
+            playsInline
+            muted
+            className={`absolute inset-0 h-full w-full object-cover ${
+              cameraStatus === "active" && !testImageUrl ? "block" : "hidden"
+            }`}
+          />
+
+          {testImageUrl && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              ref={testImgRef}
+              src={testImageUrl}
+              alt="Gambar uji untuk AR Barrier Scanner"
+              onLoad={() => {
+                void handleTestImageLoaded();
+              }}
+              className="absolute inset-0 h-full w-full bg-slate-950 object-contain"
+            />
+          )}
+
+          <canvas
+            ref={overlayCanvasRef}
+            aria-hidden="true"
+            className={`pointer-events-none absolute inset-0 h-full w-full ${
+              testImageUrl ? "object-contain" : "object-cover"
+            }`}
+          />
+
+          {/* Lencana HUD kecil pojok kiri atas saat aktif */}
+          {isLiveOrImage && (
+            <div className="pointer-events-none absolute left-3 top-3 z-10 flex items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-pill bg-slate-950/80 px-3 py-1 text-[11px] font-bold text-white backdrop-blur-md">
+                <span className="h-2 w-2 rounded-full bg-red-500 animate-pulse motion-reduce:animate-none" />
+                <span>
+                  {testImageUrl ? "GAMBAR UJI" : "LIVE AR"} ·{" "}
+                  {mode === "crosswalk" ? "MENYEBERANG" : "HAMBATAN"}
+                </span>
+              </span>
+            </div>
+          )}
+
+          {/* Layar Mulai Bersih (Saat kamera belum aktif & belum ada gambar uji) */}
+          {!isLiveOrImage && (
+            <div className="relative z-10 flex flex-1 flex-col items-center justify-center bg-gradient-to-br from-slate-900 via-slate-900 to-slate-950 p-6 text-center">
+              <div className="max-w-md space-y-5">
+                <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/20 text-primary ring-2 ring-primary/40">
+                  <svg
+                    width="32"
+                    height="32"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    aria-hidden="true"
                   >
-                    {reportFeedback.targetLabel ?? "Lanjutkan"}
-                  </Link>
-                )}
-              </div>
-            )}
-
-            <div
-              role="status"
-              aria-live="assertive"
-              className={`rounded-3xl border-2 p-4 shadow-2xl backdrop-blur-md transition-colors ${style.card} ${
-                isDeafVisualPulse || isDangerPulse
-                  ? "animate-pulse motion-reduce:animate-none"
-                  : ""
-              }`}
-            >
-              <div className="flex items-start gap-3">
-                <div
-                  aria-hidden="true"
-                  className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-xl font-black ${style.badge}`}
-                >
-                  {style.icon}
+                    <path
+                      d="M4 8V6a2 2 0 012-2h2M20 8V6a2 2 0 00-2-2h-2M4 16v2a2 2 0 002 2h2M20 16v2a2 2 0 01-2 2h-2"
+                      stroke="currentColor"
+                      strokeWidth="2.2"
+                      strokeLinecap="round"
+                    />
+                    <circle
+                      cx="12"
+                      cy="12"
+                      r="3.5"
+                      stroke="currentColor"
+                      strokeWidth="2.2"
+                    />
+                  </svg>
                 </div>
 
-                <div className="min-w-0 flex-1 space-y-1">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span
-                      className={`rounded-pill px-2.5 py-0.5 text-[11px] font-black tracking-wide ${style.badge}`}
-                    >
-                      {style.statusLabel}
-                    </span>
-                    <span className="rounded-pill bg-white/15 px-2.5 py-0.5 text-[11px] font-bold">
-                      Arah: {positionToIndonesian(alertState.position)}
-                    </span>
-                    <span className="rounded-pill bg-white/15 px-2.5 py-0.5 text-[11px] font-bold">
-                      {alertState.source === "ai" ? "Gemini Vision" : "Radar Lokal"} ·{" "}
-                      {Math.round(alertState.confidence * 100)}%
-                    </span>
-                    {profile === "deaf" && (
-                      <span className="rounded-pill bg-amber-400 px-2.5 py-0.5 text-[11px] font-black text-slate-950">
-                        MODE VISUAL TULI
-                      </span>
-                    )}
-                  </div>
+                <div className="space-y-2">
+                  <h1 className="font-display text-2xl font-bold text-white sm:text-[26px]">
+                    Live AR Barrier &amp; Crosswalk Assist
+                  </h1>
+                  <p className="text-sm leading-relaxed text-slate-300">
+                    Radar objek lokal real-time di browser dipadukan dengan AI
+                    Gemini Vision dan panduan suara spasial kiri/tengah/kanan.
+                  </p>
+                </div>
 
-                  <p className="font-display text-lg font-bold leading-tight text-white">
-                    {alertState.label}
+                {cameraError && (
+                  <p
+                    role="alert"
+                    className="rounded-xl border border-red-400/50 bg-red-950/70 px-3.5 py-2.5 text-xs font-bold text-red-200"
+                  >
+                    {cameraError}
                   </p>
-                  <p className="text-sm leading-snug text-white/95">
-                    {alertState.voiceAlert}
-                  </p>
-                  {aiNote && (
-                    <p className="text-[11px] font-bold text-amber-200">
-                      {aiNote}
-                    </p>
+                )}
+
+                <div className="flex flex-col gap-2.5 sm:flex-row sm:justify-center">
+                  <button
+                    type="button"
+                    data-voice-action="start_scanner"
+                    onClick={() => {
+                      void handleStartScan();
+                    }}
+                    disabled={cameraStatus === "starting"}
+                    className="inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-primary px-6 text-sm font-bold text-white shadow-lg hover:bg-primary-hover disabled:opacity-60"
+                  >
+                    {cameraStatus === "starting"
+                      ? "Menyalakan Kamera…"
+                      : "Mulai Pindai & Aktifkan Suara"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="inline-flex min-h-14 items-center justify-center rounded-2xl border border-white/20 bg-white/10 px-5 text-sm font-bold text-white hover:bg-white/15"
+                  >
+                    Gunakan Gambar Uji
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </section>
+
+        {/* KOLOM KANAN: Kartu Status Alert, Indikator Arah Spasial, Aksi, & Radar Objek */}
+        <aside className="flex flex-col gap-3.5">
+          {/* Kartu Alert Utama (aria-live="assertive") */}
+          <div
+            role="status"
+            aria-live="assertive"
+            className={`rounded-3xl border-2 p-4 shadow-xl transition-colors ${style.card} ${
+              isDeafVisualPulse || isDangerPulse
+                ? "animate-pulse motion-reduce:animate-none"
+                : ""
+            }`}
+          >
+            <div className="flex items-start gap-3">
+              <div
+                aria-hidden="true"
+                className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-xl font-black ${style.badge}`}
+              >
+                {style.icon}
+              </div>
+
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span
+                    className={`rounded-pill px-2.5 py-0.5 text-[11px] font-black tracking-wide ${style.badge}`}
+                  >
+                    {style.statusLabel}
+                  </span>
+                  <span className="rounded-pill bg-white/15 px-2.5 py-0.5 text-[11px] font-bold">
+                    {alertState.source === "ai" ? "Gemini Vision" : "Radar Lokal"} ·{" "}
+                    {Math.round(alertState.confidence * 100)}%
+                  </span>
+                  {profile === "deaf" && (
+                    <span className="rounded-pill bg-amber-400 px-2.5 py-0.5 text-[11px] font-black text-slate-950">
+                      VISUAL TULI
+                    </span>
                   )}
                 </div>
-              </div>
 
-              <div className="mt-3.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                <button
-                  type="button"
-                  disabled={!isLiveOrImage || aiStatus === "scanning"}
-                  onClick={() => {
-                    if (!audioUnlocked) {
-                      voiceEngineRef.current?.unlock();
-                      setAudioUnlocked(true);
-                    }
-                    void triggerAiScan({ manual: true });
-                  }}
-                  className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-white px-4 text-sm font-bold text-slate-950 shadow hover:bg-slate-100 disabled:opacity-50"
-                >
-                  {aiStatus === "scanning"
-                    ? "Memindai dengan AI…"
-                    : "Pindai Sekarang"}
-                </button>
-
-                <button
-                  type="button"
-                  disabled={reporting}
-                  onClick={() => {
-                    void handleReportBarrierToMap();
-                  }}
-                  className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border-2 border-white/70 bg-white/10 px-4 text-sm font-bold text-white hover:bg-white/20 disabled:opacity-50"
-                >
-                  {reporting
-                    ? "Mengambil Koordinat GPS…"
-                    : "Laporkan Hambatan ke Peta"}
-                </button>
+                <h2 className="font-display text-lg font-bold leading-snug text-white">
+                  {alertState.label}
+                </h2>
+                <p className="text-sm leading-relaxed text-white/95">
+                  {alertState.voiceAlert}
+                </p>
+                {aiNote && (
+                  <p className="text-xs font-bold text-amber-200">{aiNote}</p>
+                )}
               </div>
             </div>
+
+            {/* Indikator Arah Spasial Kiri / Tengah / Kanan */}
+            <div className="mt-4 grid grid-cols-3 gap-1.5 rounded-2xl bg-slate-950/60 p-1.5 text-center text-[11px] font-bold">
+              {(["left", "center", "right"] as const).map((pos) => {
+                const active = alertState.position === pos;
+                return (
+                  <div
+                    key={pos}
+                    className={`rounded-xl py-1.5 transition-colors ${
+                      active
+                        ? "bg-white text-slate-950"
+                        : "text-slate-400"
+                    }`}
+                  >
+                    {pos === "left"
+                      ? "◀ Kiri"
+                      : pos === "right"
+                        ? "Kanan ▶"
+                        : "● Depan"}
+                  </div>
+                );
+              })}
+            </div>
           </div>
-        </div>
+
+          {/* Tombol Aksi Utama (Min 48px touch target) */}
+          <div className="grid grid-cols-1 gap-2 rounded-3xl border border-white/10 bg-slate-900 p-3.5">
+            <button
+              type="button"
+              data-voice-action="scan_now"
+              disabled={!isLiveOrImage || aiStatus === "scanning"}
+              onClick={() => {
+                if (!audioUnlocked) {
+                  voiceEngineRef.current?.unlock();
+                  setAudioUnlocked(true);
+                }
+                void triggerAiScan({ manual: true });
+              }}
+              className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-white px-4 text-sm font-bold text-slate-950 shadow hover:bg-slate-100 disabled:opacity-45"
+            >
+              {aiStatus === "scanning"
+                ? "Menganalisis dengan AI…"
+                : "Pindai Sekarang (AI Vision)"}
+            </button>
+
+            <button
+              type="button"
+              disabled={reporting}
+              onClick={() => {
+                void handleReportBarrierToMap();
+              }}
+              className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-white/25 bg-slate-800 px-4 text-sm font-bold text-white hover:bg-slate-700 disabled:opacity-45"
+            >
+              {reporting
+                ? "Mengambil Koordinat GPS…"
+                : "Laporkan Hambatan ke Peta"}
+            </button>
+
+            {isLiveOrImage && (
+              <button
+                type="button"
+                data-voice-action="stop_scanner"
+                onClick={() => {
+                  stopCamera();
+                  setTestImageUrl(null);
+                  voiceEngineRef.current?.stopSpeech();
+                }}
+                className="inline-flex min-h-12 w-full items-center justify-center rounded-2xl border border-red-400/40 bg-red-950/60 px-4 text-sm font-bold text-red-100 hover:bg-red-900/70"
+              >
+                Hentikan Kamera
+              </button>
+            )}
+          </div>
+
+          {/* Feedback Pelaporan GPS */}
+          {reportFeedback && (
+            <div
+              role="status"
+              className="space-y-2.5 rounded-2xl border border-primary/50 bg-slate-900 p-4 text-xs text-white"
+            >
+              <p className="font-bold leading-relaxed text-slate-100">
+                {reportFeedback.message}
+              </p>
+              {reportFeedback.targetHref && (
+                <Link
+                  href={reportFeedback.targetHref}
+                  className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-primary px-3.5 text-xs font-bold text-white hover:bg-primary-hover"
+                >
+                  {reportFeedback.targetLabel ?? "Lanjutkan ke Peta"}
+                </Link>
+              )}
+            </div>
+          )}
+
+          {/* Ringkasan Objek Terdeteksi Radar Lokal */}
+          <div className="rounded-3xl border border-white/10 bg-slate-900 p-4">
+            <div className="mb-2 flex items-center justify-between">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                Radar Objek Lokal ({radarSummary.objects.length})
+              </h3>
+              <span className="text-[11px] font-bold text-slate-400">
+                COCO-SSD 30fps
+              </span>
+            </div>
+            {radarSummary.objects.length === 0 ? (
+              <p className="text-xs text-slate-400">
+                Belum ada objek penghalang terdeteksi di depan kamera.
+              </p>
+            ) : (
+              <ul className="space-y-1.5">
+                {radarSummary.objects.slice(0, 4).map((obj) => (
+                  <li
+                    key={obj.id}
+                    className="flex items-center justify-between gap-2 rounded-xl bg-slate-950/70 px-3 py-2 text-xs"
+                  >
+                    <span className="font-bold text-white">
+                      {obj.labelId}
+                      {obj.isApproaching
+                        ? " · Mendekat"
+                        : obj.isNear
+                          ? " · Dekat"
+                          : ""}
+                    </span>
+                    <span className="text-slate-300">
+                      {positionToIndonesian(obj.position)} ·{" "}
+                      {Math.round(obj.score * 100)}%
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </aside>
       </div>
     </div>
   );
