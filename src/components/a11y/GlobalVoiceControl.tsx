@@ -45,6 +45,11 @@ function getSpeechRecognitionCtor(): SpeechRecognitionCtor | null {
   return win.SpeechRecognition ?? win.webkitSpeechRecognition ?? null;
 }
 
+function isMobileDevice(): boolean {
+  if (typeof navigator === "undefined") return false;
+  return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+}
+
 export function executeSharedGlobalVoiceCommand(input: {
   cmd: ParsedVoiceCommand;
   router: ReturnType<typeof useRouter>;
@@ -240,6 +245,7 @@ export function GlobalVoiceControl() {
   }, []);
 
   // Pulihkan Mode Siaga "Halo AksesKu" otomatis jika sebelumnya aktif pada sesi tab ini
+  // Pintasan Alt+M pada halaman non-/map untuk menyalakan/mematikan Mode Siaga "Halo AksesKu"
   useEffect(() => {
     const Ctor = getSpeechRecognitionCtor();
     if (!Ctor) return;
@@ -256,6 +262,7 @@ export function GlobalVoiceControl() {
     }
   }, []);
 
+  // Pintasan Alt+M pada halaman non-/map untuk menyalakan/mematikan Mode Siaga "Halo AksesKu"
   useEffect(() => {
     return () => {
       if (armedTimerRef.current !== null) {
@@ -264,15 +271,18 @@ export function GlobalVoiceControl() {
     };
   }, []);
 
+  // Pintasan Alt+M pada halaman non-/map untuk menyalakan/mematikan Mode Siaga "Halo AksesKu"
   useEffect(() => {
     speakingRef.current = speaking;
   }, [speaking]);
 
+  // Pintasan Alt+M pada halaman non-/map untuk menyalakan/mematikan Mode Siaga "Halo AksesKu"
   useEffect(() => {
     lastSpokenTextRef.current = lastSpokenText;
   }, [lastSpokenText]);
 
   // Tutup otomatis notifikasi transkrip setelah 6,5 detik agar layar HP tetap lega
+  // Pintasan Alt+M pada halaman non-/map untuk menyalakan/mematikan Mode Siaga "Halo AksesKu"
   useEffect(() => {
     if (!statusText) return;
     const timer = window.setTimeout(() => {
@@ -282,6 +292,7 @@ export function GlobalVoiceControl() {
   }, [statusText]);
 
   // Izinkan halaman (/map atau /route) membuka jendela dengar singkat (mis. menunggu jawaban "Ya" untuk saran "Apakah yang dimaksud")
+  // Pintasan Alt+M pada halaman non-/map untuk menyalakan/mematikan Mode Siaga "Halo AksesKu"
   useEffect(() => {
     function onArmVoice(event: Event) {
       const custom = event as CustomEvent<{ durationMs?: number }>;
@@ -409,6 +420,8 @@ export function GlobalVoiceControl() {
   );
 
   // Mesin pendengar pasif Wake-Word ("Halo AksesKu" / "Oke AksesKu")
+  // Dioptimalkan khusus untuk HP Android/iOS (continuous=false, watchdog, jeda Audio Focus saat TTS)
+  // Pintasan Alt+M pada halaman non-/map untuk menyalakan/mematikan Mode Siaga "Halo AksesKu"
   useEffect(() => {
     if (!standbyEnabled) {
       return;
@@ -419,23 +432,63 @@ export function GlobalVoiceControl() {
       return;
     }
 
+    const mobile = isMobileDevice();
+    // Di HP Android, mic & speaker berebut Audio Focus — jeda mic saat TTS sedang berbicara lalu hidupkan otomatis begitu selesai
+    if (mobile && speaking) {
+      return;
+    }
+
     let cancelled = false;
     let restartTimer: number | null = null;
+    let watchdogTimer: number | null = null;
+    let lastWakeInterimAt = 0;
+
+    const clearTimers = () => {
+      if (restartTimer !== null) {
+        window.clearTimeout(restartTimer);
+        restartTimer = null;
+      }
+      if (watchdogTimer !== null) {
+        window.clearTimeout(watchdogTimer);
+        watchdogTimer = null;
+      }
+    };
 
     const startLoop = () => {
       if (cancelled || !standbyWantedRef.current) return;
+      if (mobile && speakingRef.current) return;
 
+      clearTimers();
       const rec = new Ctor();
       rec.lang = "id-ID";
-      rec.continuous = true;
+      // Chrome Android sering macet/freeze pada continuous=true; mode single-utterance + auto-restart jauh lebih stabil di HP!
+      rec.continuous = !mobile;
       rec.interimResults = true;
       rec.maxAlternatives = 1;
 
+      const resetWatchdog = () => {
+        if (watchdogTimer !== null) {
+          window.clearTimeout(watchdogTimer);
+        }
+        // Jika sesi SpeechRecognition menggantung >14 detik di HP tanpa event, paksa restart bersih
+        watchdogTimer = window.setTimeout(() => {
+          if (!cancelled && standbyWantedRef.current && standbyRef.current === rec) {
+            try {
+              rec.abort();
+            } catch {
+              // Abaikan
+            }
+          }
+        }, 14_000);
+      };
+
       rec.onstart = () => {
         errorStreakRef.current = 0;
+        resetWatchdog();
       };
 
       rec.onresult = (event) => {
+        resetWatchdog();
         // Masa tenggang singkat 350ms setelah bunyi "Ya?" agar gema tidak memicu perintah palsu
         if (Date.now() < wakeGraceUntilRef.current) return;
 
@@ -447,9 +500,8 @@ export function GlobalVoiceControl() {
 
           const isFinal = item.isFinal !== false;
 
-          // Barge-In (Interupsi Suara): jika web sedang berbicara dan pengguna mulai bicara
-          // (bukan gema TTS sendiri), langsung hentikan suara web dan dengarkan pengguna!
-          if (speakingRef.current) {
+          // Barge-In (Interupsi Suara) pada desktop saat web sedang berbicara
+          if (!mobile && speakingRef.current) {
             if (isLikelyTtsEcho(transcript, lastSpokenTextRef.current)) {
               continue;
             }
@@ -465,8 +517,18 @@ export function GlobalVoiceControl() {
           }
 
           if (!isFinal) {
-            // Tampilkan pratinjau live kata yang sedang diucapkan saat jendela siaga terbuka (seperti Google Assistant)
-            if (Date.now() <= armedUntilRef.current) {
+            // Deteksi cepat wake-word pada interim agar HP langsung merespons dalam ~0,2 detik
+            const interimWake = extractWakeWordCommand(transcript);
+            if (
+              interimWake.matched &&
+              Date.now() - lastWakeInterimAt > 2500 &&
+              Date.now() > armedUntilRef.current
+            ) {
+              lastWakeInterimAt = Date.now();
+              playVoiceChime("wake");
+              setArmedWindow(8500);
+              setInterimText(interimWake.commandText || "Halo AksesKu…");
+            } else if (Date.now() <= armedUntilRef.current) {
               setInterimText(transcript);
             }
             continue;
@@ -483,14 +545,18 @@ export function GlobalVoiceControl() {
               setStatusText(`“${transcript}” → ${parsed.summaryText}`);
               handleParsedCommand(parsed);
             } else {
-              // Hanya memanggil "Halo AksesKu" -> bunyi chime "ding-dong!" + jendela 8 detik
-              playVoiceChime("wake");
+              // Hanya memanggil "Halo AksesKu" -> bunyi chime "ding-dong!" + jendela 8,5 detik
+              if (Date.now() - lastWakeInterimAt > 1800) {
+                playVoiceChime("wake");
+              }
               wakeGraceUntilRef.current = Date.now() + 350;
-              setArmedWindow(8000);
+              setArmedWindow(8500);
               setStatusText('Mendengarkan perintahmu… (mis. "Buka peta")');
-              window.setTimeout(() => {
-                speak("Ya?", { force: true });
-              }, 200);
+              if (!mobile) {
+                window.setTimeout(() => {
+                  speak("Ya?", { force: true });
+                }, 200);
+              }
             }
             return;
           }
@@ -533,9 +599,12 @@ export function GlobalVoiceControl() {
       };
 
       rec.onend = () => {
+        clearTimers();
         standbyRef.current = null;
         if (!cancelled && standbyWantedRef.current) {
-          const delay = Math.min(220 + errorStreakRef.current * 350, 1500);
+          // Di HP beri jeda 450ms agar Audio HAL Android sempat melepas mikrofon sebelum start ulang
+          const baseDelay = mobile ? 450 : 220;
+          const delay = Math.min(baseDelay + errorStreakRef.current * 350, 1600);
           restartTimer = window.setTimeout(startLoop, delay);
         }
       };
@@ -543,18 +612,18 @@ export function GlobalVoiceControl() {
       standbyRef.current = rec;
       try {
         rec.start();
+        resetWatchdog();
       } catch {
-        restartTimer = window.setTimeout(startLoop, 1000);
+        restartTimer = window.setTimeout(startLoop, mobile ? 900 : 600);
       }
     };
 
-    startLoop();
+    // Jika baru selesai TTS di HP, beri jeda 250ms sebelum membuka mic lagi
+    restartTimer = window.setTimeout(startLoop, mobile ? 250 : 0);
 
     return () => {
       cancelled = true;
-      if (restartTimer !== null) {
-        window.clearTimeout(restartTimer);
-      }
+      clearTimers();
       try {
         standbyRef.current?.abort();
       } catch {
@@ -562,7 +631,7 @@ export function GlobalVoiceControl() {
       }
       standbyRef.current = null;
     };
-  }, [standbyEnabled, handleParsedCommand, setArmedWindow, speak, stop]);
+  }, [standbyEnabled, speaking, handleParsedCommand, setArmedWindow, speak, stop]);
 
   const toggleStandby = useCallback(() => {
     if (standbyEnabled) {
@@ -596,6 +665,17 @@ export function GlobalVoiceControl() {
     speak("Mode siaga aktif. Silakan bicara kapan saja.", { force: true });
   }, [disableStandby, speak, standbyEnabled]);
 
+  const handlePrimaryPillClick = useCallback(() => {
+    if (!standbyEnabled) {
+      toggleStandby();
+      return;
+    }
+    // Saat Siaga sudah aktif: 1 tap langsung membuka jendela dengar 8,5 detik (tanpa perlu ucapkan "Halo AksesKu")
+    stop();
+    playVoiceChime("wake");
+    setArmedWindow(8500);
+    setStatusText('Mendengarkan perintahmu… (mis. "Buka peta" atau "Buka scanner")');
+  }, [setArmedWindow, standbyEnabled, stop, toggleStandby]);
   // Pintasan Alt+M pada halaman non-/map untuk menyalakan/mematikan Mode Siaga "Halo AksesKu"
   useEffect(() => {
     if (isMapPage) return;
@@ -653,12 +733,16 @@ export function GlobalVoiceControl() {
           </div>
         )}
 
-        <div className="inline-flex items-center rounded-pill border border-line-strong/80 bg-surface/95 p-1 shadow-float backdrop-blur-md">
+        <div className="inline-flex items-center gap-1 rounded-pill border border-line-strong/80 bg-surface/95 p-1 shadow-float backdrop-blur-md">
           <button
             type="button"
-            onClick={toggleStandby}
+            onClick={handlePrimaryPillClick}
             aria-pressed={standbyEnabled}
-            title='Aktifkan mode siaga "Halo AksesKu"'
+            title={
+              standbyEnabled
+                ? "Ketuk untuk langsung bicara perintah (atau ucapkan Halo AksesKu)"
+                : 'Aktifkan mode siaga "Halo AksesKu"'
+            }
             className={`inline-flex min-h-10 items-center gap-2 rounded-pill px-3.5 text-xs font-bold transition-colors sm:text-[13px] ${
               isArmed
                 ? "bg-amber-500 text-slate-950"
@@ -698,6 +782,17 @@ export function GlobalVoiceControl() {
                   : 'Aktifkan "Halo AksesKu"'}
             </span>
           </button>
+          {standbyEnabled && (
+            <button
+              type="button"
+              onClick={toggleStandby}
+              aria-label="Matikan mode siaga Halo AksesKu"
+              title="Matikan mode siaga"
+              className="inline-flex h-10 w-9 items-center justify-center rounded-pill text-sm font-bold text-ink-muted hover:bg-canvas hover:text-ink"
+            >
+              ×
+            </button>
+          )}
         </div>
       </div>
     );
@@ -807,9 +902,13 @@ export function GlobalVoiceControl() {
       <div className="inline-flex items-center gap-1 rounded-pill border border-line-strong/80 bg-surface/95 p-1.5 shadow-float backdrop-blur-md">
         <button
           type="button"
-          onClick={toggleStandby}
+          onClick={handlePrimaryPillClick}
           aria-pressed={standbyEnabled}
-          title='Aktifkan mode siaga terus-menerus dengan kata panggil "Halo AksesKu" (Alt+M)'
+          title={
+            standbyEnabled
+              ? "Ketuk untuk langsung bicara perintah (atau ucapkan Halo AksesKu)"
+              : 'Aktifkan mode siaga terus-menerus dengan kata panggil "Halo AksesKu" (Alt+M)'
+          }
           className={`inline-flex min-h-11 items-center gap-2 rounded-pill px-3.5 text-xs font-bold transition-colors sm:px-4 sm:text-sm ${
             isArmed
               ? "bg-amber-500 text-slate-950"
@@ -874,6 +973,18 @@ export function GlobalVoiceControl() {
                 : '"Halo AksesKu"'}
           </span>
         </button>
+
+        {standbyEnabled && (
+          <button
+            type="button"
+            onClick={toggleStandby}
+            aria-label="Matikan mode siaga Halo AksesKu"
+            title="Matikan mode siaga"
+            className="inline-flex h-11 w-9 items-center justify-center rounded-pill text-sm font-bold text-ink-muted hover:bg-canvas hover:text-ink"
+          >
+            ×
+          </button>
+        )}
 
         <button
           type="button"
