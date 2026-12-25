@@ -13,6 +13,7 @@ import {
   type LocalRadarSummary,
 } from "@/lib/localDetector";
 import { SpatialVoiceAlertEngine } from "@/lib/voiceAlert";
+import { useVoiceGuide } from "@/components/a11y/VoiceGuideProvider";
 import type { ArScanResult } from "@/server/ai/ar-scanner";
 
 type ActiveAlertState = {
@@ -74,6 +75,7 @@ export function LiveBarrierScanner({
   initialProfile?: ProfileApiCode;
   initialMode?: ArScanMode;
 }) {
+  const { speak: globalSpeak } = useVoiceGuide();
   const [mode, setMode] = useState<ArScanMode>(initialMode);
   const [profile, setProfile] = useState<ProfileApiCode>(initialProfile);
   const [alertState, setAlertState] = useState<ActiveAlertState>(INITIAL_ALERT);
@@ -161,14 +163,26 @@ export function LiveBarrierScanner({
   }, []);
 
   // Inisialisasi & bersihkan SpatialVoiceAlertEngine saat unmount (zero memory leak)
+  // Plus unlock otomatis pada sentuhan pertama di halaman agar kamera yang dinyalakan lewat suara tetap bisa bersuara di HP!
   useEffect(() => {
     const engine = new SpatialVoiceAlertEngine();
+    engine.setFallbackSpeaker((text) => globalSpeak(text, { force: true }));
     voiceEngineRef.current = engine;
+
+    const unlockOnFirstGesture = () => {
+      engine.unlock();
+      setAudioUnlocked(true);
+    };
+    window.addEventListener("pointerdown", unlockOnFirstGesture, { once: true });
+    window.addEventListener("touchstart", unlockOnFirstGesture, { once: true });
+
     return () => {
+      window.removeEventListener("pointerdown", unlockOnFirstGesture);
+      window.removeEventListener("touchstart", unlockOnFirstGesture);
       engine.dispose();
       voiceEngineRef.current = null;
     };
-  }, []);
+  }, [globalSpeak]);
 
   // Bersihkan ObjectURL gambar uji saat diganti/unmount
   useEffect(() => {

@@ -56,7 +56,12 @@ export class SpatialVoiceAlertEngine {
   private speakingNow = false;
   private lastSpeechFinishedAt = 0;
   private safetyUnlockTimer: number | null = null;
+  private fallbackSpeak: ((text: string) => void) | null = null;
   private unlocked = false;
+
+  setFallbackSpeaker(fn: ((text: string) => void) | null): void {
+    this.fallbackSpeak = fn;
+  }
 
   isSpeaking(): boolean {
     if (this.speakingNow || this.cloudPlayer.isPlaying()) return true;
@@ -242,7 +247,14 @@ export class SpatialVoiceAlertEngine {
       return true;
     }
 
-    if (!this.unlocked) return false;
+    if (!this.unlocked) {
+      if (this.fallbackSpeak) {
+        this.markSpeechStarted();
+        this.fallbackSpeak(input.text);
+        return true;
+      }
+      return false;
+    }
 
     // Ping spasial sebelum kalimat peringatan
     this.playSpatialPing(input.position, input.status);
@@ -302,8 +314,14 @@ export class SpatialVoiceAlertEngine {
           this.markSpeechFinished();
         },
         onError: () => {
-          // Jika /api/tts gagal/diblokir, fallback otomatis ke speechSynthesis bawaan
-          speakViaWebSpeech(null);
+          // Jika /api/tts gagal/diblokir autoplay (mis. kamera dinyalakan via suara),
+          // fallback ke VoiceGuideProvider yang sudah ter-unlock atau speechSynthesis bawaan
+          if (this.fallbackSpeak) {
+            this.fallbackSpeak(cleaned);
+            this.markSpeechFinished();
+          } else {
+            speakViaWebSpeech(null);
+          }
         },
       });
       return true;
