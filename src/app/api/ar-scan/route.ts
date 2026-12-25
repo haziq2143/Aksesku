@@ -43,6 +43,7 @@ export async function POST(request: Request) {
   return NextResponse.json(
     {
       fallback: false,
+      cached: result.cached ?? false,
       modelUsed: result.modelUsed,
       data: result.data,
     },

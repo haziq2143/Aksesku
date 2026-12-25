@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { GoogleGenAI, Type } from "@google/genai";
 import { z } from "zod";
 import type { ProfileApiCode } from "@/config/scoring";
@@ -30,6 +31,8 @@ export const arScanRequestSchema = z.object({
   imageBase64: z.string().min(40, "Gambar tidak valid.").max(8_000_000),
   profile: z.enum(["wheelchair", "blind", "deaf", "elderly"]).default("wheelchair"),
   mode: z.enum(["barrier", "crosswalk"]).default("barrier"),
+  // Ringkasan objek yang sudah dideteksi radar lokal (mis. "Sepeda motor di sebelah kiri (mendekat)")
+  localHints: z.array(z.string().trim().max(80)).max(6).optional(),
 });
 
 export const arScanOutputSchema = z.object({
@@ -80,7 +83,29 @@ const PROFILE_DESC: Record<ProfileApiCode, string> = {
   elderly: "Lansia (sensitif terhadap permukaan licin/tidak rata, tangga tanpa pegangan/handrail, dan kendaraan)",
 };
 
-function buildPrompt(profile: ProfileApiCode, mode: ArScanMode): string {
+function buildHintsBlock(localHints: readonly string[] | undefined): string {
+  const hints = (localHints ?? [])
+    .map((h) => h.replace(/[\r\n]+/g, " ").trim())
+    .filter(Boolean)
+    .slice(0, 6);
+  if (hints.length === 0) return "";
+  return [
+    "",
+    `Radar objek lokal di kamera pengguna sudah mendeteksi: ${hints.join("; ")}.`,
+    "Gunakan ini hanya sebagai petunjuk tambahan, tetap verifikasi dari gambar.",
+    "JANGAN menyatakan SAFE bila radar lokal menunjukkan kendaraan mendekat atau objek sangat dekat.",
+  ].join("\n");
+}
+
+function buildPrompt(
+  profile: ProfileApiCode,
+  mode: ArScanMode,
+  localHints?: readonly string[]
+): string {
+  return buildBasePrompt(profile, mode) + buildHintsBlock(localHints);
+}
+
+function buildBasePrompt(profile: ProfileApiCode, mode: ArScanMode): string {
   if (mode === "crosswalk") {
     return [
       "Anda adalah asisten keselamatan penyeberangan jalan (Crosswalk Assist) untuk aplikasi AksesKu.",
@@ -136,12 +161,73 @@ function getModelCandidates(): string[] {
   return [...new Set(all)];
 }
 
+// ---------------------------------------------------------------------------
+// Proteksi kuota Free Tier Gemini: cache hasil singkat + jeda global saat 429
+// ---------------------------------------------------------------------------
+type CachedScan = { at: number; data: ArScanResult; modelUsed: string };
+
+const SCAN_CACHE_TTL_MS = 45_000;
+const SCAN_CACHE_MAX = 40;
+const QUOTA_BACKOFF_MS = 20_000;
+const TOTAL_DEADLINE_MS = 15_000;
+const PER_MODEL_TIMEOUT_MS = 8_000;
+
+const scanCache = new Map<string, CachedScan>();
+let quotaBackoffUntil = 0;
+
+export function buildArScanCacheKey(input: {
+  data: string;
+  profile: ProfileApiCode;
+  mode: ArScanMode;
+  localHints?: readonly string[];
+}): string {
+  return createHash("sha256")
+    .update(`${input.profile}|${input.mode}|${(input.localHints ?? []).join(",")}|`)
+    .update(input.data)
+    .digest("hex");
+}
+
+function readCache(key: string, now: number): CachedScan | null {
+  const hit = scanCache.get(key);
+  if (!hit) return null;
+  if (now - hit.at > SCAN_CACHE_TTL_MS) {
+    scanCache.delete(key);
+    return null;
+  }
+  return hit;
+}
+
+function writeCache(key: string, value: CachedScan): void {
+  scanCache.set(key, value);
+  if (scanCache.size > SCAN_CACHE_MAX) {
+    const oldestKey = scanCache.keys().next().value;
+    if (oldestKey !== undefined) scanCache.delete(oldestKey);
+  }
+}
+
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("TIMEOUT")), ms);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error: unknown) => {
+        clearTimeout(timer);
+        reject(error);
+      }
+    );
+  });
+}
+
 export async function analyzeArFrameWithGemini(input: {
   imageBase64: string;
   profile: ProfileApiCode;
   mode: ArScanMode;
+  localHints?: readonly string[];
 }): Promise<
-  | { ok: true; data: ArScanResult; modelUsed: string }
+  | { ok: true; data: ArScanResult; modelUsed: string; cached?: boolean }
   | { ok: false; fallback: true; reason: string }
 > {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
@@ -153,14 +239,50 @@ export async function analyzeArFrameWithGemini(input: {
     };
   }
 
+  const startedAt = Date.now();
+
+  if (startedAt < quotaBackoffUntil) {
+    const waitSec = Math.ceil((quotaBackoffUntil - startedAt) / 1000);
+    return {
+      ok: false,
+      fallback: true,
+      reason: `Kuota AI sementara penuh, jeda otomatis ${waitSec} dtk (radar lokal tetap aktif).`,
+    };
+  }
+
   const { mimeType, data } = parseDataUrl(input.imageBase64);
+  const cacheKey = buildArScanCacheKey({
+    data,
+    profile: input.profile,
+    mode: input.mode,
+    localHints: input.localHints,
+  });
+  const cached = readCache(cacheKey, startedAt);
+  if (cached) {
+    return {
+      ok: true,
+      data: cached.data,
+      modelUsed: cached.modelUsed,
+      cached: true,
+    };
+  }
+
   const ai = new GoogleGenAI({ apiKey });
-  const prompt = buildPrompt(input.profile, input.mode);
+  const prompt = buildPrompt(input.profile, input.mode, input.localHints);
   const models = getModelCandidates();
 
   let lastReason = "AI Auditor sedang sibuk, melanjutkan mode radar lokal.";
+  let quotaHits = 0;
+  let attempted = 0;
 
   for (const model of models) {
+    const remaining = TOTAL_DEADLINE_MS - (Date.now() - startedAt);
+    if (remaining < 1500) {
+      lastReason = "Waktu respons AI habis, melanjutkan mode radar lokal.";
+      break;
+    }
+    attempted += 1;
+
     try {
       const responsePromise = ai.models.generateContent({
         model,
@@ -212,11 +334,10 @@ export async function analyzeArFrameWithGemini(input: {
         },
       });
 
-      const timeoutPromise = new Promise<never>((_, reject) => {
-        setTimeout(() => reject(new Error("TIMEOUT")), 12_000);
-      });
-
-      const response = await Promise.race([responsePromise, timeoutPromise]);
+      const response = await withTimeout(
+        responsePromise,
+        Math.min(PER_MODEL_TIMEOUT_MS, remaining)
+      );
       const rawText = response.text?.trim() ?? "";
       if (!rawText) {
         lastReason = "Respons AI kosong.";
@@ -230,15 +351,22 @@ export async function analyzeArFrameWithGemini(input: {
         continue;
       }
 
+      const sanitized = sanitizeArScanResult(validated.data, input.mode);
+      writeCache(cacheKey, {
+        at: Date.now(),
+        data: sanitized,
+        modelUsed: model,
+      });
       return {
         ok: true,
-        data: sanitizeArScanResult(validated.data, input.mode),
+        data: sanitized,
         modelUsed: model,
       };
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       if (/429|quota|rate|resource_exhausted/i.test(msg)) {
         // Coba model cadangan berikutnya (tiap model punya kuota RPM sendiri)
+        quotaHits += 1;
         lastReason = "Kuota AI sementara penuh (429), menggunakan radar lokal.";
         continue;
       }
@@ -248,6 +376,11 @@ export async function analyzeArFrameWithGemini(input: {
       }
       lastReason = "Layanan AI sementara tidak tersedia, melanjutkan radar lokal.";
     }
+  }
+
+  // Semua model kena 429 -> jeda global singkat agar tidak menghabiskan kuota dengan percobaan sia-sia
+  if (attempted > 0 && quotaHits === attempted) {
+    quotaBackoffUntil = Date.now() + QUOTA_BACKOFF_MS;
   }
 
   return {

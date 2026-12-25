@@ -15,6 +15,9 @@ export type RawDetection = {
   class: string;
   score: number;
   bbox: [number, number, number, number]; // [x, y, width, height]
+  /** Diisi oleh ObjectTracker bila objek sudah dilacak antar-frame. */
+  trackId?: string;
+  approaching?: boolean;
 };
 
 export type ArTrackedObject = {
@@ -77,6 +80,11 @@ const BARRIER_CLASSES = new Set([
   "stop sign",
   "traffic light",
   "umbrella",
+  "cat",
+  "cow",
+  "horse",
+  "sheep",
+  "skateboard",
 ]);
 
 const LABEL_ID_MAP: Record<string, string> = {
@@ -99,6 +107,11 @@ const LABEL_ID_MAP: Record<string, string> = {
   "stop sign": "Rambu berhenti",
   "traffic light": "Lampu lalu lintas",
   umbrella: "Payung",
+  cat: "Hewan",
+  cow: "Hewan",
+  horse: "Hewan",
+  sheep: "Hewan",
+  skateboard: "Skateboard",
 };
 
 let cachedModelPromise: Promise<LocalDetectorModel | null> | null = null;
@@ -117,6 +130,15 @@ export async function loadLocalDetector(): Promise<LocalDetectorModel | null> {
       await tf.ready();
       const cocoSsd = await import("@tensorflow-models/coco-ssd");
       const model = await cocoSsd.load({ base: "lite_mobilenet_v2" });
+      // Pemanasan: satu inferensi kosong agar shader WebGL sudah dikompilasi sebelum kamera menyala
+      try {
+        const warm = document.createElement("canvas");
+        warm.width = 96;
+        warm.height = 96;
+        await model.detect(warm, 1, 0.9);
+      } catch {
+        // Abaikan kegagalan pemanasan
+      }
       return model as unknown as LocalDetectorModel;
     } catch {
       cachedModelPromise = null;
@@ -142,6 +164,66 @@ export function positionToIndonesian(position: ArPosition): string {
   if (position === "left") return "sebelah kiri";
   if (position === "right") return "sebelah kanan";
   return "depan";
+}
+
+/**
+ * Luminansi rata-rata (0..255) dari data RGBA kanvas kecil.
+ * Dipakai untuk mendeteksi pencahayaan terlalu gelap (hasil pindai kurang akurat).
+ */
+export function averageLuminance(data: ArrayLike<number>): number {
+  const pixels = Math.floor(data.length / 4);
+  if (pixels === 0) return 128;
+  let sum = 0;
+  for (let i = 0; i < pixels * 4; i += 4) {
+    sum += data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114;
+  }
+  return sum / pixels;
+}
+
+/** Histeresis agar status "gelap" tidak berkedip di sekitar ambang batas. */
+export function isLowLight(avgLuminance: number, wasLow: boolean): boolean {
+  return wasLow ? avgLuminance < 62 : avgLuminance < 45;
+}
+
+export type RadarAnnounceMemory = {
+  topic: string;
+  proximity: number;
+  status: ArAlertStatus;
+  at: number;
+};
+
+/**
+ * Menentukan apakah radar perlu mengucapkan kalimat baru atau cukup diam.
+ * Mencegah pengulangan kalimat yang sama terus-menerus, tapi tetap langsung
+ * bicara saat situasi berubah (objek baru, status naik ke DANGER, atau jauh lebih dekat).
+ */
+export function shouldAnnounceRadar(
+  prev: RadarAnnounceMemory | null,
+  next: { topic: string; proximity: number; status: ArAlertStatus },
+  now: number
+): boolean {
+  if (!prev) return true;
+  const elapsed = now - prev.at;
+  if (next.status === "DANGER" && prev.status !== "DANGER") return true;
+  if (next.topic !== prev.topic) return elapsed >= 2500;
+  if (next.proximity - prev.proximity >= 0.12) return elapsed >= 4000;
+  const repeatAfter = next.status === "DANGER" ? 9000 : 14000;
+  return elapsed >= repeatAfter;
+}
+
+/** Ringkasan objek radar lokal sebagai konteks tambahan untuk Gemini Vision. */
+export function buildLocalHints(
+  summary: LocalRadarSummary | null | undefined
+): string[] {
+  if (!summary) return [];
+  return summary.objects.slice(0, 5).map((o) => {
+    const suffix = o.isApproaching
+      ? " (mendekat)"
+      : o.isNear
+        ? " (sangat dekat)"
+        : "";
+    return `${o.labelId} di ${positionToIndonesian(o.position)}${suffix}`;
+  });
 }
 
 function describeObjectPhrase(
@@ -178,6 +260,7 @@ export function buildLocalRadarSpeech(
   label: string;
   voiceAlert: string;
   topic: string;
+  proximity: number;
 } | null {
   if (summary.objects.length === 0) return null;
 
@@ -232,6 +315,7 @@ export function buildLocalRadarSpeech(
     label,
     voiceAlert: sentence,
     topic,
+    proximity: first.proximityScore,
   };
 }
 
@@ -280,11 +364,16 @@ export function analyzeLocalDetections(input: {
 
     const trackKey = `${rawClass}:${position}`;
     let isApproaching = false;
-    if (isVehicle) {
+    if (det.approaching !== undefined) {
+      // Hasil ObjectTracker (per-objek, antar-frame) -> jauh lebih akurat
+      isApproaching = det.approaching && areaRatio > 0.02;
+    } else if (isVehicle) {
       const prevArea = prevVehicleAreas?.get(trackKey);
       if (prevArea !== undefined && areaRatio > prevArea * 1.12 && areaRatio > 0.04) {
         isApproaching = true;
       }
+    }
+    if (isVehicle) {
       const existing = nextVehicleAreas.get(trackKey) ?? 0;
       if (areaRatio > existing) {
         nextVehicleAreas.set(trackKey, areaRatio);
@@ -292,7 +381,7 @@ export function analyzeLocalDetections(input: {
     }
 
     objects.push({
-      id: `${rawClass}-${i}`,
+      id: det.trackId ?? `${rawClass}-${i}`,
       rawClass,
       labelId: LABEL_ID_MAP[rawClass] ?? det.class,
       score: det.score,

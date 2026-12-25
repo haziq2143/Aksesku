@@ -33,6 +33,8 @@ export type VoicePageActionType =
   | "start_scanner"
   | "scan_now"
   | "stop_scanner"
+  | "toggle_torch"
+  | "switch_camera"
   | "locate_me";
 
 export type ParsedVoiceCommand = {
@@ -287,7 +289,7 @@ export function parseVoiceConciergeCommand(
     };
   }
 
-  if (/\b(kembali|halaman\s*sebelumnya|balik)\b/i.test(normalized)) {
+  if (/\b(kembali|halaman\s*sebelumnya|balik(?!\s*(?:ke\s*)?kamera))\b/i.test(normalized)) {
     return {
       raw,
       action: "go_back",
@@ -449,6 +451,28 @@ export function parseVoiceConciergeCommand(
       query: "",
       preferAccessible: false,
       summaryText: "Menghentikan kamera AR Scanner.",
+    };
+  }
+
+  if (/\b(nyala(?:kan|in)\s*senter|hidup(?:kan|in)\s*senter|aktif(?:kan|in)\s*senter|mati(?:kan|in)\s*senter|senter|lampu\s*kamera|flash)\b/i.test(normalized)) {
+    return {
+      raw,
+      action: "page_action",
+      pageAction: "toggle_torch",
+      query: "",
+      preferAccessible: false,
+      summaryText: "Mengubah status senter kamera.",
+    };
+  }
+
+  if (/\b(balik\s*kamera|ganti\s*kamera|pakai\s*kamera\s*(?:depan|belakang)|kamera\s*(?:depan|belakang))\b/i.test(normalized)) {
+    return {
+      raw,
+      action: "page_action",
+      pageAction: "switch_camera",
+      query: "",
+      preferAccessible: false,
+      summaryText: "Membalik kamera depan atau belakang.",
     };
   }
 

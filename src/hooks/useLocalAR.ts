@@ -3,16 +3,22 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   analyzeLocalDetections,
+  averageLuminance,
   drawArHudOverlay,
   hasSceneChanged,
+  isLowLight,
   loadLocalDetector,
   type ArScanMode,
   type LocalDetectorModel,
   type LocalRadarSummary,
 } from "@/lib/localDetector";
+import { ObjectTracker } from "@/lib/objectTracker";
 
 export type CameraStatus = "idle" | "starting" | "active" | "error";
 export type ModelStatus = "idle" | "loading" | "ready" | "fallback";
+export type CameraFacing = "environment" | "user";
+
+type WakeLockHandle = { release: () => Promise<void> };
 
 const EMPTY_SUMMARY: LocalRadarSummary = {
   objects: [],
@@ -23,9 +29,25 @@ const EMPTY_SUMMARY: LocalRadarSummary = {
   nearestObject: null,
 };
 
+const MIN_DETECT_INTERVAL_MS = 90;
+const MAX_DETECT_INTERVAL_MS = 450;
+
+function isMobileUserAgent(): boolean {
+  if (typeof navigator === "undefined") return false;
+  return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+}
+
 /**
- * Hook AR Lokal (Kamera + COCO-SSD 30fps HUD + Scene Change Detector).
- * Membersihkan requestAnimationFrame dan MediaStream secara ketat saat unmount.
+ * Hook AR Lokal (Kamera + COCO-SSD + Object Tracker + Scene Change Detector).
+ *
+ * Optimasi utama:
+ * - Model dimuat & dipanaskan lebih awal (preload) sebelum kamera menyala.
+ * - Interval inferensi ADAPTIF mengikuti kecepatan perangkat (tidak menumpuk di HP lambat).
+ * - ObjectTracker: kotak AR stabil, deteksi palsu 1-frame disaring, "mendekat" per-objek.
+ * - Screen Wake Lock: layar HP tidak mati saat memindai.
+ * - Loop dijeda otomatis saat tab disembunyikan (hemat baterai).
+ * - Senter (torch), balik kamera depan/belakang, dan deteksi pencahayaan gelap.
+ * Semua resource (rAF, stream, wake lock, interval) dibersihkan saat unmount.
  */
 export function useLocalAR(options: {
   mode: ArScanMode;
@@ -38,11 +60,17 @@ export function useLocalAR(options: {
   const streamRef = useRef<MediaStream | null>(null);
   const modelRef = useRef<LocalDetectorModel | null>(null);
   const rafIdRef = useRef<number | null>(null);
-  const prevVehicleAreasRef = useRef<Map<string, number>>(new Map());
+  const trackerRef = useRef<ObjectTracker | null>(null);
   const prevSceneCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const currSceneCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const lightCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const detectInFlightRef = useRef(false);
   const lastDetectTsRef = useRef(0);
+  const inferenceEmaRef = useRef(120);
+  const fpsCounterRef = useRef({ frames: 0, since: 0 });
+  const wakeLockRef = useRef<WakeLockHandle | null>(null);
+  const facingRef = useRef<CameraFacing>("environment");
+  const lowLightRef = useRef(false);
   const modeRef = useRef<ArScanMode>(mode);
   const onLocalSummaryRef = useRef(onLocalSummary);
 
@@ -54,15 +82,50 @@ export function useLocalAR(options: {
   const [lastVehicleSeenAt, setLastVehicleSeenAt] = useState<number | null>(
     null
   );
+  const [facing, setFacing] = useState<CameraFacing>("environment");
+  const [torchSupported, setTorchSupported] = useState(false);
+  const [torchOn, setTorchOn] = useState(false);
+  const [lowLight, setLowLight] = useState(false);
+  const [detectFps, setDetectFps] = useState(0);
+
+  const getTracker = useCallback((): ObjectTracker => {
+    if (!trackerRef.current) {
+      trackerRef.current = new ObjectTracker();
+    }
+    return trackerRef.current;
+  }, []);
 
   useEffect(() => {
     modeRef.current = mode;
-    prevVehicleAreasRef.current = new Map();
+    trackerRef.current?.reset();
   }, [mode]);
 
   useEffect(() => {
     onLocalSummaryRef.current = onLocalSummary;
   }, [onLocalSummary]);
+
+  const acquireWakeLock = useCallback(async () => {
+    try {
+      const wakeLock = (
+        navigator as unknown as {
+          wakeLock?: { request: (type: "screen") => Promise<WakeLockHandle> };
+        }
+      ).wakeLock;
+      if (!wakeLock || document.visibilityState !== "visible") return;
+      if (wakeLockRef.current) return;
+      wakeLockRef.current = await wakeLock.request("screen");
+    } catch {
+      // Perangkat/browser tidak mengizinkan wake lock — abaikan
+    }
+  }, []);
+
+  const releaseWakeLock = useCallback(() => {
+    const handle = wakeLockRef.current;
+    wakeLockRef.current = null;
+    if (handle) {
+      void handle.release().catch(() => undefined);
+    }
+  }, []);
 
   const stopCamera = useCallback(() => {
     if (rafIdRef.current !== null) {
@@ -83,8 +146,15 @@ export function useLocalAR(options: {
       const ctx = overlay.getContext("2d");
       ctx?.clearRect(0, 0, overlay.width, overlay.height);
     }
+    releaseWakeLock();
+    trackerRef.current?.reset();
+    lowLightRef.current = false;
+    setTorchOn(false);
+    setTorchSupported(false);
+    setLowLight(false);
+    setDetectFps(0);
     setCameraStatus("idle");
-  }, []);
+  }, [releaseWakeLock]);
 
   const ensureModelLoaded = useCallback(async () => {
     if (modelRef.current) return modelRef.current;
@@ -99,10 +169,19 @@ export function useLocalAR(options: {
     return null;
   }, []);
 
+  // Preload + warm-up model lebih awal (sebelum kamera menyala) agar "Mulai Pindai" terasa instan
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      void ensureModelLoaded();
+    }, 700);
+    return () => window.clearTimeout(timer);
+  }, [ensureModelLoaded]);
+
   const startDetectionLoop = useCallback(() => {
     if (rafIdRef.current !== null) {
       window.cancelAnimationFrame(rafIdRef.current);
     }
+    fpsCounterRef.current = { frames: 0, since: performance.now() };
 
     const tick = (now: number) => {
       const video = videoRef.current;
@@ -123,29 +202,38 @@ export function useLocalAR(options: {
           overlay.height = video.videoHeight;
         }
 
-        // Jalankan inferensi COCO-SSD setiap ~140ms (ringan di HP, HUD tetap responsif)
+        // Interval ADAPTIF: ikuti waktu inferensi perangkat (cepat di laptop, hemat di HP)
+        const interval = Math.min(
+          MAX_DETECT_INTERVAL_MS,
+          Math.max(MIN_DETECT_INTERVAL_MS, inferenceEmaRef.current * 1.15)
+        );
+
         if (
           modelRef.current &&
           !detectInFlightRef.current &&
-          now - lastDetectTsRef.current >= 140
+          now - lastDetectTsRef.current >= interval
         ) {
           detectInFlightRef.current = true;
           lastDetectTsRef.current = now;
           const activeMode = modeRef.current;
           const vw = video.videoWidth;
           const vh = video.videoHeight;
+          const startedAt = performance.now();
 
           void modelRef.current
-            .detect(video, 8, 0.42)
+            .detect(video, 10, 0.4)
             .then((detections) => {
-              const { summary, nextVehicleAreas } = analyzeLocalDetections({
-                detections,
+              const finishedAt = performance.now();
+              inferenceEmaRef.current =
+                inferenceEmaRef.current * 0.7 + (finishedAt - startedAt) * 0.3;
+
+              const tracked = getTracker().update(detections, Date.now());
+              const { summary } = analyzeLocalDetections({
+                detections: tracked,
                 frameWidth: vw,
                 frameHeight: vh,
                 mode: activeMode,
-                prevVehicleAreas: prevVehicleAreasRef.current,
               });
-              prevVehicleAreasRef.current = nextVehicleAreas;
 
               const ctx = overlay.getContext("2d");
               if (ctx) {
@@ -157,6 +245,16 @@ export function useLocalAR(options: {
               }
               setRadarSummary(summary);
               onLocalSummaryRef.current?.(summary);
+
+              const counter = fpsCounterRef.current;
+              counter.frames += 1;
+              if (finishedAt - counter.since >= 1000) {
+                setDetectFps(
+                  Math.round((counter.frames * 1000) / (finishedAt - counter.since))
+                );
+                counter.frames = 0;
+                counter.since = finishedAt;
+              }
             })
             .catch(() => {
               // Abaikan error frame tunggal
@@ -171,7 +269,7 @@ export function useLocalAR(options: {
     };
 
     rafIdRef.current = window.requestAnimationFrame(tick);
-  }, []);
+  }, [getTracker]);
 
   const startCamera = useCallback(async () => {
     if (typeof window !== "undefined" && !window.isSecureContext) {
@@ -194,22 +292,27 @@ export function useLocalAR(options: {
     setCameraStatus("starting");
     setCameraError(null);
 
+    const mobile = isMobileUserAgent();
+    const width = mobile ? 640 : 960;
+    const height = mobile ? 480 : 720;
+    const wantedFacing = facingRef.current;
+
     try {
       let stream: MediaStream;
       try {
-        // Prioritaskan kamera belakang HP
         stream = await navigator.mediaDevices.getUserMedia({
           video: {
-            facingMode: { ideal: "environment" },
-            width: { ideal: 960 },
-            height: { ideal: 720 },
+            facingMode: { ideal: wantedFacing },
+            width: { ideal: width },
+            height: { ideal: height },
+            frameRate: { ideal: 24, max: 30 },
           },
           audio: false,
         });
       } catch {
-        // Fallback ke webcam laptop/kamera depan
+        // Fallback ke webcam laptop / kamera apa pun yang tersedia
         stream = await navigator.mediaDevices.getUserMedia({
-          video: { width: { ideal: 960 }, height: { ideal: 720 } },
+          video: { width: { ideal: width }, height: { ideal: height } },
           audio: false,
         });
       }
@@ -220,10 +323,23 @@ export function useLocalAR(options: {
         await videoRef.current.play();
       }
 
+      // Cek dukungan senter (torch) pada kamera aktif
+      try {
+        const videoTrack = stream.getVideoTracks()[0];
+        const caps = videoTrack?.getCapabilities?.() as
+          | (MediaTrackCapabilities & { torch?: boolean })
+          | undefined;
+        setTorchSupported(Boolean(caps?.torch));
+      } catch {
+        setTorchSupported(false);
+      }
+
       setCameraStatus("active");
       setLastVehicleSeenAt(null);
+      getTracker().reset();
       void ensureModelLoaded();
       startDetectionLoop();
+      void acquireWakeLock();
       return true;
     } catch (err) {
       const name = err instanceof Error ? err.name : "";
@@ -247,7 +363,93 @@ export function useLocalAR(options: {
       }
       return false;
     }
-  }, [ensureModelLoaded, startDetectionLoop, stopCamera]);
+  }, [
+    acquireWakeLock,
+    ensureModelLoaded,
+    getTracker,
+    startDetectionLoop,
+    stopCamera,
+  ]);
+
+  /** Balik kamera belakang <-> depan (berguna di HP & laptop dengan banyak kamera). */
+  const switchCamera = useCallback(async () => {
+    const next: CameraFacing =
+      facingRef.current === "environment" ? "user" : "environment";
+    facingRef.current = next;
+    setFacing(next);
+    return startCamera();
+  }, [startCamera]);
+
+  /** Nyalakan/matikan senter bila didukung kamera (umumnya kamera belakang HP Android). */
+  const toggleTorch = useCallback(async (): Promise<boolean> => {
+    const track = streamRef.current?.getVideoTracks()[0];
+    if (!track) return false;
+    const next = !torchOn;
+    try {
+      await track.applyConstraints({
+        advanced: [{ torch: next } as unknown as MediaTrackConstraintSet],
+      });
+      setTorchOn(next);
+      return true;
+    } catch {
+      setTorchSupported(false);
+      setTorchOn(false);
+      return false;
+    }
+  }, [torchOn]);
+
+  // Pantau pencahayaan tiap 1,5 detik (kanvas 32x24 super ringan) -> deteksi terlalu gelap
+  useEffect(() => {
+    if (cameraStatus !== "active") return;
+    const timer = window.setInterval(() => {
+      const video = videoRef.current;
+      if (!video || video.readyState < 2 || video.videoWidth === 0) return;
+      if (!lightCanvasRef.current) {
+        const c = document.createElement("canvas");
+        c.width = 32;
+        c.height = 24;
+        lightCanvasRef.current = c;
+      }
+      const ctx = lightCanvasRef.current.getContext("2d", {
+        willReadFrequently: true,
+      });
+      if (!ctx) return;
+      try {
+        ctx.drawImage(video, 0, 0, 32, 24);
+        const avg = averageLuminance(ctx.getImageData(0, 0, 32, 24).data);
+        const next = isLowLight(avg, lowLightRef.current);
+        if (next !== lowLightRef.current) {
+          lowLightRef.current = next;
+          setLowLight(next);
+        }
+      } catch {
+        // Abaikan frame yang gagal dibaca
+      }
+    }, 1500);
+    return () => window.clearInterval(timer);
+  }, [cameraStatus]);
+
+  // Jeda loop deteksi saat tab disembunyikan (hemat baterai) & lanjutkan + ambil wake lock lagi saat kembali
+  useEffect(() => {
+    if (cameraStatus !== "active") return;
+    function onVisibilityChange() {
+      if (document.hidden) {
+        if (rafIdRef.current !== null) {
+          window.cancelAnimationFrame(rafIdRef.current);
+          rafIdRef.current = null;
+        }
+        wakeLockRef.current = null;
+      } else {
+        void acquireWakeLock();
+        if (rafIdRef.current === null) {
+          startDetectionLoop();
+        }
+      }
+    }
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () =>
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+  }, [acquireWakeLock, cameraStatus, startDetectionLoop]);
 
   /**
    * Memeriksa apakah adegan kamera benar-benar berubah (menghemat panggilan Gemini API).
@@ -291,13 +493,13 @@ export function useLocalAR(options: {
   }, []);
 
   /**
-   * Mengambil snapshot terkompresi (max 768px JPEG) dari video aktif untuk dikirim ke /api/ar-scan.
+   * Snapshot terkompresi (max 640px JPEG q0.72) -> lebih cepat diunggah & dianalisis Gemini.
    */
   const captureFrameBase64 = useCallback((): string | null => {
     const video = videoRef.current;
     if (!video || video.readyState < 2 || video.videoWidth === 0) return null;
 
-    const maxDim = 768;
+    const maxDim = 640;
     const scale = Math.min(
       1,
       maxDim / Math.max(video.videoWidth, video.videoHeight)
@@ -308,7 +510,7 @@ export function useLocalAR(options: {
     const ctx = canvas.getContext("2d");
     if (!ctx) return null;
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-    return canvas.toDataURL("image/jpeg", 0.78);
+    return canvas.toDataURL("image/jpeg", 0.72);
   }, []);
 
   /**
@@ -330,7 +532,7 @@ export function useLocalAR(options: {
         return EMPTY_SUMMARY;
       }
 
-      const detections = await model.detect(imgEl, 8, 0.42);
+      const detections = await model.detect(imgEl, 10, 0.4);
       const { summary } = analyzeLocalDetections({
         detections,
         frameWidth: w,
@@ -351,7 +553,7 @@ export function useLocalAR(options: {
     [ensureModelLoaded]
   );
 
-  // Bersihkan seluruh resource kamera & rAF saat unmount
+  // Bersihkan seluruh resource kamera, rAF, & wake lock saat unmount
   useEffect(() => {
     return () => {
       stopCamera();
@@ -366,8 +568,15 @@ export function useLocalAR(options: {
     modelStatus,
     radarSummary,
     lastVehicleSeenAt,
+    facing,
+    torchSupported,
+    torchOn,
+    lowLight,
+    detectFps,
     startCamera,
     stopCamera,
+    switchCamera,
+    toggleTorch,
     checkSceneChanged,
     captureFrameBase64,
     runLocalDetectionOnImage,

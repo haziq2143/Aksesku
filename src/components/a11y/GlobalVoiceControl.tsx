@@ -178,6 +178,10 @@ export function executeSharedGlobalVoiceCommand(input: {
           "Contoh rute tersedia di halaman Rencana Rute. Ucapkan buka rencana rute terlebih dahulu.",
         locate_me:
           "Tombol lokasi GPS tersedia di halaman Peta. Ucapkan buka peta terlebih dahulu.",
+        toggle_torch:
+          "Kontrol senter hanya tersedia di halaman AR Scanner. Ucapkan buka scanner terlebih dahulu.",
+        switch_camera:
+          "Kontrol kamera hanya tersedia di halaman AR Scanner. Ucapkan buka scanner terlebih dahulu.",
       };
       speak(
         fallbackMap[cmd.pageAction] ??
@@ -417,6 +421,8 @@ export function GlobalVoiceControl() {
           (cmd.pageAction === "start_scanner" ||
             cmd.pageAction === "scan_now" ||
             cmd.pageAction === "stop_scanner" ||
+            cmd.pageAction === "toggle_torch" ||
+            cmd.pageAction === "switch_camera" ||
             cmd.pageAction === "report_issue")
         ) {
           window.dispatchEvent(

@@ -5,12 +5,15 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { PROFILES, type ProfileApiCode } from "@/config/scoring";
 import { useLocalAR } from "@/hooks/useLocalAR";
 import {
+  buildLocalHints,
   buildLocalRadarSpeech,
   positionToIndonesian,
+  shouldAnnounceRadar,
   type ArAlertStatus,
   type ArPosition,
   type ArScanMode,
   type LocalRadarSummary,
+  type RadarAnnounceMemory,
 } from "@/lib/localDetector";
 import { SpatialVoiceAlertEngine } from "@/lib/voiceAlert";
 import { useVoiceGuide } from "@/components/a11y/VoiceGuideProvider";
@@ -104,6 +107,13 @@ export function LiveBarrierScanner({
   const profileRef = useRef<ProfileApiCode>(profile);
   const lastAiAlertAtRef = useRef<number>(0);
   const aiBackoffUntilRef = useRef<number>(0);
+  const lastAiDangerAtRef = useRef<number>(0);
+  const latestLocalSummaryRef = useRef<{
+    summary: LocalRadarSummary;
+    at: number;
+  } | null>(null);
+  const lastAnnounceRef = useRef<RadarAnnounceMemory | null>(null);
+  const lastObjectSeenAtRef = useRef<number>(0);
 
   useEffect(() => {
     modeRef.current = mode;
@@ -119,11 +129,15 @@ export function LiveBarrierScanner({
     scanNow: () => void;
     stop: () => void;
     report: () => void;
+    torch: () => void;
+    flip: () => void;
   }>({
     start: () => undefined,
     scanNow: () => undefined,
     stop: () => undefined,
     report: () => undefined,
+    torch: () => undefined,
+    flip: () => undefined,
   });
 
   // Dengarkan perintah suara "Halo AksesKu" langsung di /scanner (nyalakan kamera, pindai, hentikan, ganti mode, lapor)
@@ -155,6 +169,14 @@ export function LiveBarrierScanner({
       }
       if (detail.action === "report_issue") {
         scannerVoiceHandlersRef.current.report();
+        return;
+      }
+      if (detail.action === "toggle_torch") {
+        scannerVoiceHandlersRef.current.torch();
+        return;
+      }
+      if (detail.action === "switch_camera") {
+        scannerVoiceHandlersRef.current.flip();
       }
     }
     window.addEventListener("aksesku:scanner-voice", onScannerVoice);
@@ -194,80 +216,108 @@ export function LiveBarrierScanner({
   }, [testImageUrl]);
 
   const handleLocalSummary = useCallback((summary: LocalRadarSummary) => {
+    const now = Date.now();
     const activeMode = modeRef.current;
     const activeProfile = profileRef.current;
     const engine = voiceEngineRef.current;
-    const composed = buildLocalRadarSpeech(summary, activeMode);
+    latestLocalSummaryRef.current = { summary, at: now };
 
-    if (activeMode === "crosswalk") {
-      if (summary.hasAnyVehicle && composed) {
-        const status: ArAlertStatus =
-          summary.status === "DANGER" ? "DANGER" : "WARNING";
-        setAlertState({
-          status,
-          label: composed.label,
-          voiceAlert: composed.voiceAlert,
-          position: summary.primaryPosition,
-          barrierType: "vehicle",
-          confidence: summary.nearestObject?.score ?? 0.8,
-          source: "local",
-          updatedAt: Date.now(),
-        });
-        engine?.triggerAlert({
-          topic: composed.topic,
-          text: composed.voiceAlert,
-          status,
-          position: summary.primaryPosition,
-          profile: activeProfile,
-          mode: "crosswalk",
-        });
+    const composed = buildLocalRadarSpeech(summary, activeMode);
+    const nearest = summary.nearestObject;
+
+    // Tidak ada objek relevan -> umumkan "jalur lega" sekali setelah sebelumnya ada peringatan
+    if (!composed || !nearest) {
+      if (lastAnnounceRef.current && now - lastObjectSeenAtRef.current > 3000) {
+        lastAnnounceRef.current = null;
+        if (activeMode === "barrier" && now - lastAiAlertAtRef.current > 6000) {
+          const clearMsg = "Jalur di depan terlihat lebih lega.";
+          setAlertState({
+            status: "SAFE",
+            label: "Jalur Lebih Lega",
+            voiceAlert: clearMsg,
+            position: "center",
+            barrierType: "none",
+            confidence: 0.8,
+            source: "local",
+            updatedAt: now,
+          });
+          engine?.triggerAlert({
+            topic: "radar-clear",
+            text: clearMsg,
+            status: "SAFE",
+            position: "center",
+            profile: activeProfile,
+            mode: "barrier",
+          });
+        }
       }
       return;
     }
 
-    const aiIsFresh = Date.now() - lastAiAlertAtRef.current < 6000;
-    if (!composed || !summary.nearestObject) return;
+    lastObjectSeenAtRef.current = now;
 
-    const nearest = summary.nearestObject;
-    if (nearest.isNear) {
-      const status: ArAlertStatus = nearest.isVehicle ? "DANGER" : "WARNING";
-      setAlertState({
-        status,
-        label: composed.label,
-        voiceAlert: composed.voiceAlert,
-        position: nearest.position,
-        barrierType: nearest.isVehicle ? "vehicle" : "obstacle",
-        confidence: nearest.score,
-        source: "local",
-        updatedAt: Date.now(),
-      });
-      engine?.triggerAlert({
+    let status: ArAlertStatus;
+    if (activeMode === "crosswalk") {
+      // Di mode menyeberang, hanya kendaraan yang relevan (kondisi "kosong" ditangani interval terpisah)
+      if (!summary.hasAnyVehicle) return;
+      status = summary.status === "DANGER" ? "DANGER" : "WARNING";
+    } else if (nearest.isNear) {
+      status = nearest.isVehicle ? "DANGER" : "WARNING";
+    } else if (
+      summary.status === "WARNING" &&
+      now - lastAiAlertAtRef.current >= 6000
+    ) {
+      status = "WARNING";
+    } else {
+      return;
+    }
+
+    // Hindari re-render berulang bila kartu alert sudah menampilkan kondisi yang sama
+    setAlertState((prev) =>
+      prev.source === "local" &&
+      prev.status === status &&
+      prev.label === composed.label &&
+      prev.voiceAlert === composed.voiceAlert
+        ? prev
+        : {
+            status,
+            label: composed.label,
+            voiceAlert: composed.voiceAlert,
+            position: nearest.position,
+            barrierType: nearest.isVehicle ? "vehicle" : "obstacle",
+            confidence: nearest.score,
+            source: "local",
+            updatedAt: now,
+          }
+    );
+
+    // Ucapkan hanya saat situasi berubah / jauh lebih dekat / sudah lama (tidak mengulang-ulang kalimat sama)
+    const shouldSpeak = shouldAnnounceRadar(
+      lastAnnounceRef.current,
+      {
         topic: composed.topic,
-        text: composed.voiceAlert,
+        proximity: composed.proximity,
         status,
-        position: nearest.position,
-        profile: activeProfile,
-        mode: "barrier",
-      });
-    } else if (!aiIsFresh && summary.status === "WARNING") {
-      setAlertState({
-        status: "WARNING",
-        label: composed.label,
-        voiceAlert: composed.voiceAlert,
-        position: nearest.position,
-        barrierType: nearest.isVehicle ? "vehicle" : "obstacle",
-        confidence: nearest.score,
-        source: "local",
-        updatedAt: Date.now(),
-      });
-      engine?.triggerAlert({
+      },
+      now
+    );
+    if (!shouldSpeak) return;
+
+    const fired = engine?.triggerAlert({
+      topic: composed.topic,
+      text: composed.voiceAlert,
+      status,
+      position: nearest.position,
+      profile: activeProfile,
+      mode: activeMode,
+    });
+    if (fired) {
+      lastAnnounceRef.current = {
         topic: composed.topic,
-        text: composed.voiceAlert,
-        status: "WARNING",
-        position: nearest.position,
-        profile: activeProfile,
-        mode: "barrier",
-      });
+        proximity: composed.proximity,
+        status,
+        at: now,
+      };
     }
   }, []);
 
@@ -279,8 +329,15 @@ export function LiveBarrierScanner({
     modelStatus,
     radarSummary,
     lastVehicleSeenAt,
+    facing,
+    torchSupported,
+    torchOn,
+    lowLight,
+    detectFps,
     startCamera,
     stopCamera,
+    switchCamera,
+    toggleTorch,
     checkSceneChanged,
     captureFrameBase64,
     runLocalDetectionOnImage,
@@ -311,7 +368,9 @@ export function LiveBarrierScanner({
       const now = Date.now();
       const noVehicleRecently =
         !radarSummary.hasAnyVehicle &&
-        (lastVehicleSeenAt === null || now - lastVehicleSeenAt >= 3000);
+        (lastVehicleSeenAt === null || now - lastVehicleSeenAt >= 3000) &&
+        // AI Gemini baru saja memperingatkan WARNING/DANGER -> jangan dulu bilang "kosong"
+        now - lastAiDangerAtRef.current > 8000;
       if (noVehicleRecently) {
         const safeMsg =
           "Tidak ada kendaraan terdeteksi di depan, tetap pastikan sekitar aman sebelum menyeberang.";
@@ -380,6 +439,7 @@ export function LiveBarrierScanner({
             imageBase64,
             profile: profileRef.current,
             mode: modeRef.current,
+            localHints: buildLocalHints(latestLocalSummaryRef.current?.summary),
           }),
         });
         const json = (await res.json()) as {
@@ -398,6 +458,26 @@ export function LiveBarrierScanner({
         }
 
         const data = json.data;
+
+        // KESELAMATAN: AI tidak boleh menurunkan peringatan menjadi AMAN bila radar lokal baru saja
+        // melihat bahaya nyata (kendaraan mendekat / objek berbahaya sangat dekat).
+        const localSnap = latestLocalSummaryRef.current;
+        const localSawDanger =
+          localSnap !== null &&
+          Date.now() - localSnap.at < 2500 &&
+          (localSnap.summary.hasApproachingVehicle ||
+            localSnap.summary.status === "DANGER");
+        if (data.status !== "SAFE") {
+          lastAiDangerAtRef.current = Date.now();
+        }
+        if (data.status === "SAFE" && localSawDanger) {
+          setAiStatus("ready");
+          setAiNote(
+            "Radar lokal masih melihat potensi bahaya — hasil AI 'aman' diabaikan demi keselamatan."
+          );
+          return;
+        }
+
         lastAiAlertAtRef.current = Date.now();
         setAiStatus("ready");
         setAlertState({
@@ -609,14 +689,38 @@ export function LiveBarrierScanner({
       report: () => {
         void handleReportBarrierToMap();
       },
+      torch: () => {
+        void toggleTorch();
+      },
+      flip: () => {
+        void switchCamera();
+      },
     };
   }, [
     audioUnlocked,
     handleReportBarrierToMap,
     handleStartScan,
     stopCamera,
+    switchCamera,
+    toggleTorch,
     triggerAiScan,
   ]);
+
+  // Peringatan pencahayaan gelap (sekali per kejadian) agar pengguna menyalakan senter / pindah ke tempat lebih terang
+  useEffect(() => {
+    if (!lowLight || cameraStatus !== "active") return;
+    const text = torchSupported
+      ? "Pencahayaan terlalu gelap, hasil pindai kurang akurat. Ucapkan nyalakan senter."
+      : "Pencahayaan terlalu gelap, hasil pindai kurang akurat. Cari tempat yang lebih terang.";
+    voiceEngineRef.current?.triggerAlert({
+      topic: "low-light",
+      text,
+      status: "WARNING",
+      position: "center",
+      profile: profileRef.current,
+      mode: modeRef.current,
+    });
+  }, [cameraStatus, lowLight, torchSupported]);
 
   const style = STATUS_STYLE[alertState.status];
   const isDeafVisualPulse =
@@ -825,6 +929,62 @@ export function LiveBarrierScanner({
                   {mode === "crosswalk" ? "MENYEBERANG" : "HAMBATAN"}
                 </span>
               </span>
+            </div>
+          )}
+
+          {/* Kontrol kamera: senter & balik kamera (hanya saat kamera live aktif) */}
+          {cameraStatus === "active" && !testImageUrl && (
+            <div className="absolute right-3 top-3 z-20 flex flex-col items-end gap-2">
+              {torchSupported && (
+                <button
+                  type="button"
+                  data-voice-action="toggle_torch"
+                  aria-pressed={torchOn}
+                  onClick={() => {
+                    void toggleTorch();
+                  }}
+                  className={`inline-flex min-h-12 items-center rounded-2xl border px-3.5 text-xs font-bold backdrop-blur-md transition-colors ${
+                    torchOn
+                      ? "border-amber-300 bg-amber-400 text-slate-950"
+                      : "border-white/25 bg-slate-950/70 text-white hover:bg-slate-800"
+                  }`}
+                >
+                  {torchOn ? "Senter: Nyala" : "Senter"}
+                </button>
+              )}
+              <button
+                type="button"
+                data-voice-action="switch_camera"
+                onClick={() => {
+                  void switchCamera();
+                }}
+                className="inline-flex min-h-12 items-center rounded-2xl border border-white/25 bg-slate-950/70 px-3.5 text-xs font-bold text-white backdrop-blur-md hover:bg-slate-800"
+              >
+                {facing === "environment" ? "Pakai Kamera Depan" : "Pakai Kamera Belakang"}
+              </button>
+            </div>
+          )}
+
+          {/* Banner pencahayaan gelap */}
+          {lowLight && cameraStatus === "active" && (
+            <div
+              role="status"
+              className="absolute inset-x-3 bottom-3 z-20 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-300/70 bg-amber-950/90 px-4 py-3 text-xs font-bold text-amber-100 backdrop-blur-md"
+            >
+              <span>
+                Pencahayaan terlalu gelap — hasil pindai bisa kurang akurat.
+              </span>
+              {torchSupported && !torchOn && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    void toggleTorch();
+                  }}
+                  className="inline-flex min-h-11 items-center rounded-xl bg-amber-400 px-3.5 text-xs font-black text-slate-950 hover:bg-amber-300"
+                >
+                  Nyalakan Senter
+                </button>
+              )}
             </div>
           )}
 
@@ -1053,7 +1213,7 @@ export function LiveBarrierScanner({
                 Radar Objek Lokal ({radarSummary.objects.length})
               </h3>
               <span className="text-[11px] font-bold text-slate-400">
-                COCO-SSD 30fps
+                                {`COCO-SSD · ${detectFps > 0 ? `${detectFps} fps` : "siap"}`}
               </span>
             </div>
             {radarSummary.objects.length === 0 ? (
