@@ -73,9 +73,19 @@ export class SpatialVoiceAlertEngine {
       }
     }
 
-    if ("speechSynthesis" in window) {
+    if ("speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined") {
       window.speechSynthesis.getVoices();
       window.speechSynthesis.resume();
+      // Prime speechSynthesis di dalam gesture klik agar Android Chrome & Safari iOS
+      // mengizinkan pembacaan suara otomatis dari loop radar kamera
+      try {
+        const primer = new SpeechSynthesisUtterance(" ");
+        primer.volume = 0;
+        primer.lang = "id-ID";
+        window.speechSynthesis.speak(primer);
+      } catch {
+        // Abaikan
+      }
     }
   }
 

@@ -100,6 +100,7 @@ export function LiveBarrierScanner({
   const modeRef = useRef<ArScanMode>(mode);
   const profileRef = useRef<ProfileApiCode>(profile);
   const lastAiAlertAtRef = useRef<number>(0);
+  const aiBackoffUntilRef = useRef<number>(0);
 
   useEffect(() => {
     modeRef.current = mode;
@@ -225,15 +226,26 @@ export function LiveBarrierScanner({
     } else if (!aiIsFresh && summary.nearestObject && summary.status === "WARNING") {
       const obj = summary.nearestObject;
       const dirText = positionToIndonesian(obj.position);
+      const voiceMsg = obj.isVehicle
+        ? `Hati-hati, ada ${obj.labelId.toLowerCase()} di ${dirText}.`
+        : `Terdeteksi ${obj.labelId.toLowerCase()} di ${dirText}.`;
       setAlertState({
         status: "WARNING",
         label: `${obj.labelId} di ${dirText}`,
-        voiceAlert: `Terdeteksi ${obj.labelId.toLowerCase()} di ${dirText}.`,
+        voiceAlert: voiceMsg,
         position: obj.position,
-        barrierType: "obstacle",
+        barrierType: obj.isVehicle ? "vehicle" : "obstacle",
         confidence: obj.score,
         source: "local",
         updatedAt: Date.now(),
+      });
+      engine?.triggerAlert({
+        topic: `local-warn-${obj.rawClass}-${obj.position}`,
+        text: voiceMsg,
+        status: "WARNING",
+        position: obj.position,
+        profile: activeProfile,
+        mode: "barrier",
       });
     }
   }, []);
@@ -342,8 +354,9 @@ export function LiveBarrierScanner({
 
         if (json.fallback || !json.data) {
           setAiStatus("fallback");
+          aiBackoffUntilRef.current = Date.now() + 30_000;
           setAiNote(
-            json.reason ?? "Mode radar lokal aktif (AI sementara istirahat)."
+            json.reason ?? "Mode radar lokal aktif (AI sementara istirahat 30 dtk)."
           );
           return;
         }
@@ -381,14 +394,15 @@ export function LiveBarrierScanner({
     [captureFrameBase64, captureTestImageBase64, testImageUrl]
   );
 
-  // Polling otomatis AI Gemini setiap 4,5 detik HANYA jika adegan kamera berubah
+  // Polling otomatis AI Gemini setiap 12 detik HANYA jika adegan benar-benar berpindah (hemat kuota Free Tier)
   useEffect(() => {
     if (cameraStatus !== "active" || testImageUrl) return;
     const timer = window.setInterval(() => {
       if (aiInFlightRef.current) return;
-      if (!checkSceneChanged(0.08)) return;
+      if (Date.now() < aiBackoffUntilRef.current) return;
+      if (!checkSceneChanged(0.18)) return;
       void triggerAiScan({ manual: false });
-    }, 4500);
+    }, 12_000);
     return () => window.clearInterval(timer);
   }, [cameraStatus, checkSceneChanged, testImageUrl, triggerAiScan]);
 

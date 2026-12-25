@@ -238,11 +238,9 @@ export async function analyzeArFrameWithGemini(input: {
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       if (/429|quota|rate|resource_exhausted/i.test(msg)) {
-        return {
-          ok: false,
-          fallback: true,
-          reason: "Kuota AI sementara penuh (429), menggunakan radar lokal.",
-        };
+        // Coba model cadangan berikutnya (tiap model punya kuota RPM sendiri)
+        lastReason = "Kuota AI sementara penuh (429), menggunakan radar lokal.";
+        continue;
       }
       if (/timeout/i.test(msg)) {
         lastReason = "Waktu respons AI habis, melanjutkan mode radar lokal.";

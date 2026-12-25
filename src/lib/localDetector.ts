@@ -230,7 +230,7 @@ export function analyzeLocalDetections(input: {
     primaryPosition = nearestObject.position;
     if (nearestObject.isNear) {
       status = nearestObject.isVehicle ? "DANGER" : "WARNING";
-    } else if (nearestObject.areaRatio > 0.16) {
+    } else if (nearestObject.isVehicle || nearestObject.areaRatio >= 0.08) {
       status = "WARNING";
     }
   }
