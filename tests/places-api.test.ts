@@ -6,6 +6,11 @@ import {
   parsePlacesQuery,
   toPlaceMarker,
 } from "@/server/places/places-query-schema";
+import {
+  computePlaceNameSimilarity,
+  pickBestPlaceSuggestion,
+  tokenizePlaceSearchQuery,
+} from "@/server/places/list-places";
 
 describe("GET /api/places query validation", () => {
   it("defaults to wheelchair profile and limit 100 when empty", () => {
@@ -105,6 +110,45 @@ describe("GET /api/places query validation", () => {
     expect(
       parsePlacesQuery(new URLSearchParams({ page: "2", pageSize: "100" })).ok
     ).toBe(true);
+  });
+
+  it("menokenisasi kata pencarian dengan tanda hubung dan duplikat (mis. 'alun alun' -> ['alun'])", () => {
+    expect(tokenizePlaceSearchQuery("alun alun")).toEqual(["alun"]);
+    expect(tokenizePlaceSearchQuery("Alun-Alun Cilegon")).toEqual([
+      "Alun",
+      "Cilegon",
+    ]);
+    expect(tokenizePlaceSearchQuery("  rsud, kota/cilegon  ")).toEqual([
+      "rsud",
+      "kota",
+      "cilegon",
+    ]);
+    expect(tokenizePlaceSearchQuery("   ")).toEqual([]);
+  });
+
+  it("menyarankan tempat mirip untuk typo/salah dengar STT dan mengembalikan null bila tidak mirip", () => {
+    const candidates = [
+      { id: "p1", name: "Alun-Alun Cilegon" },
+      { id: "p2", name: "Stasiun Cilegon" },
+      { id: "p3", name: "RS Kurnia Cilegon" },
+    ];
+
+    expect(computePlaceNameSimilarity("alum alun", "Alun-Alun Cilegon")).toBeGreaterThanOrEqual(0.75);
+    expect(pickBestPlaceSuggestion("alum alun", candidates)).toMatchObject({
+      id: "p1",
+      name: "Alun-Alun Cilegon",
+    });
+    expect(pickBestPlaceSuggestion("stasiung cilegon", candidates)).toMatchObject({
+      id: "p2",
+      name: "Stasiun Cilegon",
+    });
+    expect(pickBestPlaceSuggestion("rs kurniaa", candidates)).toMatchObject({
+      id: "p3",
+      name: "RS Kurnia Cilegon",
+    });
+    // Tidak mirip sama sekali -> tidak boleh tampilkan Did You Mean
+    expect(pickBestPlaceSuggestion("kopi kenangan", candidates)).toBeNull();
+    expect(pickBestPlaceSuggestion("xyzabc", candidates)).toBeNull();
   });
 });
 

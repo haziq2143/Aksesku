@@ -1,0 +1,1175 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import {
+  extractWakeWordCommand,
+  isLikelyTtsEcho,
+  parseVoiceConciergeCommand,
+  type ParsedVoiceCommand,
+} from "@/lib/voice-concierge";
+import { playVoiceChime } from "@/lib/voice-chime";
+import { useVoiceGuide } from "./VoiceGuideProvider";
+
+type BrowserSpeechRecognition = {
+  lang: string;
+  interimResults: boolean;
+  continuous: boolean;
+  maxAlternatives: number;
+  start: () => void;
+  stop: () => void;
+  abort: () => void;
+  onstart: (() => void) | null;
+  onend: (() => void) | null;
+  onerror: ((event: { error?: string }) => void) | null;
+  onresult:
+    | ((event: {
+        resultIndex?: number;
+        results: ArrayLike<
+          ArrayLike<{ transcript?: string }> & { isFinal?: boolean }
+        >;
+      }) => void)
+    | null;
+};
+
+type SpeechRecognitionCtor = new () => BrowserSpeechRecognition;
+
+const STANDBY_STORAGE_KEY = "aksesku_voice_standby_enabled";
+
+function getSpeechRecognitionCtor(): SpeechRecognitionCtor | null {
+  if (typeof window === "undefined") return null;
+  const win = window as unknown as {
+    SpeechRecognition?: SpeechRecognitionCtor;
+    webkitSpeechRecognition?: SpeechRecognitionCtor;
+  };
+  return win.SpeechRecognition ?? win.webkitSpeechRecognition ?? null;
+}
+
+function isMobileDevice(): boolean {
+  if (typeof navigator === "undefined") return false;
+  return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+}
+
+function findInteractiveElementByVoiceLabel(query: string): HTMLElement | null {
+  if (typeof document === "undefined") return null;
+  const needle = query
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!needle) return null;
+
+  const candidates = Array.from(
+    document.querySelectorAll<HTMLElement>(
+      'button, a[href], [role="tab"], [role="radio"], [role="button"], summary'
+    )
+  ).filter((el) => {
+    if (el.closest('[data-voice-skip="true"]')) return false;
+    if ((el as HTMLButtonElement).disabled) return false;
+    const rect = el.getBoundingClientRect();
+    return rect.width > 0 && rect.height > 0;
+  });
+
+  let bestEl: HTMLElement | null = null;
+  let bestScore = 0;
+
+  for (const el of candidates) {
+    const label = (
+      el.getAttribute("aria-label") ||
+      el.textContent ||
+      el.getAttribute("title") ||
+      ""
+    )
+      .toLowerCase()
+      .replace(/[^a-z0-9\s]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (!label) continue;
+
+    let score = 0;
+    if (label === needle) score = 100;
+    else if (label.startsWith(needle)) score = 85;
+    else if (label.includes(needle)) score = 70;
+    else {
+      const words = needle.split(" ").filter((w) => w.length >= 2);
+      if (words.length > 0 && words.every((w) => label.includes(w))) {
+        score = 60;
+      }
+    }
+
+    if (score > bestScore) {
+      bestScore = score;
+      bestEl = el;
+    }
+  }
+
+  return bestEl;
+}
+
+export function executeSharedGlobalVoiceCommand(input: {
+  cmd: ParsedVoiceCommand;
+  router: ReturnType<typeof useRouter>;
+  speak: (text: string, options?: { force?: boolean }) => void;
+  stop: () => void;
+  toggleEnabled: () => void;
+}): boolean {
+  const { cmd, router, speak, stop, toggleEnabled } = input;
+
+  if (cmd.action === "stop_speaking") {
+    stop();
+    return true;
+  }
+
+  if (cmd.action === "toggle_voice_guide") {
+    toggleEnabled();
+    return true;
+  }
+
+  if (cmd.action === "go_back") {
+    speak(cmd.summaryText, { force: true });
+    router.back();
+    return true;
+  }
+
+  if (cmd.action === "navigate" && cmd.targetPath) {
+    speak(cmd.summaryText, { force: true });
+    router.push(cmd.targetPath);
+    return true;
+  }
+
+  if (cmd.action === "open_route") {
+    speak(cmd.summaryText, { force: true });
+    router.push(`/route${cmd.profile ? `?profile=${cmd.profile}` : ""}`);
+    return true;
+  }
+
+  if (cmd.action === "scroll") {
+    const reduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const behavior: ScrollBehavior = reduced ? "auto" : "smooth";
+    if (cmd.scrollDirection === "top") {
+      window.scrollTo({ top: 0, behavior });
+    } else if (cmd.scrollDirection === "up") {
+      window.scrollBy({ top: -Math.round(window.innerHeight * 0.72), behavior });
+    } else {
+      window.scrollBy({ top: Math.round(window.innerHeight * 0.72), behavior });
+    }
+    speak(cmd.summaryText, { force: true });
+    return true;
+  }
+
+  if (cmd.action === "read_page") {
+    const readBtn = document.querySelector<HTMLButtonElement>(
+      '[data-voice-read-page="true"]'
+    );
+    if (readBtn) {
+      readBtn.click();
+      return true;
+    }
+    const h1 = document.querySelector("h1")?.textContent?.trim();
+    const firstPara = document.querySelector("main p")?.textContent?.trim();
+    const sectionHeadings = Array.from(document.querySelectorAll("main h2"))
+      .map((el) => el.textContent?.trim())
+      .filter((t): t is string => Boolean(t))
+      .slice(0, 4);
+    const parts = [h1, firstPara];
+    if (sectionHeadings.length > 0) {
+      parts.push(`Bagian di halaman ini: ${sectionHeadings.join(", ")}.`);
+    }
+    const fallbackText = parts.filter(Boolean).join(". ");
+    speak(
+      fallbackText ||
+        "Halaman AksesKu aktif. Sebutkan perintah seperti buka peta, buka scanner, atau klik nama tombol.",
+      { force: true }
+    );
+    return true;
+  }
+
+  if (cmd.action === "click_element" && cmd.query) {
+    const matched = findInteractiveElementByVoiceLabel(cmd.query);
+    if (matched) {
+      const label = (
+        matched.getAttribute("aria-label") ||
+        matched.textContent ||
+        cmd.query
+      )
+        .replace(/\s+/g, " ")
+        .trim()
+        .slice(0, 60);
+      matched.scrollIntoView({ behavior: "smooth", block: "center" });
+      matched.focus();
+      matched.click();
+      speak(`Menekan ${label}.`, { force: true });
+    } else {
+      speak(
+        `Tombol atau menu "${cmd.query}" tidak ditemukan di halaman ini.`,
+        { force: true }
+      );
+    }
+    return true;
+  }
+
+  if (cmd.action === "set_profile" && cmd.profile) {
+    const profileBtn = document.querySelector<HTMLButtonElement>(
+      `[data-voice-profile="${cmd.profile}"]`
+    );
+    if (profileBtn) {
+      profileBtn.click();
+      speak(cmd.summaryText, { force: true });
+    } else {
+      speak(
+        "Pemilih profil tersedia di halaman Peta, Rincian Tempat, atau Rencana Rute.",
+        { force: true }
+      );
+    }
+    return true;
+  }
+
+  if (cmd.action === "add_stop_by_name" && cmd.query) {
+    if (typeof window !== "undefined" && window.location.pathname === "/route") {
+      window.dispatchEvent(
+        new CustomEvent("aksesku:route-voice", { detail: cmd })
+      );
+      return true;
+    }
+    try {
+      window.sessionStorage.setItem("aksesku_pending_route_query", cmd.query);
+    } catch {
+      // Abaikan
+    }
+    speak(
+      `Membuka Rencana Rute dan mencari ${cmd.query} untuk ditambahkan.`,
+      { force: true }
+    );
+    router.push("/route");
+    return true;
+  }
+
+  if (cmd.action === "page_action" && cmd.pageAction) {
+    const target =
+      document.querySelector<HTMLElement>(
+        `[data-voice-action="${cmd.pageAction}"]`
+      ) ??
+      (cmd.pageAction === "submit_form"
+        ? document.querySelector<HTMLButtonElement>('main button[type="submit"]')
+        : null);
+    if (target) {
+      target.scrollIntoView({ behavior: "smooth", block: "center" });
+      target.click();
+      target.focus();
+      speak(cmd.summaryText, { force: true });
+    } else {
+      const fallbackMap: Record<string, string> = {
+        open_detail:
+          "Pilih atau cari satu tempat di peta terlebih dahulu sebelum membuka rincian.",
+        add_to_route:
+          "Buka halaman detail tempat atau pilih satu lokasi di peta untuk menambahkannya ke rute.",
+        open_google_maps:
+          "Petunjuk arah Google Maps tersedia di halaman detail tempat atau setelah memilih minimal dua titik di Rencana Rute.",
+        load_sample_route:
+          "Contoh rute tersedia di halaman Rencana Rute. Ucapkan buka rencana rute terlebih dahulu.",
+        locate_me:
+          "Tombol lokasi GPS tersedia di halaman Peta. Ucapkan buka peta terlebih dahulu.",
+        toggle_torch:
+          "Kontrol senter hanya tersedia di halaman AR Scanner. Ucapkan buka scanner terlebih dahulu.",
+        switch_camera:
+          "Kontrol kamera hanya tersedia di halaman AR Scanner. Ucapkan buka scanner terlebih dahulu.",
+        analyze_photo:
+          "Tombol Analisis Otomatis tersedia di halaman formulir penilaian checklist.",
+        submit_form:
+          "Tidak ada formulir yang bisa dikirim di halaman ini.",
+      };
+      speak(
+        fallbackMap[cmd.pageAction] ??
+          "Aksi ini hanya tersedia di halaman detail fasilitas. Buka salah satu tempat di peta terlebih dahulu.",
+        { force: true }
+      );
+    }
+    return true;
+  }
+
+  return false;
+}
+
+/**
+ * Kendali Suara Global + Mode Siaga Wake-Word ("Halo AksesKu" / "Oke AksesKu").
+ * - Sekali dinyalakan, mikrofon menyimak secara pasif tanpa perlu klik lagi.
+ * - Dilengkapi anti-echo (mengabaikan input saat TTS sedang berbicara).
+ */
+export function GlobalVoiceControl() {
+  const pathname = usePathname();
+  const router = useRouter();
+  const { speaking, lastSpokenText, speak, stop, toggleEnabled } = useVoiceGuide();
+
+  const [standbyEnabled, setStandbyEnabled] = useState(false);
+  const [isArmed, setIsArmed] = useState(false);
+  const [scannerCameraActive, setScannerCameraActive] = useState(false);
+  const [interimText, setInterimText] = useState<string | null>(null);
+  const [statusText, setStatusText] = useState<string | null>(null);
+  const [textModeOpen, setTextModeOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [textInput, setTextInput] = useState("");
+
+  const standbyRef = useRef<BrowserSpeechRecognition | null>(null);
+  const standbyWantedRef = useRef(false);
+  const speakingRef = useRef(false);
+  const lastSpokenTextRef = useRef("");
+  const armedUntilRef = useRef<number>(0);
+  const armedTimerRef = useRef<number | null>(null);
+  const wakeGraceUntilRef = useRef<number>(0);
+  const errorStreakRef = useRef<number>(0);
+
+  const isMapPage = pathname === "/map";
+  const isRoutePage = pathname === "/route";
+  const isScannerPage = pathname === "/scanner";
+
+  const setArmedWindow = useCallback((durationMs: number) => {
+    if (armedTimerRef.current !== null) {
+      window.clearTimeout(armedTimerRef.current);
+      armedTimerRef.current = null;
+    }
+    if (durationMs <= 0) {
+      armedUntilRef.current = 0;
+      setIsArmed(false);
+      setInterimText(null);
+      return;
+    }
+    armedUntilRef.current = Date.now() + durationMs;
+    setIsArmed(true);
+    armedTimerRef.current = window.setTimeout(() => {
+      armedTimerRef.current = null;
+      if (Date.now() >= armedUntilRef.current) {
+        setIsArmed(false);
+        setInterimText(null);
+      }
+    }, durationMs + 50);
+  }, []);
+
+  // Pulihkan Mode Siaga "Halo AksesKu" otomatis jika sebelumnya aktif pada sesi tab ini
+  // Pintasan Alt+M pada halaman non-/map untuk menyalakan/mematikan Mode Siaga "Halo AksesKu"
+  useEffect(() => {
+    const Ctor = getSpeechRecognitionCtor();
+    if (!Ctor) return;
+    try {
+      if (window.sessionStorage.getItem(STANDBY_STORAGE_KEY) === "1") {
+        standbyWantedRef.current = true;
+        const timer = window.setTimeout(() => {
+          setStandbyEnabled(true);
+        }, 0);
+        return () => window.clearTimeout(timer);
+      }
+    } catch {
+      // Abaikan
+    }
+  }, []);
+
+  // Pintasan Alt+M pada halaman non-/map untuk menyalakan/mematikan Mode Siaga "Halo AksesKu"
+  useEffect(() => {
+    return () => {
+      if (armedTimerRef.current !== null) {
+        window.clearTimeout(armedTimerRef.current);
+      }
+    };
+  }, []);
+
+  // Pintasan Alt+M pada halaman non-/map untuk menyalakan/mematikan Mode Siaga "Halo AksesKu"
+  useEffect(() => {
+    speakingRef.current = speaking;
+  }, [speaking]);
+
+  // Pintasan Alt+M pada halaman non-/map untuk menyalakan/mematikan Mode Siaga "Halo AksesKu"
+  useEffect(() => {
+    lastSpokenTextRef.current = lastSpokenText;
+  }, [lastSpokenText]);
+
+  // Tutup otomatis notifikasi transkrip setelah 6,5 detik agar layar HP tetap lega
+  // Pintasan Alt+M pada halaman non-/map untuk menyalakan/mematikan Mode Siaga "Halo AksesKu"
+  useEffect(() => {
+    if (!statusText) return;
+    const timer = window.setTimeout(() => {
+      setStatusText(null);
+    }, 6500);
+    return () => window.clearTimeout(timer);
+  }, [statusText]);
+
+  // Dengarkan status kamera aktif dari AR Scanner agar tidak berebut Audio Focus di HP
+  useEffect(() => {
+    function onScannerCameraActive(event: Event) {
+      const custom = event as CustomEvent<{ active?: boolean }>;
+      setScannerCameraActive(Boolean(custom.detail?.active));
+    }
+    window.addEventListener(
+      "aksesku:scanner-camera-active",
+      onScannerCameraActive
+    );
+    return () =>
+      window.removeEventListener(
+        "aksesku:scanner-camera-active",
+        onScannerCameraActive
+      );
+  }, []);
+
+  // Izinkan halaman (/map atau /route) membuka jendela dengar singkat (mis. menunggu jawaban "Ya" untuk saran "Apakah yang dimaksud")
+  // Pintasan Alt+M pada halaman non-/map untuk menyalakan/mematikan Mode Siaga "Halo AksesKu"
+  useEffect(() => {
+    function onArmVoice(event: Event) {
+      const custom = event as CustomEvent<{ durationMs?: number }>;
+      const duration = custom.detail?.durationMs ?? 10000;
+      setArmedWindow(duration);
+    }
+    window.addEventListener("aksesku:voice-arm", onArmVoice);
+    return () => window.removeEventListener("aksesku:voice-arm", onArmVoice);
+  }, [setArmedWindow]);
+
+  const disableStandby = useCallback(() => {
+    standbyWantedRef.current = false;
+    setStandbyEnabled(false);
+    try {
+      window.sessionStorage.removeItem(STANDBY_STORAGE_KEY);
+    } catch {
+      // Abaikan
+    }
+    try {
+      standbyRef.current?.abort();
+    } catch {
+      // Abaikan
+    }
+    standbyRef.current = null;
+  }, []);
+
+  const handleParsedCommand = useCallback(
+    (cmd: ParsedVoiceCommand) => {
+      if (cmd.action === "stop_standby") {
+        disableStandby();
+        setArmedWindow(0);
+        speak(cmd.summaryText, { force: true });
+        return;
+      }
+
+      if (cmd.action === "voice_help") {
+        setTextModeOpen(false);
+        setHelpOpen(true);
+        speak(cmd.summaryText, { force: true });
+        return;
+      }
+
+      if (cmd.action === "dismiss") {
+        setHelpOpen(false);
+        setTextModeOpen(false);
+        setStatusText(null);
+        window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+        speak(cmd.summaryText, { force: true });
+        return;
+      }
+
+      // Jika sedang di /map, delegasikan perintah peta & tempat langsung ke AccessibilityMapExplorer
+      if (
+        isMapPage &&
+        (cmd.action === "search" ||
+          cmd.action === "toggle_heatmap" ||
+          cmd.action === "reset" ||
+          cmd.action === "set_profile" ||
+          cmd.action === "confirm_suggestion" ||
+          (cmd.action === "page_action" &&
+            (cmd.pageAction === "open_detail" ||
+              cmd.pageAction === "add_to_route")))
+      ) {
+        window.dispatchEvent(
+          new CustomEvent("aksesku:voice-command", { detail: cmd })
+        );
+        return;
+      }
+
+      // Jika sedang di /route, tangani pencarian, tambah tujuan, konfirmasi saran, dan kosongkan rute langsung di halaman /route (jangan lempar ke /map)
+      if (
+        isRoutePage &&
+        (cmd.action === "search" ||
+          cmd.action === "reset" ||
+          cmd.action === "add_stop_by_name" ||
+          cmd.action === "confirm_suggestion" ||
+          (cmd.action === "page_action" && cmd.pageAction === "add_first_stop"))
+      ) {
+        window.dispatchEvent(
+          new CustomEvent("aksesku:route-voice", { detail: cmd })
+        );
+        return;
+      }
+
+      // Jika sedang di /scanner, delegasikan semua perintah kamera, pindai, mode, dan laporan langsung ke LiveBarrierScanner
+      if (isScannerPage) {
+        if (
+          cmd.action === "navigate" &&
+          cmd.targetPath?.startsWith("/scanner")
+        ) {
+          const nextMode = cmd.targetPath.includes("mode=crosswalk")
+            ? "crosswalk"
+            : "barrier";
+          window.dispatchEvent(
+            new CustomEvent("aksesku:scanner-voice", {
+              detail: { action: "set_mode", mode: nextMode },
+            })
+          );
+          speak(cmd.summaryText, { force: true });
+          return;
+        }
+        if (
+          cmd.action === "page_action" &&
+          (cmd.pageAction === "start_scanner" ||
+            cmd.pageAction === "scan_now" ||
+            cmd.pageAction === "stop_scanner" ||
+            cmd.pageAction === "toggle_torch" ||
+            cmd.pageAction === "switch_camera" ||
+            cmd.pageAction === "report_issue")
+        ) {
+          window.dispatchEvent(
+            new CustomEvent("aksesku:scanner-voice", {
+              detail: { action: cmd.pageAction },
+            })
+          );
+          if (cmd.pageAction !== "start_scanner") {
+            speak(cmd.summaryText, { force: true });
+          }
+          return;
+        }
+      }
+
+      if (cmd.action === "confirm_suggestion") {
+        return;
+      }
+
+      const handled = executeSharedGlobalVoiceCommand({
+        cmd,
+        router,
+        speak,
+        stop,
+        toggleEnabled,
+      });
+      if (handled) return;
+
+      const params = new URLSearchParams();
+      if (cmd.profile) params.set("profile", cmd.profile);
+      if (cmd.category) params.set("category", cmd.category);
+      if (cmd.query) params.set("q", cmd.query);
+      params.set("voice", "1");
+      speak(`${cmd.summaryText} Membuka peta.`, { force: true });
+      router.push(`/map?${params.toString()}`);
+    },
+    [disableStandby, isMapPage, isRoutePage, isScannerPage, router, setArmedWindow, speak, stop, toggleEnabled]
+  );
+
+  // Mesin pendengar pasif Wake-Word ("Halo AksesKu" / "Oke AksesKu")
+  // Dioptimalkan khusus untuk HP Android/iOS (continuous=false, watchdog, jeda Audio Focus saat TTS)
+  // Pintasan Alt+M pada halaman non-/map untuk menyalakan/mematikan Mode Siaga "Halo AksesKu"
+  useEffect(() => {
+    if (!standbyEnabled) {
+      return;
+    }
+
+    const Ctor = getSpeechRecognitionCtor();
+    if (!Ctor) {
+      return;
+    }
+
+    const mobile = isMobileDevice();
+    // Di HP Android, mic & speaker berebut Audio Focus:
+    // 1. Jeda mic saat TTS VoiceGuideProvider sedang berbicara
+    // 2. Jeda mic pasif saat kamera AR Scanner sedang aktif (kecuali pengguna tap manual isArmed=true) agar suara peringatan bahaya AR terdengar lantang!
+    if (mobile && (speaking || (scannerCameraActive && !isArmed))) {
+      return;
+    }
+
+    let cancelled = false;
+    let restartTimer: number | null = null;
+    let watchdogTimer: number | null = null;
+    let lastWakeInterimAt = 0;
+
+    const clearTimers = () => {
+      if (restartTimer !== null) {
+        window.clearTimeout(restartTimer);
+        restartTimer = null;
+      }
+      if (watchdogTimer !== null) {
+        window.clearTimeout(watchdogTimer);
+        watchdogTimer = null;
+      }
+    };
+
+    const startLoop = () => {
+      if (cancelled || !standbyWantedRef.current) return;
+      if (mobile && speakingRef.current) return;
+
+      clearTimers();
+      const rec = new Ctor();
+      rec.lang = "id-ID";
+      // Chrome Android sering macet/freeze pada continuous=true; mode single-utterance + auto-restart jauh lebih stabil di HP!
+      rec.continuous = !mobile;
+      rec.interimResults = true;
+      rec.maxAlternatives = 1;
+
+      const resetWatchdog = () => {
+        if (watchdogTimer !== null) {
+          window.clearTimeout(watchdogTimer);
+        }
+        // Jika sesi SpeechRecognition menggantung >14 detik di HP tanpa event, paksa restart bersih
+        watchdogTimer = window.setTimeout(() => {
+          if (!cancelled && standbyWantedRef.current && standbyRef.current === rec) {
+            try {
+              rec.abort();
+            } catch {
+              // Abaikan
+            }
+          }
+        }, 14_000);
+      };
+
+      rec.onstart = () => {
+        errorStreakRef.current = 0;
+        resetWatchdog();
+      };
+
+      rec.onresult = (event) => {
+        resetWatchdog();
+        // Masa tenggang singkat 350ms setelah bunyi "Ya?" agar gema tidak memicu perintah palsu
+        if (Date.now() < wakeGraceUntilRef.current) return;
+
+        const startIdx = event.resultIndex ?? 0;
+        for (let i = startIdx; i < event.results.length; i += 1) {
+          const item = event.results[i];
+          const transcript = item?.[0]?.transcript?.trim() ?? "";
+          if (!transcript) continue;
+
+          const isFinal = item.isFinal !== false;
+
+          // Barge-In (Interupsi Suara) pada desktop saat web sedang berbicara
+          if (!mobile && speakingRef.current) {
+            if (isLikelyTtsEcho(transcript, lastSpokenTextRef.current)) {
+              continue;
+            }
+            stop();
+            speakingRef.current = false;
+            playVoiceChime("wake");
+            setArmedWindow(8000);
+            setInterimText(transcript);
+            setStatusText("Interupsi terdeteksi — mendengarkan perintahmu…");
+            if (!isFinal) {
+              return;
+            }
+          }
+
+          if (!isFinal) {
+            // Deteksi cepat wake-word pada interim agar HP langsung merespons dalam ~0,2 detik
+            const interimWake = extractWakeWordCommand(transcript);
+            if (
+              interimWake.matched &&
+              Date.now() - lastWakeInterimAt > 2500 &&
+              Date.now() > armedUntilRef.current
+            ) {
+              lastWakeInterimAt = Date.now();
+              playVoiceChime("wake");
+              setArmedWindow(8500);
+              setInterimText(interimWake.commandText || "Halo AksesKu…");
+            } else if (Date.now() <= armedUntilRef.current) {
+              setInterimText(transcript);
+            }
+            continue;
+          }
+
+          setInterimText(null);
+          const wake = extractWakeWordCommand(transcript);
+          if (wake.matched) {
+            stop();
+            if (wake.commandText.length > 0) {
+              playVoiceChime("confirm");
+              setArmedWindow(0);
+              const parsed = parseVoiceConciergeCommand(wake.commandText);
+              setStatusText(`“${transcript}” → ${parsed.summaryText}`);
+              handleParsedCommand(parsed);
+            } else {
+              // Hanya memanggil "Halo AksesKu" -> bunyi chime "ding-dong!" + jendela 8,5 detik
+              if (Date.now() - lastWakeInterimAt > 1800) {
+                playVoiceChime("wake");
+              }
+              wakeGraceUntilRef.current = Date.now() + 350;
+              setArmedWindow(8500);
+              setStatusText('Mendengarkan perintahmu… (mis. "Buka peta")');
+              if (!mobile) {
+                window.setTimeout(() => {
+                  speak("Ya?", { force: true });
+                }, 200);
+              }
+            }
+            return;
+          }
+
+          if (Date.now() <= armedUntilRef.current) {
+            stop();
+            playVoiceChime("confirm");
+            setArmedWindow(0);
+            const parsed = parseVoiceConciergeCommand(transcript);
+            setStatusText(`“${transcript}” → ${parsed.summaryText}`);
+            handleParsedCommand(parsed);
+            return;
+          }
+        }
+      };
+
+      rec.onerror = (event) => {
+        if (
+          event.error === "not-allowed" ||
+          event.error === "service-not-allowed" ||
+          event.error === "network"
+        ) {
+          standbyWantedRef.current = false;
+          setStandbyEnabled(false);
+          setArmedWindow(0);
+          try {
+            window.sessionStorage.removeItem(STANDBY_STORAGE_KEY);
+          } catch {
+            // Abaikan
+          }
+          setStatusText(
+            event.error === "network" || event.error === "service-not-allowed"
+              ? "Browser ini (mis. Opera/Brave) membatasi layanan Speech-to-Text. Gunakan Chrome/Edge untuk suara, atau tombol Aa."
+              : "Izin mikrofon ditolak browser. Aktifkan izin mic di address bar atau gunakan tombol Aa."
+          );
+          setTextModeOpen(true);
+        } else if (event.error && event.error !== "no-speech" && event.error !== "aborted") {
+          errorStreakRef.current += 1;
+        }
+      };
+
+      rec.onend = () => {
+        clearTimers();
+        standbyRef.current = null;
+        if (!cancelled && standbyWantedRef.current) {
+          // Di HP beri jeda 450ms agar Audio HAL Android sempat melepas mikrofon sebelum start ulang
+          const baseDelay = mobile ? 450 : 220;
+          const delay = Math.min(baseDelay + errorStreakRef.current * 350, 1600);
+          restartTimer = window.setTimeout(startLoop, delay);
+        }
+      };
+
+      standbyRef.current = rec;
+      try {
+        rec.start();
+        resetWatchdog();
+      } catch {
+        restartTimer = window.setTimeout(startLoop, mobile ? 900 : 600);
+      }
+    };
+
+    // Jika baru selesai TTS di HP, beri jeda 250ms sebelum membuka mic lagi
+    restartTimer = window.setTimeout(startLoop, mobile ? 250 : 0);
+
+    return () => {
+      cancelled = true;
+      clearTimers();
+      try {
+        standbyRef.current?.abort();
+      } catch {
+        // Abaikan
+      }
+      standbyRef.current = null;
+    };
+  }, [standbyEnabled, speaking, scannerCameraActive, isArmed, handleParsedCommand, setArmedWindow, speak, stop]);
+
+  const toggleStandby = useCallback(() => {
+    if (standbyEnabled) {
+      playVoiceChime("off");
+      disableStandby();
+      setStatusText("Mode Siaga Halo AksesKu dimatikan.");
+      speak("Mode siaga Halo AksesKu dimatikan.", { force: true });
+      return;
+    }
+
+    const Ctor = getSpeechRecognitionCtor();
+    if (!Ctor) {
+      setTextModeOpen(true);
+      setStatusText(
+        "Browser ini belum mendukung Mode Siaga suara. Gunakan tombol Aa untuk mengetik perintah."
+      );
+      return;
+    }
+
+    playVoiceChime("wake");
+    standbyWantedRef.current = true;
+    setStandbyEnabled(true);
+    try {
+      window.sessionStorage.setItem(STANDBY_STORAGE_KEY, "1");
+    } catch {
+      // Abaikan
+    }
+    setStatusText(
+      'Mode Siaga aktif! Ucapkan "Halo AksesKu, buka peta" atau "Oke AksesKu, bacakan halaman ini".'
+    );
+    speak("Mode siaga aktif. Silakan bicara kapan saja.", { force: true });
+  }, [disableStandby, speak, standbyEnabled]);
+
+  const handlePrimaryPillClick = useCallback(() => {
+    if (!standbyEnabled) {
+      toggleStandby();
+      return;
+    }
+    // Saat Siaga sudah aktif: 1 tap langsung membuka jendela dengar 8,5 detik (tanpa perlu ucapkan "Halo AksesKu")
+    stop();
+    playVoiceChime("wake");
+    setArmedWindow(8500);
+    setStatusText('Mendengarkan perintahmu… (mis. "Buka peta" atau "Buka scanner")');
+  }, [setArmedWindow, standbyEnabled, stop, toggleStandby]);
+  // Pintasan Alt+M pada halaman non-/map untuk menyalakan/mematikan Mode Siaga "Halo AksesKu"
+  useEffect(() => {
+    if (isMapPage) return;
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.altKey && e.key.toLowerCase() === "m") {
+        e.preventDefault();
+        toggleStandby();
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isMapPage, toggleStandby]);
+
+  function handleTextSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    const cleaned = textInput.trim();
+    if (!cleaned) return;
+    const wake = extractWakeWordCommand(cleaned);
+    const effective =
+      wake.matched && wake.commandText ? wake.commandText : cleaned;
+    const parsed = parseVoiceConciergeCommand(effective);
+    setStatusText(`“${cleaned}” → ${parsed.summaryText}`);
+    setTextInput("");
+    setTextModeOpen(false);
+    handleParsedCommand(parsed);
+  }
+
+  // Pada /map, tampilkan pill ringkas "Halo AksesKu" di kiri bawah (di atas bottom sheet di HP, tengah bawah di desktop)
+  // agar tidak bertabrakan dengan tombol Zoom/GPS di sisi kanan maupun bottom sheet daftar
+  if (isMapPage) {
+    return (
+      <div
+        data-voice-skip="true"
+        className="fixed bottom-[98px] left-3 z-[560] flex max-w-[calc(100vw-5rem)] flex-col items-start gap-2 lg:bottom-4 lg:left-1/2 lg:max-w-[360px] lg:-translate-x-1/2 lg:items-center"
+      >
+        {(interimText || statusText) && (
+          <div
+            aria-live="polite"
+            className="flex items-start gap-2 rounded-2xl border border-line-strong/80 bg-surface/95 px-3.5 py-2 text-xs font-bold text-ink shadow-float backdrop-blur-md"
+          >
+            <span className="flex-1 leading-snug">
+              {interimText ? `… ${interimText}` : statusText}
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setInterimText(null);
+                setStatusText(null);
+              }}
+              aria-label="Tutup notifikasi suara"
+              className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-canvas hover:text-ink"
+            >
+              ×
+            </button>
+          </div>
+        )}
+
+        <div className="inline-flex items-center gap-1 rounded-pill border border-line-strong/80 bg-surface/95 p-1 shadow-float backdrop-blur-md">
+          <button
+            type="button"
+            onClick={handlePrimaryPillClick}
+            aria-pressed={standbyEnabled}
+            title={
+              standbyEnabled
+                ? "Ketuk untuk langsung bicara perintah (atau ucapkan Halo AksesKu)"
+                : 'Aktifkan mode siaga "Halo AksesKu"'
+            }
+            className={`inline-flex min-h-10 items-center gap-2 rounded-pill px-3.5 text-xs font-bold transition-colors sm:text-[13px] ${
+              isArmed
+                ? "bg-amber-500 text-slate-950"
+                : standbyEnabled
+                  ? "bg-score-very text-white"
+                  : "bg-primary text-white hover:bg-primary-hover"
+            }`}
+          >
+            <span className="relative flex h-2.5 w-2.5 shrink-0 items-center justify-center">
+              {(standbyEnabled || isArmed) && (
+                <span
+                  aria-hidden="true"
+                  className={`absolute inline-flex h-full w-full animate-ping rounded-full motion-reduce:animate-none ${
+                    isArmed ? "bg-slate-950/60" : "bg-white/75"
+                  }`}
+                />
+              )}
+              <span
+                aria-hidden="true"
+                className={`relative inline-flex h-2 w-2 rounded-full ${
+                  isArmed ? "bg-slate-950" : "bg-white"
+                }`}
+              />
+            </span>
+            <span className="whitespace-nowrap sm:hidden">
+              {isArmed
+                ? "Mendengarkan…"
+                : standbyEnabled
+                  ? "Siaga Aktif"
+                  : "Halo AksesKu"}
+            </span>
+            <span className="hidden whitespace-nowrap sm:inline">
+              {isArmed
+                ? "Mendengarkan perintahmu…"
+                : standbyEnabled
+                  ? 'Siaga: "Halo AksesKu"'
+                  : 'Aktifkan "Halo AksesKu"'}
+            </span>
+          </button>
+          {standbyEnabled && (
+            <button
+              type="button"
+              onClick={toggleStandby}
+              aria-label="Matikan mode siaga Halo AksesKu"
+              title="Matikan mode siaga"
+              className="inline-flex h-10 w-9 items-center justify-center rounded-pill text-sm font-bold text-ink-muted hover:bg-canvas hover:text-ink"
+            >
+              ×
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      data-voice-skip="true"
+      className="fixed bottom-[calc(0.75rem+env(safe-area-inset-bottom))] right-3 z-[600] flex w-[min(340px,calc(100vw-1.5rem))] flex-col items-end gap-2 sm:bottom-5 sm:right-5"
+    >
+      {(interimText || statusText) && (
+        <div
+          aria-live="polite"
+          className="flex w-full items-start gap-2 rounded-2xl border border-line-strong/80 bg-surface/95 px-3.5 py-2.5 text-xs font-bold text-ink shadow-float backdrop-blur-md"
+        >
+          <span
+            aria-hidden="true"
+            className={`mt-1 h-2 w-2 shrink-0 rounded-full ${
+              isArmed
+                ? "bg-amber-500 animate-ping motion-reduce:animate-none"
+                : standbyEnabled
+                  ? "bg-score-very"
+                  : "bg-primary"
+            }`}
+          />
+          <span className="flex-1 leading-relaxed">
+            {interimText ? `… ${interimText}` : statusText}
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              setInterimText(null);
+              setStatusText(null);
+            }}
+            aria-label="Tutup notifikasi suara"
+            className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-canvas hover:text-ink"
+          >
+            ×
+          </button>
+        </div>
+      )}
+
+      {helpOpen && (
+        <div
+          role="region"
+          aria-label="Panduan perintah suara Halo AksesKu"
+          className="w-full space-y-2 rounded-2xl border border-line-strong/80 bg-surface/98 p-3.5 text-xs text-ink shadow-float backdrop-blur-md"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <p className="font-display text-sm font-bold text-ink">
+              Perintah Suara &ldquo;Halo AksesKu&rdquo;
+            </p>
+            <button
+              type="button"
+              onClick={() => setHelpOpen(false)}
+              aria-label="Tutup panduan perintah suara"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-full text-ink-muted hover:bg-canvas hover:text-ink"
+            >
+              ×
+            </button>
+          </div>
+          <ul className="space-y-1 text-[12px] leading-snug text-ink-muted">
+            <li>
+              <strong className="text-ink">&ldquo;Buka peta / scanner / rencana rute / moderasi&rdquo;</strong>
+            </li>
+            <li>
+              <strong className="text-ink">&ldquo;Cari rumah sakit di Cilegon&rdquo;</strong> ·{" "}
+              <strong className="text-ink">&ldquo;Buka rincian&rdquo;</strong> ·{" "}
+              <strong className="text-ink">&ldquo;Lokasi saya&rdquo;</strong>
+            </li>
+            <li>
+              <strong className="text-ink">&ldquo;Nyalain kamera&rdquo;</strong> ·{" "}
+              <strong className="text-ink">&ldquo;Mode menyeberang&rdquo;</strong> ·{" "}
+              <strong className="text-ink">&ldquo;Nyalakan senter&rdquo;</strong>
+            </li>
+            <li>
+              <strong className="text-ink">&ldquo;Ganti profil tunanetra / kursi roda / tuli / lansia&rdquo;</strong>
+            </li>
+            <li>
+              <strong className="text-ink">&ldquo;Klik [nama tombol apa saja]&rdquo;</strong> ·{" "}
+              <strong className="text-ink">&ldquo;Kirim formulir&rdquo;</strong> ·{" "}
+              <strong className="text-ink">&ldquo;Bacakan halaman ini&rdquo;</strong>
+            </li>
+          </ul>
+        </div>
+      )}
+
+      {textModeOpen && (
+        <form
+          onSubmit={handleTextSubmit}
+          className="flex w-full gap-1.5 rounded-2xl border border-line-strong/80 bg-surface/95 p-2 shadow-float backdrop-blur-md"
+        >
+          <input
+            type="text"
+            value={textInput}
+            onChange={(e) => setTextInput(e.target.value)}
+            placeholder='Ketik perintah… mis. "Buka peta"'
+            aria-label="Ketik perintah suara global"
+            className="min-h-10 min-w-0 flex-1 rounded-xl border border-line-strong bg-canvas px-3 text-xs text-ink"
+          />
+          <button
+            type="submit"
+            className="min-h-10 shrink-0 rounded-xl bg-primary px-3.5 text-xs font-bold text-white hover:bg-primary-hover"
+          >
+            Kirim
+          </button>
+        </form>
+      )}
+
+      <div className="inline-flex items-center gap-1 rounded-pill border border-line-strong/80 bg-surface/95 p-1.5 shadow-float backdrop-blur-md">
+        <button
+          type="button"
+          onClick={handlePrimaryPillClick}
+          aria-pressed={standbyEnabled}
+          title={
+            standbyEnabled
+              ? "Ketuk untuk langsung bicara perintah (atau ucapkan Halo AksesKu)"
+              : 'Aktifkan mode siaga terus-menerus dengan kata panggil "Halo AksesKu" (Alt+M)'
+          }
+          className={`inline-flex min-h-11 items-center gap-2 rounded-pill px-3.5 text-xs font-bold transition-colors sm:px-4 sm:text-sm ${
+            isArmed
+              ? "bg-amber-500 text-slate-950"
+              : standbyEnabled
+                ? "bg-score-very text-white"
+                : "bg-primary text-white hover:bg-primary-hover"
+          }`}
+        >
+          {standbyEnabled || isArmed ? (
+            <span className="relative flex h-3 w-3 shrink-0 items-center justify-center">
+              <span
+                aria-hidden="true"
+                className={`absolute inline-flex h-full w-full animate-ping rounded-full motion-reduce:animate-none ${
+                  isArmed ? "bg-slate-950/60" : "bg-white/75"
+                }`}
+              />
+              <span
+                aria-hidden="true"
+                className={`relative inline-flex h-2 w-2 rounded-full ${
+                  isArmed ? "bg-slate-950" : "bg-white"
+                }`}
+              />
+            </span>
+          ) : (
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              aria-hidden="true"
+              className="shrink-0"
+            >
+              <rect
+                x="9"
+                y="2.5"
+                width="6"
+                height="11"
+                rx="3"
+                stroke="currentColor"
+                strokeWidth="2.2"
+              />
+              <path
+                d="M5.5 11.5a6.5 6.5 0 0013 0M12 18v3.5M8.5 21.5h7"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+              />
+            </svg>
+          )}
+          <span className="whitespace-nowrap sm:hidden">
+            {isArmed
+              ? "Mendengarkan…"
+              : scannerCameraActive && standbyEnabled
+                ? "Suara AR Aktif"
+                : standbyEnabled
+                  ? "Siaga Aktif"
+                  : "Halo AksesKu"}
+          </span>
+          <span className="hidden whitespace-nowrap sm:inline">
+            {isArmed
+              ? "Mendengarkan…"
+              : scannerCameraActive && standbyEnabled
+                ? "Suara AR Aktif (Ketuk untuk perintah)"
+                : standbyEnabled
+                  ? 'Siaga: "Halo AksesKu"'
+                  : '"Halo AksesKu"'}
+          </span>
+        </button>
+
+        {standbyEnabled && (
+          <button
+            type="button"
+            onClick={toggleStandby}
+            aria-label="Matikan mode siaga Halo AksesKu"
+            title="Matikan mode siaga"
+            className="inline-flex h-11 w-9 items-center justify-center rounded-pill text-sm font-bold text-ink-muted hover:bg-canvas hover:text-ink"
+          >
+            ×
+          </button>
+        )}
+
+        <button
+          type="button"
+          onClick={() => {
+            setHelpOpen(false);
+            setTextModeOpen((v) => !v);
+          }}
+          aria-expanded={textModeOpen}
+          aria-label="Ketik perintah suara global"
+          title="Ketik perintah suara (alternatif mikrofon)"
+          className={`inline-flex h-11 w-10 items-center justify-center rounded-pill text-xs font-bold transition-colors ${
+            textModeOpen
+              ? "bg-primary-tint text-primary"
+              : "text-ink-muted hover:bg-canvas hover:text-ink"
+          }`}
+        >
+          Aa
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setTextModeOpen(false);
+            setHelpOpen((v) => !v);
+          }}
+          aria-expanded={helpOpen}
+          aria-label="Panduan perintah suara Halo AksesKu"
+          title="Lihat contoh perintah suara"
+          className={`inline-flex h-11 w-10 items-center justify-center rounded-pill text-sm font-bold transition-colors ${
+            helpOpen
+              ? "bg-primary-tint text-primary"
+              : "text-ink-muted hover:bg-canvas hover:text-ink"
+          }`}
+        >
+          ?
+        </button>
+      </div>
+    </div>
+  );
+}

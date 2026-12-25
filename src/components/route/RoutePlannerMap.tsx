@@ -1,0 +1,201 @@
+"use client";
+
+import { useEffect } from "react";
+import L from "leaflet";
+import {
+  MapContainer,
+  Marker,
+  Polyline,
+  Popup,
+  TileLayer,
+  useMap,
+} from "react-leaflet";
+import type { ChainOfBarriersResult } from "@/server/route/route-planner";
+
+export type RouteMapData = ChainOfBarriersResult & {
+  geometry: Array<[number, number]>;
+  routingMode: "osrm" | "direct";
+};
+
+function createNumberedStopIcon(
+  order: number,
+  color: string,
+  hasAlert: boolean
+): L.DivIcon {
+  const ring = hasAlert ? "#B33A08" : "#FFFFFF";
+  return L.divIcon({
+    className: "aksesku-pin-wrapper",
+    html: `
+      <div style="position:relative;display:flex;align-items:center;justify-content:center;width:42px;height:42px;">
+        <svg width="40" height="40" viewBox="0 0 40 40" style="filter: drop-shadow(0 4px 8px rgba(16,34,43,0.28));">
+          <circle cx="20" cy="20" r="16" fill="${color}" stroke="${ring}" stroke-width="3" />
+          <text x="20" y="25" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="14" font-weight="800">${order}</text>
+        </svg>
+      </div>
+    `,
+    iconSize: [42, 42],
+    iconAnchor: [21, 21],
+  });
+}
+
+function createCorridorAlertIcon(severity: "critical" | "moderate"): L.DivIcon {
+  const bg = severity === "critical" ? "#7C2D6B" : "#B33A08";
+  return L.divIcon({
+    className: "aksesku-pin-wrapper",
+    html: `
+      <div style="display:flex;align-items:center;justify-content:center;width:32px;height:32px;">
+        <svg width="30" height="30" viewBox="0 0 32 32" style="filter: drop-shadow(0 3px 6px rgba(16,34,43,0.32));">
+          <path d="M16 3L30 27H2L16 3Z" fill="${bg}" stroke="#FFFFFF" stroke-width="2.5" stroke-linejoin="round" />
+          <text x="16" y="23" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="13" font-weight="800">!</text>
+        </svg>
+      </div>
+    `,
+    iconSize: [32, 32],
+    iconAnchor: [16, 16],
+  });
+}
+
+function FitRouteBounds({
+  points,
+}: {
+  points: ReadonlyArray<[number, number]>;
+}) {
+  const map = useMap();
+
+  useEffect(() => {
+    if (points.length === 0) return;
+    if (points.length === 1) {
+      map.setView(points[0], 15);
+      return;
+    }
+    const bounds = L.latLngBounds(points.map(([lat, lng]) => [lat, lng]));
+    map.fitBounds(bounds, { padding: [44, 44], maxZoom: 16 });
+  }, [map, points]);
+
+  return null;
+}
+
+export function RoutePlannerMap({
+  routeData,
+  fallbackStops,
+}: {
+  routeData: RouteMapData | null;
+  fallbackStops: ReadonlyArray<{
+    id: string;
+    name: string;
+    lat: number;
+    lng: number;
+    color?: string;
+  }>;
+}) {
+  const boundsPoints: Array<[number, number]> =
+    routeData && routeData.geometry.length > 0
+      ? routeData.geometry
+      : fallbackStops.map((s) => [s.lat, s.lng]);
+
+  const defaultCenter: [number, number] =
+    boundsPoints[0] ?? [-6.0174, 106.0538];
+
+  const hasBarrier =
+    routeData?.segments.some((s) => s.status === "barrier") ?? false;
+  const hasCaution =
+    routeData?.segments.some((s) => s.status === "caution") ?? false;
+
+  const polylineColor = hasBarrier
+    ? "#7C2D6B"
+    : hasCaution
+      ? "#B33A08"
+      : "#0E5A6B";
+
+  return (
+    <MapContainer
+      center={defaultCenter}
+      zoom={14}
+      scrollWheelZoom={true}
+      className="aksesku-map-container h-full w-full z-0"
+    >
+      <TileLayer
+        attribution='&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors'
+        url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+        maxZoom={19}
+      />
+
+      <FitRouteBounds points={boundsPoints} />
+
+      {routeData && routeData.geometry.length >= 2 && (
+        <Polyline
+          positions={routeData.geometry}
+          pathOptions={{
+            color: polylineColor,
+            weight: 5,
+            opacity: 0.9,
+            dashArray: routeData.routingMode === "direct" ? "8 6" : undefined,
+          }}
+        />
+      )}
+
+      {routeData
+        ? routeData.stops.map((stop) => (
+            <Marker
+              key={`${stop.order}-${stop.id}`}
+              position={[stop.lat, stop.lng]}
+              icon={createNumberedStopIcon(
+                stop.order,
+                stop.labelToken.color,
+                stop.activeIssuesCount > 0
+              )}
+            >
+              <Popup>
+                <div className="space-y-1 text-sm">
+                  <p className="font-bold">
+                    Titik {stop.order}: {stop.name}
+                  </p>
+                  <p>
+                    Skor efektif:{" "}
+                    <strong>
+                      {stop.effectiveScore === null
+                        ? "Belum tersedia"
+                        : `${stop.effectiveScore}/100`}
+                    </strong>{" "}
+                    ({stop.labelToken.label})
+                  </p>
+                </div>
+              </Popup>
+            </Marker>
+          ))
+        : fallbackStops.map((stop, idx) => (
+            <Marker
+              key={`${idx}-${stop.id}`}
+              position={[stop.lat, stop.lng]}
+              icon={createNumberedStopIcon(
+                idx + 1,
+                stop.color ?? "#0E5A6B",
+                false
+              )}
+            >
+              <Popup>
+                <p className="text-sm font-bold">
+                  Titik {idx + 1}: {stop.name}
+                </p>
+              </Popup>
+            </Marker>
+          ))}
+
+      {routeData?.corridorAlerts.map((alert) => (
+        <Marker
+          key={`corr-${alert.id}`}
+          position={[alert.lat, alert.lng]}
+          icon={createCorridorAlertIcon(alert.severity)}
+        >
+          <Popup>
+            <div className="space-y-1 text-sm">
+              <p className="font-bold text-score-hard">{alert.title}</p>
+              <p>{alert.placeName}</p>
+              <p className="text-xs">{alert.description}</p>
+            </div>
+          </Popup>
+        </Marker>
+      ))}
+    </MapContainer>
+  );
+}

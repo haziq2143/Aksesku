@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { getCurrentUser } from "@/server/auth";
 import { getPlaceDetail } from "@/server/places/detail";
 import { PlaceDetailClient } from "@/components/places/PlaceDetailClient";
 
@@ -14,10 +15,13 @@ export default async function PlaceDetailPage({
   const { id } = await params;
   const { profile } = await searchParams;
 
-  const detail = await getPlaceDetail(id, profile);
+  const [detail, viewer] = await Promise.all([
+    getPlaceDetail(id, profile),
+    getCurrentUser().catch(() => null),
+  ]);
   if (!detail) {
     notFound();
   }
 
-  return <PlaceDetailClient data={detail} />;
+  return <PlaceDetailClient data={detail} isSignedIn={Boolean(viewer)} />;
 }

@@ -6,12 +6,17 @@ const SECURITY_HEADERS = [
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   {
     key: "Permissions-Policy",
-    value: "camera=(), microphone=(), geolocation=(self)",
+    value: "camera=(self), microphone=(self), geolocation=(self)",
   },
 ];
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  allowedDevOrigins: [
+    "*.trycloudflare.com",
+    "*.lhr.life",
+    "192.168.*.*",
+  ],
   async headers() {
     return [
       {

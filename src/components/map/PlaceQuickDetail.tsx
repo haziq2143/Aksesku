@@ -193,12 +193,14 @@ export function PlaceQuickDetail({
       <div className="flex flex-col gap-2.5 border-t border-line bg-surface p-4">
         <Link
           href={`/places/${place.id}?profile=${profile}`}
+          data-voice-action="open_detail"
           className="inline-flex min-h-12 w-full items-center justify-center rounded-control bg-primary px-5 text-base font-bold text-white hover:bg-primary-hover"
         >
           Lihat rincian lengkap
         </Link>
         <Link
           href={`/places/${place.id}/contribute`}
+          data-voice-action="contribute"
           className="inline-flex min-h-12 w-full items-center justify-center rounded-control border-2 border-primary bg-surface px-5 text-base font-bold text-primary hover:bg-primary-tint"
         >
           Nilai tempat ini

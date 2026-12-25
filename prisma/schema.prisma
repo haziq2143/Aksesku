@@ -50,6 +50,27 @@ enum ProfileCode {
   ELDERLY
 }
 
+enum IssueCategory {
+  GUIDING_BLOCK
+  RAMP_OR_ACCESS
+  ELEVATOR_OR_LIFT
+  TOILET
+  CROSSING_OR_PATH
+  OTHER
+}
+
+enum IssueSeverity {
+  CRITICAL
+  MODERATE
+}
+
+enum IssueStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  RESOLVED
+}
+
 // ============================================================================
 // Models (PRD §13 — semua ID memakai CUID string per docs/CONTRACT.md §1)
 // ============================================================================
@@ -64,8 +85,10 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  placesCreated Place[]      @relation("PlaceCreatedBy")
-  submissions   Submission[]
+  placesCreated  Place[]       @relation("PlaceCreatedBy")
+  submissions    Submission[]
+  issueReports   IssueReport[] @relation("IssueReportedBy")
+  issuesReviewed IssueReport[] @relation("IssueReviewedBy")
 }
 
 model PlaceCategory {
@@ -104,8 +127,9 @@ model Place {
   verifiedBy    String?
   verifiedAt    DateTime?
 
-  submissions Submission[]
-  scores      PlaceScore[]
+  submissions  Submission[]
+  scores       PlaceScore[]
+  issueReports IssueReport[]
 
   @@unique([osmType, osmId])
   @@index([status, latitude, longitude])
@@ -177,15 +201,20 @@ model CriterionProfileWeight {
 }
 
 model Submission {
-  id        String           @id @default(cuid())
-  placeId   String
-  place     Place            @relation(fields: [placeId], references: [id], onDelete: Cascade)
-  userId    String
-  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
-  status    SubmissionStatus @default(PENDING)
-  notes     String?
-  createdAt DateTime         @default(now())
-  updatedAt DateTime         @updatedAt
+  id              String           @id @default(cuid())
+  placeId         String
+  place           Place            @relation(fields: [placeId], references: [id], onDelete: Cascade)
+  userId          String
+  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status          SubmissionStatus @default(PENDING)
+  notes           String?
+  // Metadata opsional hasil AI Auto-Audit (Gemini Vision) untuk moderasi lapis pertama
+  aiAuditSummary  String?
+  aiPhotoQuality  String?
+  aiMatchScore    Int?
+  aiMismatchFlags Json?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
 
   answers SubmissionAnswer[]
 
@@ -222,4 +251,29 @@ model PlaceScore {
 
   @@unique([placeId, profileId])
   @@index([profileId, score])
+}
+
+model IssueReport {
+  id            String        @id @default(cuid())
+  placeId       String
+  place         Place         @relation(fields: [placeId], references: [id], onDelete: Cascade)
+  userId        String
+  user          User          @relation("IssueReportedBy", fields: [userId], references: [id], onDelete: Cascade)
+  category      IssueCategory
+  severity      IssueSeverity @default(MODERATE)
+  title         String
+  description   String
+  status        IssueStatus   @default(PENDING)
+  isTemporary   Boolean       @default(true)
+  durationHours Int?          @default(48)
+  expiresAt     DateTime?
+  reviewedById  String?
+  reviewedBy    User?         @relation("IssueReviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
+  resolvedAt    DateTime?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@index([placeId, status, expiresAt])
+  @@index([status, createdAt])
+  @@index([userId, createdAt])
 }

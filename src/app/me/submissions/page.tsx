@@ -27,7 +27,7 @@ export default async function MySubmissionsPage() {
     redirect("/login?callbackUrl=%2Fme%2Fsubmissions");
   }
 
-  const { submissions, proposedPlaces } = await getMySubmissions();
+  const { submissions, proposedPlaces, issueReports } = await getMySubmissions();
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-8 px-4 py-6 sm:px-6 lg:py-8">
@@ -196,6 +196,60 @@ export default async function MySubmissionsPage() {
                         <ChevronRightIcon size={15} />
                       </Link>
                     )}
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {/* Bagian 3: Laporan hambatan sementara */}
+      <section className="space-y-4">
+        <h2 className="font-display text-xl font-bold text-ink">
+          Laporan hambatan sementara ({issueReports.length})
+        </h2>
+
+        {issueReports.length === 0 ? (
+          <EmptyState
+            title="Belum ada laporan hambatan sementara"
+            description="Laporkan gangguan fasilitas seperti lift mati, guiding block terputus, atau trotoar dibongkar langsung dari halaman detail lokasi."
+            action={
+              <Link
+                href="/map"
+                className="inline-flex min-h-12 items-center rounded-control border-2 border-primary bg-surface px-5 text-base font-bold text-primary hover:bg-primary-tint"
+              >
+                Jelajahi fasilitas
+              </Link>
+            }
+          />
+        ) : (
+          <ul className="space-y-3">
+            {issueReports.map((issue) => (
+              <li
+                key={issue.id}
+                className="rounded-card border border-line bg-surface p-4 sm:p-5"
+              >
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="min-w-0 space-y-1">
+                    <Link
+                      href={`/places/${issue.place.id}`}
+                      className="font-display text-lg font-bold text-ink hover:text-primary hover:underline"
+                    >
+                      {issue.title}
+                    </Link>
+                    <p className="text-sm text-ink-muted">
+                      {issue.place.name} · {issue.category_label} ·{" "}
+                      {issue.severity_label} · {formatDateTime(issue.created_at)}
+                    </p>
+                    {issue.expires_at && (
+                      <p className="text-xs text-ink-muted">
+                        Berlaku s.d. {formatDateTime(issue.expires_at)}
+                      </p>
+                    )}
+                  </div>
+                  <div className="shrink-0">
+                    <StatusPill status={issue.status} />
                   </div>
                 </div>
               </li>

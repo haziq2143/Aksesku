@@ -4,7 +4,8 @@ export type ModerationStatus =
   | "pending"
   | "approved"
   | "rejected"
-  | "superseded";
+  | "superseded"
+  | "resolved";
 
 const STATUS_META: Record<
   ModerationStatus,
@@ -37,6 +38,11 @@ const STATUS_META: Record<
     className:
       "border border-dashed border-ink-muted bg-score-unavailable-tint text-ink",
     icon: "refresh",
+  },
+  resolved: {
+    label: "Sudah diperbaiki",
+    className: "border border-primary bg-primary-tint text-ink",
+    icon: "check",
   },
 };
 

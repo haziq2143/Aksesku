@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import {
   DEFAULT_PROFILE_API,
@@ -9,6 +10,14 @@ import {
   PROFILES,
   type ProfileApiCode,
 } from "@/config/scoring";
+import { computeBlindSpotHeatmap } from "@/lib/blindspot-heatmap";
+import {
+  buildVoiceConciergeReply,
+  pickBestVoicePlace,
+  type ParsedVoiceCommand,
+} from "@/lib/voice-concierge";
+import { useVoiceGuide } from "@/components/a11y/VoiceGuideProvider";
+import { executeSharedGlobalVoiceCommand } from "@/components/a11y/GlobalVoiceControl";
 import {
   Button,
   CheckIcon,
@@ -32,6 +41,7 @@ import { FloatingPlaceInspector } from "./FloatingPlaceInspector";
 import { MapLegend } from "./MapLegend";
 import { MapPlaceCard } from "./MapPlaceCard";
 import { PlaceQuickDetail } from "./PlaceQuickDetail";
+import { VoiceConciergeButton } from "./VoiceConciergeButton";
 
 const LeafletMapCanvas = dynamic(
   () =>
@@ -66,6 +76,7 @@ type PlacesApiResponse = {
     hasMore?: boolean;
     mode?: "clusters" | "markers" | "search";
     truncated?: boolean;
+    suggestion?: { id: string; name: string } | null;
   };
 };
 
@@ -88,7 +99,36 @@ export function AccessibilityMapExplorer({
   initialQuery?: string;
   user?: HeaderUser;
 }) {
+  const router = useRouter();
+  const { speak, stop, toggleEnabled } = useVoiceGuide();
   const [profile, setProfile] = useState<ProfileApiCode>(initialProfile);
+  const [showHeatmap, setShowHeatmap] = useState(false);
+  const [heatmapPanelOpen, setHeatmapPanelOpen] = useState(true);
+  const pendingVoiceCommandRef = useRef<ParsedVoiceCommand | null>(null);
+
+  // Jika masuk ke /map lewat perintah suara dari halaman lain (?voice=1), otomatis bacakan hasil terbaik
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("voice") === "1") {
+      pendingVoiceCommandRef.current = {
+        raw: initialQuery,
+        action: "search",
+        profile: initialProfile,
+        category: initialCategory || undefined,
+        query: initialQuery,
+        preferAccessible: true,
+        summaryText: "Menampilkan hasil pencarian suara.",
+      };
+      params.delete("voice");
+      const qs = params.toString();
+      window.history.replaceState(
+        null,
+        "",
+        `${window.location.pathname}${qs ? `?${qs}` : ""}${window.location.hash}`
+      );
+    }
+  }, [initialCategory, initialProfile, initialQuery]);
   const [query, setQuery] = useState(initialQuery);
   const [debouncedQuery, setDebouncedQuery] = useState(initialQuery.trim());
   const [category, setCategory] = useState(initialCategory);
@@ -190,6 +230,148 @@ export function AccessibilityMapExplorer({
     setLoadMoreError(null);
     setReloadTick((t) => t + 1);
   }, []);
+
+  const heatmapAnalysis = useMemo(
+    () =>
+      showHeatmap
+        ? computeBlindSpotHeatmap(mapItems, viewport?.zoom ?? 6)
+        : null,
+    [showHeatmap, mapItems, viewport?.zoom]
+  );
+
+  const selectedPlaceRef = useRef<MapPlaceMarker | null>(null);
+  const visiblePlacesRef = useRef<MapPlaceMarker[]>([]);
+  const profileRef = useRef<ProfileApiCode>(profile);
+  const [searchSuggestion, setSearchSuggestion] = useState<{
+    id: string;
+    name: string;
+  } | null>(null);
+  const pendingVoiceSuggestionRef = useRef<{
+    id: string;
+    name: string;
+  } | null>(null);
+
+  const handleVoiceCommand = useCallback(
+    (cmd: ParsedVoiceCommand) => {
+      if (cmd.action === "confirm_suggestion") {
+        const suggested = pendingVoiceSuggestionRef.current;
+        if (!suggested) return;
+        pendingVoiceSuggestionRef.current = null;
+        setSearchSuggestion(null);
+        const nextCmd: ParsedVoiceCommand = {
+          raw: suggested.name,
+          action: "search",
+          query: suggested.name,
+          preferAccessible: false,
+          summaryText: `Mencari ${suggested.name}.`,
+        };
+        pendingVoiceCommandRef.current = nextCmd;
+        setCategory("");
+        setQuery(suggested.name);
+        setDebouncedQuery(suggested.name);
+        setPage(1);
+        setReloadTick((t) => t + 1);
+        return;
+      }
+
+      if (cmd.action === "set_profile" && cmd.profile) {
+        setProfile(cmd.profile);
+        setPage(1);
+        speak(cmd.summaryText, { force: true });
+        return;
+      }
+
+      if (cmd.action === "page_action" && cmd.pageAction === "open_detail") {
+        const target =
+          selectedPlaceRef.current ?? visiblePlacesRef.current[0] ?? null;
+        if (!target) {
+          speak(
+            "Belum ada tempat yang dipilih di peta. Sebutkan nama tempat atau kota yang ingin dicari terlebih dahulu.",
+            { force: true }
+          );
+          return;
+        }
+        speak(`Membuka rincian ${target.name}.`, { force: true });
+        router.push(`/places/${target.id}?profile=${profileRef.current}`);
+        return;
+      }
+
+      if (cmd.action === "page_action" && cmd.pageAction === "add_to_route") {
+        const target =
+          selectedPlaceRef.current ?? visiblePlacesRef.current[0] ?? null;
+        if (!target) {
+          speak(
+            "Belum ada tempat yang dipilih untuk dimasukkan ke rencana rute.",
+            { force: true }
+          );
+          return;
+        }
+        speak(`Menambahkan ${target.name} ke rencana rute.`, { force: true });
+        router.push(`/route?profile=${profileRef.current}&add=${target.id}`);
+        return;
+      }
+
+      if (
+        executeSharedGlobalVoiceCommand({
+          cmd,
+          router,
+          speak,
+          stop,
+          toggleEnabled,
+        })
+      ) {
+        return;
+      }
+      if (cmd.action === "toggle_heatmap") {
+        setShowHeatmap((prev) => {
+          const next = !prev;
+          speak(
+            next
+              ? "Layer Zona Merah dan Blind Spot diaktifkan."
+              : "Layer Zona Merah dan Blind Spot dimatikan.",
+            { force: true }
+          );
+          return next;
+        });
+        return;
+      }
+      if (cmd.action === "reset") {
+        setQuery("");
+        setDebouncedQuery("");
+        setCategory("");
+        setPage(1);
+        setSelectedId(null);
+        speak(cmd.summaryText, { force: true });
+        return;
+      }
+
+      pendingVoiceCommandRef.current = cmd;
+      if (cmd.profile) {
+        setProfile(cmd.profile);
+      }
+      if (cmd.category !== undefined) {
+        setCategory(cmd.category);
+      }
+      setQuery(cmd.query);
+      setDebouncedQuery(cmd.query);
+      setPage(1);
+      setReloadTick((t) => t + 1);
+    },
+    [router, speak, stop, toggleEnabled]
+  );
+
+  // Dengarkan perintah suara wake-word "Halo AksesKu" saat berada di /map
+  useEffect(() => {
+    function onGlobalVoiceEvent(event: Event) {
+      const custom = event as CustomEvent<ParsedVoiceCommand>;
+      if (custom.detail) {
+        handleVoiceCommand(custom.detail);
+      }
+    }
+    window.addEventListener("aksesku:voice-command", onGlobalVoiceEvent);
+    return () =>
+      window.removeEventListener("aksesku:voice-command", onGlobalVoiceEvent);
+  }, [handleVoiceCommand]);
 
   const handleBoundsChange = useCallback((bbox: string, zoom: number) => {
     setViewport((prev) =>
@@ -301,8 +483,11 @@ export function AccessibilityMapExplorer({
           typeof json.meta?.total === "number"
             ? json.meta.total
             : nextList.length;
+        const nextSuggestion =
+          nextTotal === 0 ? (json.meta?.suggestion ?? null) : null;
 
         setMapItems(nextMapItems);
+        setSearchSuggestion(nextSuggestion);
         if (isLoadMore) {
           setListPlaces((prev) => {
             const seen = new Set(prev.map((place) => place.id));
@@ -313,15 +498,43 @@ export function AccessibilityMapExplorer({
           });
         } else {
           setListPlaces(nextList);
-          setSelectedId((prev) => {
-            if (!prev) return null;
-            const stillVisible =
-              nextList.some((place) => place.id === prev) ||
-              nextMapItems.some(
-                (item) => !isMapCluster(item) && item.id === prev
+          const pendingVoice = pendingVoiceCommandRef.current;
+          if (pendingVoice) {
+            pendingVoiceCommandRef.current = null;
+            const best = pickBestVoicePlace(
+              nextList,
+              pendingVoice.preferAccessible
+            );
+            setSelectedId(best?.id ?? null);
+            if (!best && nextSuggestion) {
+              pendingVoiceSuggestionRef.current = nextSuggestion;
+              window.dispatchEvent(
+                new CustomEvent("aksesku:voice-arm", {
+                  detail: { durationMs: 12000 },
+                })
               );
-            return stillVisible ? prev : null;
-          });
+            } else {
+              pendingVoiceSuggestionRef.current = null;
+            }
+            const reply = buildVoiceConciergeReply({
+              total: nextTotal,
+              bestPlace: best,
+              profile,
+              command: pendingVoice,
+              suggestionName: nextSuggestion?.name ?? null,
+            });
+            speak(reply, { force: true });
+          } else {
+            setSelectedId((prev) => {
+              if (!prev) return null;
+              const stillVisible =
+                nextList.some((place) => place.id === prev) ||
+                nextMapItems.some(
+                  (item) => !isMapCluster(item) && item.id === prev
+                );
+              return stillVisible ? prev : null;
+            });
+          }
         }
         setTotal(nextTotal);
         setHasMore(Boolean(json.meta?.hasMore));
@@ -362,6 +575,7 @@ export function AccessibilityMapExplorer({
     debouncedViewport,
     page,
     reloadTick,
+    speak,
   ]);
 
   const visiblePlaces = useMemo(() => {
@@ -386,6 +600,12 @@ export function AccessibilityMapExplorer({
       null
     );
   }, [listPlaces, mapItems, selectedId]);
+
+  useEffect(() => {
+    selectedPlaceRef.current = selectedPlace;
+    visiblePlacesRef.current = visiblePlaces;
+    profileRef.current = profile;
+  }, [selectedPlace, visiblePlaces, profile]);
 
   const autoFit = useMemo<MapAutoFit | null>(() => {
     if (!debouncedQuery || mapMode !== "search") return null;
@@ -639,6 +859,12 @@ export function AccessibilityMapExplorer({
               Beranda
             </Link>
             <Link
+              href={`/route?profile=${profile}`}
+              className="flex min-h-11 items-center rounded-control px-3 text-sm font-bold text-ink hover:bg-surface/70"
+            >
+              Rencana rute
+            </Link>
+            <Link
               href="/places/new"
               className="flex min-h-11 items-center rounded-control px-3 text-sm font-bold text-ink hover:bg-surface/70"
             >
@@ -719,6 +945,8 @@ export function AccessibilityMapExplorer({
             </div>
           </div>
 
+          <VoiceConciergeButton onCommand={handleVoiceCommand} />
+
           <div className="flex items-center gap-2">
             <label htmlFor="desktop-category" className="sr-only">
               Filter kategori
@@ -792,11 +1020,32 @@ export function AccessibilityMapExplorer({
           ) : visiblePlaces.length === 0 ? (
             <EmptyState
               title="Tidak ada tempat ditemukan"
-              description="Tidak ada tempat untuk pencarian ini. Coba ganti profil kebutuhan atau hapus kata kunci."
+              description={
+                searchSuggestion
+                  ? `Tidak ada hasil persis untuk "${query}". Apakah yang dimaksud "${searchSuggestion.name}"?`
+                  : "Tidak ada tempat untuk pencarian ini. Coba ganti profil kebutuhan atau hapus kata kunci."
+              }
               action={
-                <Button variant="secondary" onClick={handleClearFilters}>
-                  Hapus filter
-                </Button>
+                <div className="flex flex-wrap justify-center gap-2">
+                  {searchSuggestion && (
+                    <Button
+                      variant="primary"
+                      onClick={() => {
+                        const targetName = searchSuggestion.name;
+                        setSearchSuggestion(null);
+                        setCategory("");
+                        setQuery(targetName);
+                        setDebouncedQuery(targetName);
+                        setPage(1);
+                      }}
+                    >
+                      Cari &ldquo;{searchSuggestion.name}&rdquo;
+                    </Button>
+                  )}
+                  <Button variant="secondary" onClick={handleClearFilters}>
+                    Hapus filter
+                  </Button>
+                </div>
               }
             />
           ) : (
@@ -882,6 +1131,11 @@ export function AccessibilityMapExplorer({
                   )}
                 </div>
 
+                <VoiceConciergeButton
+                  onCommand={handleVoiceCommand}
+                  compact={true}
+                />
+
                 <button
                   ref={mobileFilterBtnRef}
                   type="button"
@@ -966,6 +1220,20 @@ export function AccessibilityMapExplorer({
                     compact={true}
                     showHeading={false}
                   />
+
+                  <button
+                    type="button"
+                    aria-pressed={showHeatmap}
+                    onClick={() => setShowHeatmap((v) => !v)}
+                    className={`flex min-h-11 w-full items-center justify-between rounded-control border px-3 text-xs font-bold transition-colors ${
+                      showHeatmap
+                        ? "border-score-hard bg-score-hard-tint text-ink"
+                        : "border-line-strong bg-surface text-ink hover:bg-canvas"
+                    }`}
+                  >
+                    <span>Layer Zona Merah / Blind Spot</span>
+                    <span>{showHeatmap ? "Aktif" : "Mati"}</span>
+                  </button>
                 </div>
               )}
 
@@ -996,7 +1264,85 @@ export function AccessibilityMapExplorer({
             autoFit={autoFit}
             showFloatingZoom={true}
             controlsBottomClass="!bottom-[98px] !right-2 sm:!right-3 lg:!bottom-7 lg:!right-4"
+            showHeatmap={showHeatmap}
+            heatmapZones={heatmapAnalysis?.zones ?? []}
           />
+
+          {/* Toggle Layer Zona Merah / Blind Spot & Ringkasan Analitik Pemda (desktop kiri atas) */}
+          <div className="pointer-events-none absolute left-4 top-4 z-[430] hidden max-w-[310px] space-y-2 lg:block">
+            <button
+              type="button"
+              aria-pressed={showHeatmap}
+              onClick={() => {
+                setShowHeatmap((v) => !v);
+                setHeatmapPanelOpen(true);
+              }}
+              className={`pointer-events-auto inline-flex min-h-11 items-center gap-2 rounded-card border px-3.5 text-sm font-bold shadow-float backdrop-blur-xs transition-colors ${
+                showHeatmap
+                  ? "border-score-hard bg-score-hard text-white"
+                  : "border-line bg-surface/95 text-ink hover:bg-primary-tint hover:text-primary"
+              }`}
+            >
+              <span
+                aria-hidden="true"
+                className={`h-2.5 w-2.5 rounded-full ${
+                  showHeatmap ? "bg-white" : "bg-score-hard"
+                }`}
+              />
+              <span>
+                {showHeatmap
+                  ? "Layer Blind Spot: Aktif"
+                  : "Layer Zona Merah / Blind Spot"}
+              </span>
+            </button>
+
+            {showHeatmap && heatmapAnalysis && heatmapPanelOpen && (
+              <div className="pointer-events-auto space-y-2.5 rounded-card border border-line bg-surface/95 p-3.5 text-xs shadow-float backdrop-blur-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="font-display text-sm font-bold text-ink">
+                    Analitik Blind Spot Wilayah
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setHeatmapPanelOpen(false)}
+                    aria-label="Sembunyikan ringkasan analitik"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-control text-ink-muted hover:bg-canvas hover:text-ink"
+                  >
+                    ×
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-3 gap-1.5 text-center">
+                  <div className="rounded-control border border-score-very bg-score-very-tint p-1.5">
+                    <p className="text-[11px] font-bold text-ink-muted">Ramah</p>
+                    <p className="font-display text-base font-bold text-ink tabular-nums">
+                      {heatmapAnalysis.summary.friendlyZones}
+                    </p>
+                  </div>
+                  <div className="rounded-control border border-score-limited bg-score-limited-tint p-1.5">
+                    <p className="text-[11px] font-bold text-ink-muted">
+                      Terbatas
+                    </p>
+                    <p className="font-display text-base font-bold text-ink tabular-nums">
+                      {heatmapAnalysis.summary.limitedZones}
+                    </p>
+                  </div>
+                  <div className="rounded-control border border-dashed border-score-hard bg-score-hard-tint p-1.5">
+                    <p className="text-[11px] font-bold text-ink-muted">
+                      Blind Spot
+                    </p>
+                    <p className="font-display text-base font-bold text-score-hard tabular-nums">
+                      {heatmapAnalysis.summary.blindSpotZones}
+                    </p>
+                  </div>
+                </div>
+
+                <p className="leading-relaxed text-ink">
+                  {heatmapAnalysis.summary.policyRecommendation}
+                </p>
+              </div>
+            )}
+          </div>
 
           {/* ZONA 4 — 2 Kartu Inspector Mengambang di kanan atas peta (desktop) */}
           {selectedPlace && (

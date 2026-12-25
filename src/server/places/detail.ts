@@ -1,14 +1,19 @@
-import { SubmissionStatus } from "@prisma/client";
+import { IssueStatus, SubmissionStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/server/auth";
 import type { ScoringSubmissionInput } from "@/server/score/ScoreService";
 import {
   buildPlaceDetailData,
   canViewPlace,
+  type ApprovedIssueRecord,
   type PlaceDetailData,
 } from "./detail-mapper";
 
-export type { CategoryScoreDto, PlaceDetailData } from "./detail-mapper";
+export type {
+  ActiveIssueDto,
+  CategoryScoreDto,
+  PlaceDetailData,
+} from "./detail-mapper";
 
 /**
  * Mengambil detail fasilitas publik dari PostgreSQL beserta skor per profil,
@@ -26,6 +31,7 @@ export async function getPlaceDetail(
     return null;
   }
 
+  const now = new Date();
   const [place, viewer] = await Promise.all([
     prisma.place.findUnique({
       where: { id: placeId },
@@ -72,6 +78,24 @@ export async function getPlaceDetail(
             },
           },
         },
+        issueReports: {
+          where: {
+            status: IssueStatus.APPROVED,
+            OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+          },
+          orderBy: { createdAt: "desc" },
+          select: {
+            id: true,
+            category: true,
+            severity: true,
+            title: true,
+            description: true,
+            isTemporary: true,
+            durationHours: true,
+            expiresAt: true,
+            createdAt: true,
+          },
+        },
       },
     }),
     getCurrentUser().catch(() => null),
@@ -101,5 +125,25 @@ export async function getPlaceDetail(
     })
   );
 
-  return buildPlaceDetailData(place, approvedSubmissions, rawProfile);
+  const approvedIssues: ApprovedIssueRecord[] = place.issueReports.map(
+    (issue) => ({
+      id: issue.id,
+      category: issue.category,
+      severity: issue.severity,
+      title: issue.title,
+      description: issue.description,
+      isTemporary: issue.isTemporary,
+      durationHours: issue.durationHours,
+      expiresAt: issue.expiresAt,
+      createdAt: issue.createdAt,
+    })
+  );
+
+  return buildPlaceDetailData(
+    place,
+    approvedSubmissions,
+    rawProfile,
+    approvedIssues,
+    now
+  );
 }

@@ -39,6 +39,32 @@ const answerApiValueSchema = z.enum(["yes", "partial", "no", "unknown"], {
   message: "Jawaban harus salah satu dari: Ya, Sebagian, Tidak, atau Tidak tahu.",
 });
 
+const aiAuditContextSchema = z
+  .object({
+    photoQuality: z.enum(["clear", "blurry", "irrelevant"]),
+    qualityReason: z.string().trim().max(320).optional(),
+    authenticityWarning: z.string().trim().max(260).nullable().optional(),
+    hazard: z
+      .object({
+        detected: z.boolean(),
+        severity: z.enum(["critical", "moderate"]),
+        title: z.string().trim().max(120),
+      })
+      .nullable()
+      .optional(),
+    detectedSummary: z.string().trim().max(480),
+    suggestions: z
+      .array(
+        z.object({
+          code: z.string().trim().max(10),
+          value: answerApiValueSchema,
+          reason: z.string().trim().max(260).optional(),
+        })
+      )
+      .max(20),
+  })
+  .optional();
+
 export const submitChecklistSchema = z
   .object({
     placeId: z
@@ -54,6 +80,7 @@ export const submitChecklistSchema = z
       .max(1000, "Catatan maksimal 1000 karakter.")
       .optional()
       .transform((val) => (val && val.length > 0 ? val : null)),
+    aiAudit: aiAuditContextSchema,
   })
   .superRefine((data, ctx) => {
     const entries = Object.entries(data.answers);

@@ -169,6 +169,18 @@ export function CinematicLanding() {
                   Peta
                 </Link>
                 <Link
+                  href="/route"
+                  className="inline-flex min-h-11 items-center rounded-control px-3 text-sm text-ink-muted hover:bg-canvas"
+                >
+                  Rencana rute
+                </Link>
+                <Link
+                  href="/scanner"
+                  className="inline-flex min-h-11 items-center rounded-control px-3 text-sm text-ink-muted hover:bg-canvas"
+                >
+                  AR Scanner
+                </Link>
+                <Link
                   href="/places/new"
                   className="inline-flex min-h-11 items-center rounded-control px-3 text-sm text-ink-muted hover:bg-canvas"
                 >
@@ -258,6 +270,24 @@ export function CinematicLanding() {
                       className="flex min-h-11 items-center rounded-control px-3.5 text-base font-bold text-ink hover:bg-canvas"
                     >
                       Peta
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      href="/route"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex min-h-11 items-center rounded-control px-3.5 text-base font-bold text-ink hover:bg-canvas"
+                    >
+                      Rencana rute
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      href="/scanner"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex min-h-11 items-center rounded-control px-3.5 text-base font-bold text-ink hover:bg-canvas"
+                    >
+                      AR Scanner
                     </Link>
                   </li>
                   <li>
@@ -384,6 +414,32 @@ export function CinematicLanding() {
                 className="inline-flex min-h-12 items-center justify-center rounded-[8px] bg-primary px-5 text-sm font-bold text-white hover:bg-primary-hover sm:min-w-32"
               >
                 Cari lokasi
+              </Link>
+            </div>
+
+            {/* Akses cepat fitur unggulan AksesKu */}
+            <div className="mx-auto mt-5 flex max-w-[820px] flex-wrap items-center justify-center gap-2">
+              <Link
+                href={`/scanner?profile=${profile}`}
+                className="inline-flex min-h-11 items-center gap-2 rounded-pill border border-line-strong bg-surface px-4 text-xs font-bold text-ink shadow-xs transition-colors hover:border-primary hover:bg-primary-tint hover:text-primary sm:text-sm"
+              >
+                <span
+                  aria-hidden="true"
+                  className="h-2 w-2 rounded-full bg-score-very"
+                />
+                <span>AR Barrier &amp; Crosswalk Scanner</span>
+              </Link>
+              <Link
+                href={`/route?profile=${profile}`}
+                className="inline-flex min-h-11 items-center gap-2 rounded-pill border border-line-strong bg-surface px-4 text-xs font-bold text-ink shadow-xs transition-colors hover:border-primary hover:bg-primary-tint hover:text-primary sm:text-sm"
+              >
+                <span>Rencana Rute Multi-Titik</span>
+              </Link>
+              <Link
+                href={`/map?profile=${profile}`}
+                className="inline-flex min-h-11 items-center gap-2 rounded-pill border border-line-strong bg-surface px-4 text-xs font-bold text-ink shadow-xs transition-colors hover:border-primary hover:bg-primary-tint hover:text-primary sm:text-sm"
+              >
+                <span>Peta &amp; Layer Zona Merah</span>
               </Link>
             </div>
           </section>
