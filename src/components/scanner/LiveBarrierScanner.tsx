@@ -275,6 +275,21 @@ export function LiveBarrierScanner({
     onLocalSummary: handleLocalSummary,
   });
 
+  // Beri tahu GlobalVoiceControl saat kamera AR aktif agar mic pasif di HP memberi Audio Focus penuh ke suara peringatan AR
+  useEffect(() => {
+    const active = cameraStatus === "active";
+    window.dispatchEvent(
+      new CustomEvent("aksesku:scanner-camera-active", { detail: { active } })
+    );
+    return () => {
+      window.dispatchEvent(
+        new CustomEvent("aksesku:scanner-camera-active", {
+          detail: { active: false },
+        })
+      );
+    };
+  }, [cameraStatus]);
+
   // Logika Mode Menyeberang: tidak ada kendaraan >3 detik -> SAFE + pengingat faktual
   useEffect(() => {
     if (mode !== "crosswalk" || cameraStatus !== "active") return;

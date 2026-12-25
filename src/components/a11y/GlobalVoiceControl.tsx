@@ -203,6 +203,7 @@ export function GlobalVoiceControl() {
 
   const [standbyEnabled, setStandbyEnabled] = useState(false);
   const [isArmed, setIsArmed] = useState(false);
+  const [scannerCameraActive, setScannerCameraActive] = useState(false);
   const [interimText, setInterimText] = useState<string | null>(null);
   const [statusText, setStatusText] = useState<string | null>(null);
   const [textModeOpen, setTextModeOpen] = useState(false);
@@ -290,6 +291,23 @@ export function GlobalVoiceControl() {
     }, 6500);
     return () => window.clearTimeout(timer);
   }, [statusText]);
+
+  // Dengarkan status kamera aktif dari AR Scanner agar tidak berebut Audio Focus di HP
+  useEffect(() => {
+    function onScannerCameraActive(event: Event) {
+      const custom = event as CustomEvent<{ active?: boolean }>;
+      setScannerCameraActive(Boolean(custom.detail?.active));
+    }
+    window.addEventListener(
+      "aksesku:scanner-camera-active",
+      onScannerCameraActive
+    );
+    return () =>
+      window.removeEventListener(
+        "aksesku:scanner-camera-active",
+        onScannerCameraActive
+      );
+  }, []);
 
   // Izinkan halaman (/map atau /route) membuka jendela dengar singkat (mis. menunggu jawaban "Ya" untuk saran "Apakah yang dimaksud")
   // Pintasan Alt+M pada halaman non-/map untuk menyalakan/mematikan Mode Siaga "Halo AksesKu"
@@ -451,8 +469,10 @@ export function GlobalVoiceControl() {
     }
 
     const mobile = isMobileDevice();
-    // Di HP Android, mic & speaker berebut Audio Focus — jeda mic saat TTS sedang berbicara lalu hidupkan otomatis begitu selesai
-    if (mobile && speaking) {
+    // Di HP Android, mic & speaker berebut Audio Focus:
+    // 1. Jeda mic saat TTS VoiceGuideProvider sedang berbicara
+    // 2. Jeda mic pasif saat kamera AR Scanner sedang aktif (kecuali pengguna tap manual isArmed=true) agar suara peringatan bahaya AR terdengar lantang!
+    if (mobile && (speaking || (scannerCameraActive && !isArmed))) {
       return;
     }
 
@@ -649,7 +669,7 @@ export function GlobalVoiceControl() {
       }
       standbyRef.current = null;
     };
-  }, [standbyEnabled, speaking, handleParsedCommand, setArmedWindow, speak, stop]);
+  }, [standbyEnabled, speaking, scannerCameraActive, isArmed, handleParsedCommand, setArmedWindow, speak, stop]);
 
   const toggleStandby = useCallback(() => {
     if (standbyEnabled) {
@@ -979,16 +999,20 @@ export function GlobalVoiceControl() {
           <span className="whitespace-nowrap sm:hidden">
             {isArmed
               ? "Mendengarkan…"
-              : standbyEnabled
-                ? "Siaga Aktif"
-                : "Halo AksesKu"}
+              : scannerCameraActive && standbyEnabled
+                ? "Suara AR Aktif"
+                : standbyEnabled
+                  ? "Siaga Aktif"
+                  : "Halo AksesKu"}
           </span>
           <span className="hidden whitespace-nowrap sm:inline">
             {isArmed
               ? "Mendengarkan…"
-              : standbyEnabled
-                ? 'Siaga: "Halo AksesKu"'
-                : '"Halo AksesKu"'}
+              : scannerCameraActive && standbyEnabled
+                ? "Suara AR Aktif (Ketuk untuk perintah)"
+                : standbyEnabled
+                  ? 'Siaga: "Halo AksesKu"'
+                  : '"Halo AksesKu"'}
           </span>
         </button>
 
