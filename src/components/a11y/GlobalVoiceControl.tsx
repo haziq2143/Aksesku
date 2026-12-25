@@ -50,6 +50,62 @@ function isMobileDevice(): boolean {
   return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
 }
 
+function findInteractiveElementByVoiceLabel(query: string): HTMLElement | null {
+  if (typeof document === "undefined") return null;
+  const needle = query
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!needle) return null;
+
+  const candidates = Array.from(
+    document.querySelectorAll<HTMLElement>(
+      'button, a[href], [role="tab"], [role="radio"], [role="button"], summary'
+    )
+  ).filter((el) => {
+    if (el.closest('[data-voice-skip="true"]')) return false;
+    if ((el as HTMLButtonElement).disabled) return false;
+    const rect = el.getBoundingClientRect();
+    return rect.width > 0 && rect.height > 0;
+  });
+
+  let bestEl: HTMLElement | null = null;
+  let bestScore = 0;
+
+  for (const el of candidates) {
+    const label = (
+      el.getAttribute("aria-label") ||
+      el.textContent ||
+      el.getAttribute("title") ||
+      ""
+    )
+      .toLowerCase()
+      .replace(/[^a-z0-9\s]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (!label) continue;
+
+    let score = 0;
+    if (label === needle) score = 100;
+    else if (label.startsWith(needle)) score = 85;
+    else if (label.includes(needle)) score = 70;
+    else {
+      const words = needle.split(" ").filter((w) => w.length >= 2);
+      if (words.length > 0 && words.every((w) => label.includes(w))) {
+        score = 60;
+      }
+    }
+
+    if (score > bestScore) {
+      bestScore = score;
+      bestEl = el;
+    }
+  }
+
+  return bestEl;
+}
+
 export function executeSharedGlobalVoiceCommand(input: {
   cmd: ParsedVoiceCommand;
   router: ReturnType<typeof useRouter>;
@@ -113,12 +169,44 @@ export function executeSharedGlobalVoiceCommand(input: {
     }
     const h1 = document.querySelector("h1")?.textContent?.trim();
     const firstPara = document.querySelector("main p")?.textContent?.trim();
-    const fallbackText = [h1, firstPara].filter(Boolean).join(". ");
+    const sectionHeadings = Array.from(document.querySelectorAll("main h2"))
+      .map((el) => el.textContent?.trim())
+      .filter((t): t is string => Boolean(t))
+      .slice(0, 4);
+    const parts = [h1, firstPara];
+    if (sectionHeadings.length > 0) {
+      parts.push(`Bagian di halaman ini: ${sectionHeadings.join(", ")}.`);
+    }
+    const fallbackText = parts.filter(Boolean).join(". ");
     speak(
       fallbackText ||
-        "Halaman AksesKu aktif. Sebutkan perintah seperti buka peta atau buka rencana rute.",
+        "Halaman AksesKu aktif. Sebutkan perintah seperti buka peta, buka scanner, atau klik nama tombol.",
       { force: true }
     );
+    return true;
+  }
+
+  if (cmd.action === "click_element" && cmd.query) {
+    const matched = findInteractiveElementByVoiceLabel(cmd.query);
+    if (matched) {
+      const label = (
+        matched.getAttribute("aria-label") ||
+        matched.textContent ||
+        cmd.query
+      )
+        .replace(/\s+/g, " ")
+        .trim()
+        .slice(0, 60);
+      matched.scrollIntoView({ behavior: "smooth", block: "center" });
+      matched.focus();
+      matched.click();
+      speak(`Menekan ${label}.`, { force: true });
+    } else {
+      speak(
+        `Tombol atau menu "${cmd.query}" tidak ditemukan di halaman ini.`,
+        { force: true }
+      );
+    }
     return true;
   }
 
@@ -159,10 +247,15 @@ export function executeSharedGlobalVoiceCommand(input: {
   }
 
   if (cmd.action === "page_action" && cmd.pageAction) {
-    const target = document.querySelector<HTMLElement>(
-      `[data-voice-action="${cmd.pageAction}"]`
-    );
+    const target =
+      document.querySelector<HTMLElement>(
+        `[data-voice-action="${cmd.pageAction}"]`
+      ) ??
+      (cmd.pageAction === "submit_form"
+        ? document.querySelector<HTMLButtonElement>('main button[type="submit"]')
+        : null);
     if (target) {
+      target.scrollIntoView({ behavior: "smooth", block: "center" });
       target.click();
       target.focus();
       speak(cmd.summaryText, { force: true });
@@ -182,6 +275,10 @@ export function executeSharedGlobalVoiceCommand(input: {
           "Kontrol senter hanya tersedia di halaman AR Scanner. Ucapkan buka scanner terlebih dahulu.",
         switch_camera:
           "Kontrol kamera hanya tersedia di halaman AR Scanner. Ucapkan buka scanner terlebih dahulu.",
+        analyze_photo:
+          "Tombol Analisis Otomatis tersedia di halaman formulir penilaian checklist.",
+        submit_form:
+          "Tidak ada formulir yang bisa dikirim di halaman ini.",
       };
       speak(
         fallbackMap[cmd.pageAction] ??
@@ -900,22 +997,25 @@ export function GlobalVoiceControl() {
           </div>
           <ul className="space-y-1 text-[12px] leading-snug text-ink-muted">
             <li>
-              <strong className="text-ink">&ldquo;Cari rumah sakit di Cilegon&rdquo;</strong> — cari &amp; arahkan peta
+              <strong className="text-ink">&ldquo;Buka peta / scanner / rencana rute / moderasi&rdquo;</strong>
             </li>
             <li>
-              <strong className="text-ink">&ldquo;Buka rincian&rdquo;</strong> — buka detail tempat terpilih
+              <strong className="text-ink">&ldquo;Cari rumah sakit di Cilegon&rdquo;</strong> ·{" "}
+              <strong className="text-ink">&ldquo;Buka rincian&rdquo;</strong> ·{" "}
+              <strong className="text-ink">&ldquo;Lokasi saya&rdquo;</strong>
             </li>
             <li>
-              <strong className="text-ink">&ldquo;Tambah ke rencana rute&rdquo;</strong> /{" "}
-              <strong className="text-ink">&ldquo;Carikan rute menuju RS&rdquo;</strong>
+              <strong className="text-ink">&ldquo;Nyalain kamera&rdquo;</strong> ·{" "}
+              <strong className="text-ink">&ldquo;Mode menyeberang&rdquo;</strong> ·{" "}
+              <strong className="text-ink">&ldquo;Nyalakan senter&rdquo;</strong>
             </li>
             <li>
-              <strong className="text-ink">&ldquo;Ganti profil tunanetra / kursi roda&rdquo;</strong>
+              <strong className="text-ink">&ldquo;Ganti profil tunanetra / kursi roda / tuli / lansia&rdquo;</strong>
             </li>
             <li>
-              <strong className="text-ink">&ldquo;Bacakan halaman ini&rdquo;</strong> ·{" "}
-              <strong className="text-ink">&ldquo;Unduh PDF&rdquo;</strong> ·{" "}
-              <strong className="text-ink">&ldquo;Buka Google Maps&rdquo;</strong>
+              <strong className="text-ink">&ldquo;Klik [nama tombol apa saja]&rdquo;</strong> ·{" "}
+              <strong className="text-ink">&ldquo;Kirim formulir&rdquo;</strong> ·{" "}
+              <strong className="text-ink">&ldquo;Bacakan halaman ini&rdquo;</strong>
             </li>
           </ul>
         </div>

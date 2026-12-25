@@ -18,6 +18,7 @@ export type VoiceConciergeAction =
   | "confirm_suggestion"
   | "voice_help"
   | "dismiss"
+  | "click_element"
   | "page_action";
 
 export type VoicePageActionType =
@@ -35,6 +36,8 @@ export type VoicePageActionType =
   | "stop_scanner"
   | "toggle_torch"
   | "switch_camera"
+  | "analyze_photo"
+  | "submit_form"
   | "locate_me";
 
 export type ParsedVoiceCommand = {
@@ -473,6 +476,46 @@ export function parseVoiceConciergeCommand(
       query: "",
       preferAccessible: false,
       summaryText: "Membalik kamera depan atau belakang.",
+    };
+  }
+
+  // Universal Voice Clicker: "klik [nama tombol/tab/tautan]", "tekan ...", "pencet ..."
+  const clickMatch =
+    /^(?:tolong\s+|coba\s+)?(?:klik|tekan|pencet|pilih\s+tombol|buka\s+tab)\s+(.+)$/i.exec(
+      normalized
+    );
+  if (clickMatch) {
+    const targetLabel = (clickMatch[1] ?? "").trim();
+    if (targetLabel.length >= 2) {
+      return {
+        raw,
+        action: "click_element",
+        query: targetLabel.slice(0, 80),
+        preferAccessible: false,
+        summaryText: `Menekan tombol "${targetLabel}".`,
+      };
+    }
+  }
+
+  if (/\b(analisis\s*(?:otomatis|foto)|cek\s*foto\s*ai)\b/i.test(normalized)) {
+    return {
+      raw,
+      action: "page_action",
+      pageAction: "analyze_photo",
+      query: "",
+      preferAccessible: false,
+      summaryText: "Menjalankan analisis foto otomatis dengan AI.",
+    };
+  }
+
+  if (/\b(kirim\s*(?:formulir|form|penilaian|laporan|lokasi|sekarang)|simpan\s*(?:formulir|penilaian|data))\b/i.test(normalized)) {
+    return {
+      raw,
+      action: "page_action",
+      pageAction: "submit_form",
+      query: "",
+      preferAccessible: false,
+      summaryText: "Mengirim formulir pada halaman ini.",
     };
   }
 

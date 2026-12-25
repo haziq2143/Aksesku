@@ -209,6 +209,22 @@ describe("Voice-First Concierge NLP parser", () => {
       action: "page_action",
       pageAction: "stop_scanner",
     });
+    expect(parseVoiceConciergeCommand("Klik Analisis Otomatis")).toMatchObject({
+      action: "click_element",
+      query: "Analisis Otomatis",
+    });
+    expect(parseVoiceConciergeCommand("Buka tab Hambatan")).toMatchObject({
+      action: "click_element",
+      query: "Hambatan",
+    });
+    expect(parseVoiceConciergeCommand("Kirim penilaian")).toMatchObject({
+      action: "page_action",
+      pageAction: "submit_form",
+    });
+    expect(parseVoiceConciergeCommand("Analisis otomatis")).toMatchObject({
+      action: "page_action",
+      pageAction: "analyze_photo",
+    });
 
     expect(extractWakeWordCommand("Halo AksesKu")).toEqual({
       matched: true,

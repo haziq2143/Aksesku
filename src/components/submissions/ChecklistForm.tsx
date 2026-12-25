@@ -436,6 +436,7 @@ export function ChecklistForm({
           <Button
             type="button"
             variant="primary"
+            data-voice-action="analyze_photo"
             onClick={handleAnalyzePhoto}
             loading={analyzingAi}
             loadingLabel="Menganalisis foto..."
