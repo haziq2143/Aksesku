@@ -508,6 +508,11 @@ export function GlobalVoiceControl() {
     handleParsedCommand(parsed);
   }
 
+  // Jangan tampilkan dock mengambang di /scanner agar tidak menutupi HUD kamera & alert card
+  if (pathname === "/scanner") {
+    return null;
+  }
+
   // Pada /map, tampilkan pill ringkas "Halo AksesKu" di kiri bawah (di atas bottom sheet di HP, tengah bawah di desktop)
   // agar tidak bertabrakan dengan tombol Zoom/GPS di sisi kanan maupun bottom sheet daftar
   if (isMapPage) {

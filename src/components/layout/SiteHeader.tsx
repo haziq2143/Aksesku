@@ -32,6 +32,7 @@ export function SiteHeader({ user }: SiteHeaderProps) {
     { href: "/", label: "Beranda" },
     { href: "/map", label: "Peta" },
     { href: "/route", label: "Rencana rute" },
+    { href: "/scanner", label: "AR Scanner" },
     { href: "/places/new", label: "Tambah lokasi" },
     ...(user ? [{ href: "/me/submissions", label: "Kontribusi saya" }] : []),
     ...(user?.role === "ADMIN" ? [{ href: "/admin", label: "Moderasi" }] : []),

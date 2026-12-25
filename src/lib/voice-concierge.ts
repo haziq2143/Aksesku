@@ -491,6 +491,8 @@ export function parseVoiceConciergeCommand(
   const navTargets: Array<{ regex: RegExp; path: string; label: string }> = [
     { regex: /\b(buka\s*beranda|halaman\s*utama|ke\s*beranda|home)\b/i, path: "/", label: "Beranda" },
     { regex: /\b(buka\s*peta|lihat\s*peta|ke\s*peta)\b/i, path: "/map", label: "Peta Aksesibilitas" },
+    { regex: /\b(mode\s*menyeberang|bantu\s*menyeberang|crosswalk)\b/i, path: "/scanner?mode=crosswalk", label: "AR Mode Menyeberang" },
+    { regex: /\b(buka\s*scanner|pindai\s*hambatan|kamera\s*ar|ar\s*scanner|scanner)\b/i, path: "/scanner", label: "AR Barrier Scanner" },
     { regex: /\b(tambah\s*lokasi|ajukan\s*lokasi|lokasi\s*baru)\b/i, path: "/places/new", label: "Tambah Lokasi Baru" },
     { regex: /\b(kontribusi\s*saya|riwayat\s*saya|penilaian\s*saya)\b/i, path: "/me/submissions", label: "Kontribusi Saya" },
     { regex: /\b(buka\s*moderasi|halaman\s*admin|panel\s*admin|moderasi)\b/i, path: "/admin", label: "Moderasi Admin" },

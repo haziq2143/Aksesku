@@ -1,0 +1,386 @@
+/**
+ * Client-Side Local Object Radar (COCO-SSD + TensorFlow.js)
+ * Dependensi: npm install @tensorflow/tfjs @tensorflow-models/coco-ssd @google/genai
+ *
+ * Berjalan 100% lokal di browser (tanpa latency jaringan) untuk bounding box AR HUD,
+ * estimasi jarak ("Dekat" > 35% area layar), deteksi kendaraan mendekat di Mode Menyeberang,
+ * serta deteksi perubahan adegan (hasSceneChanged) untuk menghemat kuota Gemini Vision API.
+ */
+
+export type ArScanMode = "barrier" | "crosswalk";
+export type ArPosition = "left" | "center" | "right";
+export type ArAlertStatus = "SAFE" | "WARNING" | "DANGER";
+
+export type RawDetection = {
+  class: string;
+  score: number;
+  bbox: [number, number, number, number]; // [x, y, width, height]
+};
+
+export type ArTrackedObject = {
+  id: string;
+  rawClass: string;
+  labelId: string;
+  score: number;
+  bbox: [number, number, number, number];
+  areaRatio: number;
+  isNear: boolean;
+  position: ArPosition;
+  isVehicle: boolean;
+  isApproaching: boolean;
+};
+
+export type LocalRadarSummary = {
+  objects: ArTrackedObject[];
+  status: ArAlertStatus;
+  primaryPosition: ArPosition;
+  hasApproachingVehicle: boolean;
+  hasAnyVehicle: boolean;
+  nearestObject: ArTrackedObject | null;
+};
+
+export type LocalDetectorModel = {
+  detect: (
+    img: HTMLVideoElement | HTMLImageElement | HTMLCanvasElement,
+    maxNumBoxes?: number,
+    minScore?: number
+  ) => Promise<RawDetection[]>;
+};
+
+const VEHICLE_CLASSES = new Set([
+  "car",
+  "motorcycle",
+  "bus",
+  "truck",
+  "bicycle",
+]);
+
+const BARRIER_CLASSES = new Set([
+  "person",
+  "chair",
+  "bench",
+  "motorcycle",
+  "car",
+  "bus",
+  "truck",
+  "bicycle",
+  "backpack",
+  "suitcase",
+  "handbag",
+  "potted plant",
+  "dog",
+  "dining table",
+  "couch",
+  "fire hydrant",
+  "stop sign",
+  "traffic light",
+  "umbrella",
+]);
+
+const LABEL_ID_MAP: Record<string, string> = {
+  person: "Pejalan kaki",
+  car: "Mobil",
+  motorcycle: "Sepeda motor",
+  bus: "Bus",
+  truck: "Truk",
+  bicycle: "Sepeda",
+  chair: "Kursi",
+  bench: "Bangku",
+  backpack: "Tas",
+  suitcase: "Koper",
+  handbag: "Tas",
+  "potted plant": "Pot tanaman",
+  dog: "Hewan",
+  "dining table": "Meja",
+  couch: "Sofa",
+  "fire hydrant": "Hidran",
+  "stop sign": "Rambu berhenti",
+  "traffic light": "Lampu lalu lintas",
+  umbrella: "Payung",
+};
+
+let cachedModelPromise: Promise<LocalDetectorModel | null> | null = null;
+
+/**
+ * Memuat model COCO-SSD secara lazy di sisi client.
+ * Mengembalikan null secara graceful bila WebGL/jaringan gagal agar UI tetap berjalan.
+ */
+export async function loadLocalDetector(): Promise<LocalDetectorModel | null> {
+  if (typeof window === "undefined") return null;
+  if (cachedModelPromise) return cachedModelPromise;
+
+  cachedModelPromise = (async () => {
+    try {
+      const tf = await import("@tensorflow/tfjs");
+      await tf.ready();
+      const cocoSsd = await import("@tensorflow-models/coco-ssd");
+      const model = await cocoSsd.load({ base: "lite_mobilenet_v2" });
+      return model as unknown as LocalDetectorModel;
+    } catch {
+      cachedModelPromise = null;
+      return null;
+    }
+  })();
+
+  return cachedModelPromise;
+}
+
+export function getHorizontalPosition(
+  centerX: number,
+  frameWidth: number
+): ArPosition {
+  if (frameWidth <= 0) return "center";
+  const ratio = centerX / frameWidth;
+  if (ratio < 0.36) return "left";
+  if (ratio > 0.64) return "right";
+  return "center";
+}
+
+export function positionToIndonesian(position: ArPosition): string {
+  if (position === "left") return "sebelah kiri";
+  if (position === "right") return "sebelah kanan";
+  return "depan";
+}
+
+/**
+ * Menganalisis hasil deteksi mentah COCO-SSD sesuai mode ("barrier" / "crosswalk"),
+ * menghitung jarak relatif, posisi kiri/tengah/kanan, dan apakah kendaraan membesar (mendekat).
+ */
+export function analyzeLocalDetections(input: {
+  detections: readonly RawDetection[];
+  frameWidth: number;
+  frameHeight: number;
+  mode: ArScanMode;
+  prevVehicleAreas?: ReadonlyMap<string, number>;
+}): {
+  summary: LocalRadarSummary;
+  nextVehicleAreas: Map<string, number>;
+} {
+  const { detections, frameWidth, frameHeight, mode, prevVehicleAreas } = input;
+  const frameArea = Math.max(frameWidth * frameHeight, 1);
+  const nextVehicleAreas = new Map<string, number>();
+
+  const objects: ArTrackedObject[] = [];
+
+  for (let i = 0; i < detections.length; i += 1) {
+    const det = detections[i];
+    if (det.score < 0.42) continue;
+
+    const rawClass = det.class.toLowerCase();
+    const isVehicle = VEHICLE_CLASSES.has(rawClass);
+
+    if (mode === "crosswalk") {
+      if (!isVehicle && rawClass !== "traffic light") continue;
+    } else {
+      if (!BARRIER_CLASSES.has(rawClass)) continue;
+    }
+
+    const [x, , w, h] = det.bbox;
+    const areaRatio = Math.min(Math.max((w * h) / frameArea, 0), 1);
+    const isNear = areaRatio > 0.35;
+    const position = getHorizontalPosition(x + w / 2, frameWidth);
+
+    const trackKey = `${rawClass}:${position}`;
+    let isApproaching = false;
+    if (isVehicle) {
+      const prevArea = prevVehicleAreas?.get(trackKey);
+      if (prevArea !== undefined && areaRatio > prevArea * 1.12 && areaRatio > 0.04) {
+        isApproaching = true;
+      }
+      const existing = nextVehicleAreas.get(trackKey) ?? 0;
+      if (areaRatio > existing) {
+        nextVehicleAreas.set(trackKey, areaRatio);
+      }
+    }
+
+    objects.push({
+      id: `${rawClass}-${i}`,
+      rawClass,
+      labelId: LABEL_ID_MAP[rawClass] ?? det.class,
+      score: det.score,
+      bbox: det.bbox,
+      areaRatio,
+      isNear,
+      position,
+      isVehicle,
+      isApproaching,
+    });
+  }
+
+  objects.sort((a, b) => b.areaRatio - a.areaRatio);
+
+  const vehicles = objects.filter((o) => o.isVehicle);
+  const approachingVehicle = vehicles.find((v) => v.isApproaching) ?? null;
+  const nearVehicle = vehicles.find((v) => v.isNear || v.areaRatio > 0.14) ?? null;
+  const nearestObject = objects[0] ?? null;
+
+  let status: ArAlertStatus = "SAFE";
+  let primaryPosition: ArPosition = "center";
+
+  if (mode === "crosswalk") {
+    const priorityVehicle = approachingVehicle ?? nearVehicle ?? vehicles[0] ?? null;
+    if (priorityVehicle) {
+      status =
+        priorityVehicle.isApproaching || priorityVehicle.areaRatio > 0.12
+          ? "DANGER"
+          : "WARNING";
+      primaryPosition = priorityVehicle.position;
+    }
+  } else if (nearestObject) {
+    primaryPosition = nearestObject.position;
+    if (nearestObject.isNear) {
+      status = nearestObject.isVehicle ? "DANGER" : "WARNING";
+    } else if (nearestObject.areaRatio > 0.16) {
+      status = "WARNING";
+    }
+  }
+
+  return {
+    summary: {
+      objects,
+      status,
+      primaryPosition,
+      hasApproachingVehicle: approachingVehicle !== null,
+      hasAnyVehicle: vehicles.length > 0,
+      nearestObject,
+    },
+    nextVehicleAreas,
+  };
+}
+
+/**
+ * Menggambar overlay AR HUD modern (sudut siku / corner brackets + label + jarak)
+ * di atas <canvas> overlay secara ringan (30fps).
+ */
+export function drawArHudOverlay(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  objects: readonly ArTrackedObject[],
+  mode: ArScanMode
+): void {
+  ctx.clearRect(0, 0, width, height);
+
+  // Garis panduan zona kiri / tengah / kanan halus untuk Mode Menyeberang
+  if (mode === "crosswalk") {
+    ctx.save();
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.22)";
+    ctx.lineWidth = 1;
+    ctx.setLineDash([6, 6]);
+    ctx.beginPath();
+    ctx.moveTo(width * 0.36, 20);
+    ctx.lineTo(width * 0.36, height - 20);
+    ctx.moveTo(width * 0.64, 20);
+    ctx.lineTo(width * 0.64, height - 20);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  for (const obj of objects) {
+    const [x, y, w, h] = obj.bbox;
+    const isDanger =
+      (mode === "crosswalk" && obj.isVehicle && (obj.isApproaching || obj.areaRatio > 0.12)) ||
+      (obj.isNear && obj.isVehicle);
+    const isWarning = obj.isNear || (mode === "crosswalk" && obj.isVehicle);
+
+    const strokeColor = isDanger
+      ? "#EF4444"
+      : isWarning
+        ? "#F59E0B"
+        : "#10B981";
+    const fillTint = isDanger
+      ? "rgba(239, 68, 68, 0.16)"
+      : isWarning
+        ? "rgba(245, 158, 11, 0.12)"
+        : "rgba(16, 185, 129, 0.08)";
+
+    ctx.save();
+    ctx.fillStyle = fillTint;
+    ctx.fillRect(x, y, w, h);
+
+    // Sudut siku AR HUD (corner brackets)
+    const corner = Math.max(12, Math.min(26, Math.min(w, h) * 0.24));
+    ctx.strokeStyle = strokeColor;
+    ctx.lineWidth = isDanger ? 3.5 : 2.5;
+    ctx.lineCap = "round";
+
+    ctx.beginPath();
+    // Kiri atas
+    ctx.moveTo(x, y + corner);
+    ctx.lineTo(x, y);
+    ctx.lineTo(x + corner, y);
+    // Kanan atas
+    ctx.moveTo(x + w - corner, y);
+    ctx.lineTo(x + w, y);
+    ctx.lineTo(x + w, y + corner);
+    // Kanan bawah
+    ctx.moveTo(x + w, y + h - corner);
+    ctx.lineTo(x + w, y + h);
+    ctx.lineTo(x + w - corner, y + h);
+    // Kiri bawah
+    ctx.moveTo(x + corner, y + h);
+    ctx.lineTo(x, y + h);
+    ctx.lineTo(x, y + h - corner);
+    ctx.stroke();
+
+    // Tag label + jarak
+    const tags: string[] = [obj.labelId];
+    if (obj.isApproaching) tags.push("MENDEKAT");
+    else if (obj.isNear) tags.push("DEKAT");
+    tags.push(`${Math.round(obj.score * 100)}%`);
+    const text = tags.join(" · ");
+
+    ctx.font = "700 12px system-ui, -apple-system, sans-serif";
+    const metrics = ctx.measureText(text);
+    const padX = 8;
+    const boxH = 22;
+    const boxW = metrics.width + padX * 2;
+    const labelY = Math.max(6, y - boxH - 4);
+    const labelX = Math.min(Math.max(4, x), Math.max(4, width - boxW - 4));
+
+    ctx.fillStyle = strokeColor;
+    ctx.beginPath();
+    ctx.roundRect(labelX, labelY, boxW, boxH, 6);
+    ctx.fill();
+
+    ctx.fillStyle = "#FFFFFF";
+    ctx.fillText(text, labelX + padX, labelY + 15);
+    ctx.restore();
+  }
+}
+
+/**
+ * Membandingkan 2 canvas kecil (mis. 48x36) berbasis selisih luminansi piksel
+ * untuk menentukan apakah adegan kamera benar-benar berubah (menghemat kuota Gemini API).
+ */
+export function hasSceneChanged(
+  prevCanvas: HTMLCanvasElement,
+  currentCanvas: HTMLCanvasElement,
+  threshold = 0.08
+): boolean {
+  const prevCtx = prevCanvas.getContext("2d", { willReadFrequently: true });
+  const currCtx = currentCanvas.getContext("2d", { willReadFrequently: true });
+  if (!prevCtx || !currCtx) return true;
+
+  const w = Math.min(prevCanvas.width, currentCanvas.width);
+  const h = Math.min(prevCanvas.height, currentCanvas.height);
+  if (w <= 0 || h <= 0) return true;
+
+  const prevData = prevCtx.getImageData(0, 0, w, h).data;
+  const currData = currCtx.getImageData(0, 0, w, h).data;
+  const totalPixels = w * h;
+  if (totalPixels === 0) return true;
+
+  let changedPixels = 0;
+  for (let i = 0; i < prevData.length; i += 4) {
+    const lumPrev =
+      prevData[i] * 0.299 + prevData[i + 1] * 0.587 + prevData[i + 2] * 0.114;
+    const lumCurr =
+      currData[i] * 0.299 + currData[i + 1] * 0.587 + currData[i + 2] * 0.114;
+    if (Math.abs(lumPrev - lumCurr) > 22) {
+      changedPixels += 1;
+    }
+  }
+
+  return changedPixels / totalPixels >= threshold;
+}
