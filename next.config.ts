@@ -12,6 +12,11 @@ const SECURITY_HEADERS = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  allowedDevOrigins: [
+    "*.trycloudflare.com",
+    "*.lhr.life",
+    "192.168.*.*",
+  ],
   async headers() {
     return [
       {
