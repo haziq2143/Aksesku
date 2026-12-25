@@ -32,10 +32,18 @@ export async function GET() {
         })),
     }));
 
-    return NextResponse.json({
-      categories: grouped,
-      answers: ANSWER_API_VALUES,
-    });
+    return NextResponse.json(
+      {
+        categories: grouped,
+        answers: ANSWER_API_VALUES,
+      },
+      {
+        headers: {
+          "Cache-Control":
+            "public, s-maxage=3600, stale-while-revalidate=86400",
+        },
+      }
+    );
   } catch (error) {
     console.error("GET /api/criteria error:", error);
     return NextResponse.json(
