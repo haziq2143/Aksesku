@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   analyzeLocalDetections,
+  buildLocalRadarSpeech,
   getHorizontalPosition,
 } from "@/lib/localDetector";
 import { panValueForPosition } from "@/lib/voiceAlert";
@@ -67,5 +68,23 @@ describe("Hybrid Live AR Barrier Scanner & Crosswalk Assist", () => {
     expect(sanitized.label.split(/\s+/).length).toBeLessThanOrEqual(4);
     expect(sanitized.voiceAlert.toLowerCase()).not.toContain("jalan sekarang");
     expect(sanitized.voiceAlert).toContain("tetap pastikan sekitar aman");
+  });
+
+  it("menyusun kalimat gabungan objek terdekat dulu + 'dan agak ke depan' agar tidak saling menimpa", () => {
+    const { summary } = analyzeLocalDetections({
+      detections: [
+        { class: "car", score: 0.85, bbox: [240, 180, 160, 120] }, // tengah, lebih jauh
+        { class: "motorcycle", score: 0.9, bbox: [20, 140, 220, 220] }, // kiri, lebih dekat
+      ],
+      frameWidth: 640,
+      frameHeight: 480,
+      mode: "barrier",
+    });
+
+    const speech = buildLocalRadarSpeech(summary, "barrier");
+    expect(speech).not.toBeNull();
+    expect(speech?.voiceAlert).toBe(
+      "Di sebelah kiri ada sepeda motor, dan agak ke depan ada mobil."
+    );
   });
 });

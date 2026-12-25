@@ -54,6 +54,11 @@ export class IndonesianAudioPlayer {
   private audio: HTMLAudioElement | null = null;
   private queue: string[] = [];
   private activeSessionId = 0;
+  private playing = false;
+
+  isPlaying(): boolean {
+    return this.playing;
+  }
 
   private ensureAudioElement(): HTMLAudioElement | null {
     if (typeof window === "undefined") return null;
@@ -94,6 +99,7 @@ export class IndonesianAudioPlayer {
   stop(): void {
     this.activeSessionId += 1;
     this.queue = [];
+    this.playing = false;
     if (this.audio) {
       this.audio.onplay = null;
       this.audio.onended = null;
@@ -146,10 +152,12 @@ export class IndonesianAudioPlayer {
       if (sessionId !== this.activeSessionId) return;
       const chunk = this.queue.shift();
       if (!chunk) {
+        this.playing = false;
         callbacks?.onEnd?.();
         return;
       }
 
+      this.playing = true;
       audio.volume = 1;
       audio.playbackRate = 1.04;
       audio.src = `/api/tts?q=${encodeURIComponent(chunk)}`;

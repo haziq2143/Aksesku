@@ -142,6 +142,97 @@ export function positionToIndonesian(position: ArPosition): string {
   return "depan";
 }
 
+function describeObjectPhrase(
+  obj: ArTrackedObject,
+  isSecondary: boolean
+): string {
+  const name = obj.labelId.toLowerCase();
+  const dir = positionToIndonesian(obj.position);
+
+  if (obj.isApproaching) {
+    return `${name} mendekat dari ${dir}`;
+  }
+  if (obj.isNear) {
+    return `${name} sangat dekat di ${dir}`;
+  }
+  if (isSecondary) {
+    if (obj.position === "center") {
+      return `agak ke depan ada ${name}`;
+    }
+    return `agak jauh di ${dir} ada ${name}`;
+  }
+  return `di ${dir} ada ${name}`;
+}
+
+/**
+ * Menyusun satu kalimat peringatan natural Bahasa Indonesia yang memprioritaskan
+ * objek TERDEKAT lebih dulu, lalu menggabungkan objek kedua dengan "dan ..."
+ * agar tidak saling menimpa (mis. "Di sebelah kiri ada sepeda motor, dan agak ke depan ada mobil.").
+ */
+export function buildLocalRadarSpeech(
+  summary: LocalRadarSummary,
+  mode: ArScanMode
+): {
+  label: string;
+  voiceAlert: string;
+  topic: string;
+} | null {
+  if (summary.objects.length === 0) return null;
+
+  // Deduplikasi berdasarkan (kelas + posisi), tetap urut dari terdekat (areaRatio terbesar)
+  const unique: ArTrackedObject[] = [];
+  const seen = new Set<string>();
+  for (const obj of summary.objects) {
+    // Di mode barrier, abaikan objek sangat kecil/jauh agar tidak berisik
+    if (mode === "barrier" && !obj.isVehicle && obj.areaRatio < 0.08) {
+      continue;
+    }
+    const key = `${obj.rawClass}:${obj.position}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    unique.push(obj);
+    if (unique.length >= 2) break;
+  }
+
+  if (unique.length === 0) return null;
+
+  const first = unique[0];
+  const second = unique[1] ?? null;
+
+  const firstPhrase = describeObjectPhrase(first, false);
+  const topic = second
+    ? `radar-${mode}-${first.rawClass}-${first.position}-${second.rawClass}-${second.position}`
+    : `radar-${mode}-${first.rawClass}-${first.position}`;
+
+  let prefix = "";
+  if (mode === "crosswalk" && summary.status === "DANGER") {
+    prefix = "Tunggu, ";
+  } else if (summary.status === "DANGER" || first.isNear) {
+    prefix = "Hati-hati, ";
+  }
+
+  let sentence = "";
+  if (second) {
+    const secondPhrase = describeObjectPhrase(second, true);
+    sentence = `${prefix}${firstPhrase}, dan ${secondPhrase}.`;
+  } else {
+    sentence = `${prefix}${firstPhrase}.`;
+  }
+
+  // Kapital huruf pertama
+  sentence = sentence.charAt(0).toUpperCase() + sentence.slice(1);
+
+  const label = second
+    ? `${first.labelId} & ${second.labelId}`
+    : `${first.labelId} ${first.isNear ? "Dekat" : `di ${positionToIndonesian(first.position)}`}`;
+
+  return {
+    label,
+    voiceAlert: sentence,
+    topic,
+  };
+}
+
 /**
  * Menganalisis hasil deteksi mentah COCO-SSD sesuai mode ("barrier" / "crosswalk"),
  * menghitung jarak relatif, posisi kiri/tengah/kanan, dan apakah kendaraan membesar (mendekat).

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { PROFILES, type ProfileApiCode } from "@/config/scoring";
 import { useLocalAR } from "@/hooks/useLocalAR";
 import {
+  buildLocalRadarSpeech,
   positionToIndonesian,
   type ArAlertStatus,
   type ArPosition,
@@ -148,102 +149,74 @@ export function LiveBarrierScanner({
     const activeMode = modeRef.current;
     const activeProfile = profileRef.current;
     const engine = voiceEngineRef.current;
+    const composed = buildLocalRadarSpeech(summary, activeMode);
 
     if (activeMode === "crosswalk") {
-      if (summary.hasAnyVehicle && summary.status === "DANGER") {
-        const dirText = positionToIndonesian(summary.primaryPosition);
-        const voiceMsg = `Tunggu, ada kendaraan dari ${dirText}.`;
+      if (summary.hasAnyVehicle && composed) {
+        const status: ArAlertStatus =
+          summary.status === "DANGER" ? "DANGER" : "WARNING";
         setAlertState({
-          status: "DANGER",
-          label: `Kendaraan di ${dirText}`,
-          voiceAlert: voiceMsg,
+          status,
+          label: composed.label,
+          voiceAlert: composed.voiceAlert,
           position: summary.primaryPosition,
           barrierType: "vehicle",
-          confidence: summary.nearestObject?.score ?? 0.85,
+          confidence: summary.nearestObject?.score ?? 0.8,
           source: "local",
           updatedAt: Date.now(),
         });
         engine?.triggerAlert({
-          topic: `crosswalk-vehicle-${summary.primaryPosition}`,
-          text: voiceMsg,
-          status: "DANGER",
+          topic: composed.topic,
+          text: composed.voiceAlert,
+          status,
           position: summary.primaryPosition,
           profile: activeProfile,
           mode: "crosswalk",
         });
-        return;
-      }
-      if (summary.hasAnyVehicle && summary.status === "WARNING") {
-        const dirText = positionToIndonesian(summary.primaryPosition);
-        const voiceMsg = `Perhatian, terdeteksi kendaraan di ${dirText}.`;
-        setAlertState({
-          status: "WARNING",
-          label: `Kendaraan di ${dirText}`,
-          voiceAlert: voiceMsg,
-          position: summary.primaryPosition,
-          barrierType: "vehicle",
-          confidence: summary.nearestObject?.score ?? 0.7,
-          source: "local",
-          updatedAt: Date.now(),
-        });
-        engine?.triggerAlert({
-          topic: `crosswalk-warn-${summary.primaryPosition}`,
-          text: voiceMsg,
-          status: "WARNING",
-          position: summary.primaryPosition,
-          profile: activeProfile,
-          mode: "crosswalk",
-        });
-        return;
       }
       return;
     }
 
     const aiIsFresh = Date.now() - lastAiAlertAtRef.current < 6000;
-    if (summary.nearestObject && summary.nearestObject.isNear) {
-      const obj = summary.nearestObject;
-      const dirText = positionToIndonesian(obj.position);
-      const status: ArAlertStatus = obj.isVehicle ? "DANGER" : "WARNING";
-      const voiceMsg = `Hati-hati, ${obj.labelId.toLowerCase()} sangat dekat di ${dirText}.`;
+    if (!composed || !summary.nearestObject) return;
+
+    const nearest = summary.nearestObject;
+    if (nearest.isNear) {
+      const status: ArAlertStatus = nearest.isVehicle ? "DANGER" : "WARNING";
       setAlertState({
         status,
-        label: `${obj.labelId} Dekat`,
-        voiceAlert: voiceMsg,
-        position: obj.position,
-        barrierType: obj.isVehicle ? "vehicle" : "obstacle",
-        confidence: obj.score,
+        label: composed.label,
+        voiceAlert: composed.voiceAlert,
+        position: nearest.position,
+        barrierType: nearest.isVehicle ? "vehicle" : "obstacle",
+        confidence: nearest.score,
         source: "local",
         updatedAt: Date.now(),
       });
       engine?.triggerAlert({
-        topic: `local-near-${obj.rawClass}-${obj.position}`,
-        text: voiceMsg,
+        topic: composed.topic,
+        text: composed.voiceAlert,
         status,
-        position: obj.position,
+        position: nearest.position,
         profile: activeProfile,
         mode: "barrier",
       });
-    } else if (!aiIsFresh && summary.nearestObject && summary.status === "WARNING") {
-      const obj = summary.nearestObject;
-      const dirText = positionToIndonesian(obj.position);
-      const voiceMsg = obj.isVehicle
-        ? `Hati-hati, ada ${obj.labelId.toLowerCase()} di ${dirText}.`
-        : `Terdeteksi ${obj.labelId.toLowerCase()} di ${dirText}.`;
+    } else if (!aiIsFresh && summary.status === "WARNING") {
       setAlertState({
         status: "WARNING",
-        label: `${obj.labelId} di ${dirText}`,
-        voiceAlert: voiceMsg,
-        position: obj.position,
-        barrierType: obj.isVehicle ? "vehicle" : "obstacle",
-        confidence: obj.score,
+        label: composed.label,
+        voiceAlert: composed.voiceAlert,
+        position: nearest.position,
+        barrierType: nearest.isVehicle ? "vehicle" : "obstacle",
+        confidence: nearest.score,
         source: "local",
         updatedAt: Date.now(),
       });
       engine?.triggerAlert({
-        topic: `local-warn-${obj.rawClass}-${obj.position}`,
-        text: voiceMsg,
+        topic: composed.topic,
+        text: composed.voiceAlert,
         status: "WARNING",
-        position: obj.position,
+        position: nearest.position,
         profile: activeProfile,
         mode: "barrier",
       });

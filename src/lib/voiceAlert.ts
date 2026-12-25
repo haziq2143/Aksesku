@@ -12,6 +12,7 @@ import type { ArAlertStatus, ArPosition, ArScanMode } from "./localDetector";
 
 const DEFAULT_COOLDOWN_MS = 5000;
 const DANGER_COOLDOWN_MS = 2600;
+const MIN_GLOBAL_SPEECH_GAP_MS = 3200;
 
 function pickIndonesianVoice(): SpeechSynthesisVoice | null {
   if (typeof window === "undefined" || !("speechSynthesis" in window)) {
@@ -51,7 +52,16 @@ export class SpatialVoiceAlertEngine {
   private cooldownMap = new Map<string, number>();
   private cloudPlayer = new IndonesianAudioPlayer();
   private currentUtterance: SpeechSynthesisUtterance | null = null;
+  private lastAnySpeechAt = 0;
   private unlocked = false;
+
+  isSpeaking(): boolean {
+    if (this.cloudPlayer.isPlaying()) return true;
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      return window.speechSynthesis.speaking;
+    }
+    return false;
+  }
 
   /**
    * Harus dipanggil di dalam event klik pengguna ("Mulai Pindai & Aktifkan Suara")
@@ -178,7 +188,18 @@ export class SpatialVoiceAlertEngine {
     if (!input.force && now - lastFired < cooldown) {
       return false;
     }
+
+    // Cegah suara saling menimpa: kecuali DANGER / force, tunggu sampai kalimat aktif selesai + jeda singkat
+    if (
+      !input.force &&
+      input.status !== "DANGER" &&
+      (this.isSpeaking() || now - this.lastAnySpeechAt < MIN_GLOBAL_SPEECH_GAP_MS)
+    ) {
+      return false;
+    }
+
     this.cooldownMap.set(input.topic, now);
+    this.lastAnySpeechAt = now;
 
     // Getaran HP (Haptic feedback)
     if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
