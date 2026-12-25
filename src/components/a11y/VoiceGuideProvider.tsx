@@ -361,6 +361,7 @@ export function VoiceGuideProvider({ children }: { children: ReactNode }) {
     }
 
     if (next) {
+      cloudPlayerRef.current?.unlock();
       speak(
         "Mode suara AksesKu aktif. Gunakan tombol Tab untuk mendengar setiap menu dan tombol, atau tekan tombol Bacakan ringkasan pada halaman tempat. Tekan Control kapan saja untuk menghentikan suara.",
         { force: true }

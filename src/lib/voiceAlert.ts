@@ -50,16 +50,21 @@ export class SpatialVoiceAlertEngine {
   private audioCtx: AudioContext | null = null;
   private cooldownMap = new Map<string, number>();
   private cloudPlayer = new IndonesianAudioPlayer();
+  private currentUtterance: SpeechSynthesisUtterance | null = null;
   private unlocked = false;
 
   /**
    * Harus dipanggil di dalam event klik pengguna ("Mulai Pindai & Aktifkan Suara")
-   * untuk memenuhi kebijakan autoplay Web Audio & SpeechSynthesis browser.
+   * untuk memenuhi kebijakan autoplay Web Audio, HTMLAudioElement, & SpeechSynthesis di HP.
    */
   unlock(): void {
     if (typeof window === "undefined") return;
     this.unlocked = true;
 
+    // 1. Unlock reusable HTMLAudioElement untuk /api/tts di Chrome Android & Safari iOS
+    this.cloudPlayer.unlock();
+
+    // 2. Unlock Web Audio API (StereoPannerNode)
     const AudioCtor =
       window.AudioContext ??
       (window as unknown as { webkitAudioContext?: typeof AudioContext })
@@ -73,11 +78,10 @@ export class SpatialVoiceAlertEngine {
       }
     }
 
+    // 3. Prime SpeechSynthesis
     if ("speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined") {
       window.speechSynthesis.getVoices();
       window.speechSynthesis.resume();
-      // Prime speechSynthesis di dalam gesture klik agar Android Chrome & Safari iOS
-      // mengizinkan pembacaan suara otomatis dari loop radar kamera
       try {
         const primer = new SpeechSynthesisUtterance(" ");
         primer.volume = 0;
@@ -199,9 +203,37 @@ export class SpatialVoiceAlertEngine {
     // Ping spasial sebelum kalimat peringatan
     this.playSpatialPing(input.position, input.status);
 
-    // Pembacaan suara Bahasa Indonesia (otomatis fallback ke /api/tts di Opera/browser tanpa paket suara id-ID)
+    // Pembacaan suara Bahasa Indonesia (dengan fallback silang speechSynthesis <-> /api/tts)
     const cleaned = input.text.replace(/\s+/g, " ").trim();
     if (!cleaned) return true;
+
+    const speakViaWebSpeech = (voice: SpeechSynthesisVoice | null) => {
+      if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
+        return;
+      }
+      const synth = window.speechSynthesis;
+      if (input.status === "DANGER" || input.force) {
+        synth.cancel();
+      }
+      const utterance = new SpeechSynthesisUtterance(cleaned);
+      if (voice) {
+        utterance.voice = voice;
+        utterance.lang = voice.lang;
+      } else {
+        utterance.lang = "id-ID";
+      }
+      utterance.rate = 1.05;
+      utterance.pitch = 1;
+      utterance.volume = 1;
+      this.currentUtterance = utterance;
+      utterance.onend = () => {
+        if (this.currentUtterance === utterance) {
+          this.currentUtterance = null;
+        }
+      };
+      synth.resume();
+      synth.speak(utterance);
+    };
 
     const voice = pickIndonesianVoice();
     if (!voice) {
@@ -211,32 +243,17 @@ export class SpatialVoiceAlertEngine {
           window.speechSynthesis.cancel();
         }
       }
-      window.setTimeout(() => {
-        this.cloudPlayer.play(cleaned);
-      }, input.status === "DANGER" ? 90 : 120);
+      this.cloudPlayer.play(cleaned, {
+        onError: () => {
+          // Jika /api/tts gagal/diblokir, fallback otomatis ke speechSynthesis bawaan
+          speakViaWebSpeech(null);
+        },
+      });
       return true;
     }
 
-    if ("speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined") {
-      this.cloudPlayer.stop();
-      const synth = window.speechSynthesis;
-      if (input.status === "DANGER" || input.force) {
-        synth.cancel();
-      }
-
-      const utterance = new SpeechSynthesisUtterance(cleaned);
-      utterance.voice = voice;
-      utterance.lang = voice.lang;
-      utterance.rate = 1.05;
-      utterance.pitch = 1;
-      utterance.volume = 1;
-
-      window.setTimeout(() => {
-        synth.resume();
-        synth.speak(utterance);
-      }, input.status === "DANGER" ? 90 : 120);
-    }
-
+    this.cloudPlayer.stop();
+    speakViaWebSpeech(voice);
     return true;
   }
 
@@ -256,6 +273,8 @@ export class SpatialVoiceAlertEngine {
    */
   dispose(): void {
     this.stopSpeech();
+    this.cloudPlayer.dispose();
+    this.currentUtterance = null;
     this.cooldownMap.clear();
     if (this.audioCtx && this.audioCtx.state !== "closed") {
       void this.audioCtx.close().catch(() => undefined);

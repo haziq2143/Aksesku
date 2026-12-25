@@ -1,7 +1,12 @@
 /**
  * Fallback pemutar suara Bahasa Indonesia berbasis /api/tts (audio/mpeg)
- * untuk browser yang tidak memiliki paket suara id-ID bawaan OS (mis. Opera/Brave di Windows).
+ * dengan reusable HTMLAudioElement agar 100% lolos kebijakan autoplay
+ * di Chrome Android, Safari iOS, dan Opera Desktop.
  */
+
+// 44-byte silent WAV data URI untuk membuka kunci autoplay HTMLAudioElement saat user tap
+const SILENT_WAV_DATA_URI =
+  "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
 
 export function splitTtsChunks(text: string, maxLen = 175): string[] {
   const cleaned = text.replace(/\s+/g, " ").trim();
@@ -29,7 +34,6 @@ export function splitTtsChunks(text: string, maxLen = 175): string[] {
       continue;
     }
 
-    // Potong kalimat super panjang per kata
     const words = sentence.split(" ");
     for (const word of words) {
       const next = current ? `${current} ${word}` : word;
@@ -51,14 +55,61 @@ export class IndonesianAudioPlayer {
   private queue: string[] = [];
   private activeSessionId = 0;
 
+  private ensureAudioElement(): HTMLAudioElement | null {
+    if (typeof window === "undefined") return null;
+    if (!this.audio) {
+      this.audio = new Audio();
+      this.audio.preload = "auto";
+    }
+    return this.audio;
+  }
+
+  /**
+   * Wajib dipanggil di dalam event klik pengguna agar Chrome Android & Safari iOS
+   * mengizinkan pemutaran audio berikutnya dari loop radar / setTimeout.
+   */
+  unlock(): void {
+    const audio = this.ensureAudioElement();
+    if (!audio) return;
+    try {
+      audio.src = SILENT_WAV_DATA_URI;
+      audio.volume = 0.01;
+      const p = audio.play();
+      if (p) {
+        void p
+          .then(() => {
+            audio.pause();
+            audio.currentTime = 0;
+            audio.volume = 1;
+          })
+          .catch(() => {
+            audio.volume = 1;
+          });
+      }
+    } catch {
+      audio.volume = 1;
+    }
+  }
+
   stop(): void {
     this.activeSessionId += 1;
     this.queue = [];
     if (this.audio) {
+      this.audio.onplay = null;
       this.audio.onended = null;
       this.audio.onerror = null;
       this.audio.pause();
-      this.audio.currentTime = 0;
+      try {
+        this.audio.currentTime = 0;
+      } catch {
+        // Abaikan
+      }
+    }
+  }
+
+  dispose(): void {
+    this.stop();
+    if (this.audio) {
       this.audio.src = "";
       this.audio = null;
     }
@@ -81,6 +132,12 @@ export class IndonesianAudioPlayer {
       return;
     }
 
+    const audio = this.ensureAudioElement();
+    if (!audio) {
+      callbacks?.onError?.();
+      return;
+    }
+
     const sessionId = this.activeSessionId;
     this.queue = chunks;
     let started = false;
@@ -89,14 +146,13 @@ export class IndonesianAudioPlayer {
       if (sessionId !== this.activeSessionId) return;
       const chunk = this.queue.shift();
       if (!chunk) {
-        this.audio = null;
         callbacks?.onEnd?.();
         return;
       }
 
-      const audio = new Audio(`/api/tts?q=${encodeURIComponent(chunk)}`);
+      audio.volume = 1;
       audio.playbackRate = 1.04;
-      this.audio = audio;
+      audio.src = `/api/tts?q=${encodeURIComponent(chunk)}`;
 
       audio.onplay = () => {
         if (sessionId !== this.activeSessionId) return;
