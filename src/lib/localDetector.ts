@@ -24,6 +24,8 @@ export type ArTrackedObject = {
   score: number;
   bbox: [number, number, number, number];
   areaRatio: number;
+  bottomRatio: number;
+  proximityScore: number;
   isNear: boolean;
   position: ArPosition;
   isVehicle: boolean;
@@ -266,9 +268,14 @@ export function analyzeLocalDetections(input: {
       if (!BARRIER_CLASSES.has(rawClass)) continue;
     }
 
-    const [x, , w, h] = det.bbox;
+    const [x, y, w, h] = det.bbox;
     const areaRatio = Math.min(Math.max((w * h) / frameArea, 0), 1);
-    const isNear = areaRatio > 0.35;
+    const bottomRatio =
+      frameHeight > 0 ? Math.min(Math.max((y + h) / frameHeight, 0), 1) : 0.5;
+    // Skor kedekatan perspektif monokular: objek lebih dekat ke kaki pengguna berada lebih rendah di frame + area lebih besar
+    const proximityScore =
+      bottomRatio * 0.6 + Math.min(areaRatio * 2, 1) * 0.4;
+    const isNear = areaRatio > 0.35 || (bottomRatio > 0.88 && areaRatio > 0.14);
     const position = getHorizontalPosition(x + w / 2, frameWidth);
 
     const trackKey = `${rawClass}:${position}`;
@@ -291,6 +298,8 @@ export function analyzeLocalDetections(input: {
       score: det.score,
       bbox: det.bbox,
       areaRatio,
+      bottomRatio,
+      proximityScore,
       isNear,
       position,
       isVehicle,
@@ -298,7 +307,8 @@ export function analyzeLocalDetections(input: {
     });
   }
 
-  objects.sort((a, b) => b.areaRatio - a.areaRatio);
+  // Urutkan ketat dari objek PALING DEKAT ke pengguna (proximityScore tertinggi lebih dulu)
+  objects.sort((a, b) => b.proximityScore - a.proximityScore);
 
   const vehicles = objects.filter((o) => o.isVehicle);
   const approachingVehicle = vehicles.find((v) => v.isApproaching) ?? null;

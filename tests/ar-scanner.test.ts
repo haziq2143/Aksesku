@@ -87,4 +87,19 @@ describe("Hybrid Live AR Barrier Scanner & Crosswalk Assist", () => {
       "Di sebelah kiri ada sepeda motor, dan agak ke depan ada mobil."
     );
   });
+
+  it("memprioritaskan objek lebih dekat ke bawah layar (dekat kaki) dibanding objek lebih jauh di atas", () => {
+    const { summary } = analyzeLocalDetections({
+      detections: [
+        { class: "bus", score: 0.9, bbox: [220, 40, 220, 150] }, // lebih jauh (bottom = 190/480 = 0.40)
+        { class: "chair", score: 0.86, bbox: [40, 310, 150, 160] }, // dekat kaki (bottom = 470/480 = 0.98)
+      ],
+      frameWidth: 640,
+      frameHeight: 480,
+      mode: "barrier",
+    });
+
+    expect(summary.objects[0].rawClass).toBe("chair");
+    expect(summary.objects[1].rawClass).toBe("bus");
+  });
 });

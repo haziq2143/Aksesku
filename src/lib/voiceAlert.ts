@@ -11,8 +11,9 @@ import { IndonesianAudioPlayer } from "./indonesian-tts";
 import type { ArAlertStatus, ArPosition, ArScanMode } from "./localDetector";
 
 const DEFAULT_COOLDOWN_MS = 5000;
-const DANGER_COOLDOWN_MS = 2600;
-const MIN_GLOBAL_SPEECH_GAP_MS = 3200;
+const DANGER_COOLDOWN_MS = 3500;
+const POST_SPEECH_PAUSE_MS = 1800;
+const MAX_SPEECH_LOCK_MS = 9000;
 
 function pickIndonesianVoice(): SpeechSynthesisVoice | null {
   if (typeof window === "undefined" || !("speechSynthesis" in window)) {
@@ -52,15 +53,37 @@ export class SpatialVoiceAlertEngine {
   private cooldownMap = new Map<string, number>();
   private cloudPlayer = new IndonesianAudioPlayer();
   private currentUtterance: SpeechSynthesisUtterance | null = null;
-  private lastAnySpeechAt = 0;
+  private speakingNow = false;
+  private lastSpeechFinishedAt = 0;
+  private safetyUnlockTimer: number | null = null;
   private unlocked = false;
 
   isSpeaking(): boolean {
-    if (this.cloudPlayer.isPlaying()) return true;
+    if (this.speakingNow || this.cloudPlayer.isPlaying()) return true;
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      return window.speechSynthesis.speaking;
+      return window.speechSynthesis.speaking || window.speechSynthesis.pending;
     }
     return false;
+  }
+
+  private markSpeechStarted(): void {
+    this.speakingNow = true;
+    if (this.safetyUnlockTimer !== null) {
+      window.clearTimeout(this.safetyUnlockTimer);
+    }
+    // Pengaman bila event onend tidak terpanggil oleh browser HP
+    this.safetyUnlockTimer = window.setTimeout(() => {
+      this.markSpeechFinished();
+    }, MAX_SPEECH_LOCK_MS);
+  }
+
+  private markSpeechFinished(): void {
+    if (this.safetyUnlockTimer !== null) {
+      window.clearTimeout(this.safetyUnlockTimer);
+      this.safetyUnlockTimer = null;
+    }
+    this.speakingNow = false;
+    this.lastSpeechFinishedAt = Date.now();
   }
 
   /**
@@ -189,17 +212,17 @@ export class SpatialVoiceAlertEngine {
       return false;
     }
 
-    // Cegah suara saling menimpa: kecuali DANGER / force, tunggu sampai kalimat aktif selesai + jeda singkat
+    // KUNCI ANTI-TIMPA KETAT:
+    // Jangan pernah memotong/menimpa kalimat yang masih diucapkan!
+    // Tunggu sampai kalimat selesai tuntas + jeda 1,8 detik (kecuali klik manual force=true).
     if (
       !input.force &&
-      input.status !== "DANGER" &&
-      (this.isSpeaking() || now - this.lastAnySpeechAt < MIN_GLOBAL_SPEECH_GAP_MS)
+      (this.isSpeaking() || now - this.lastSpeechFinishedAt < POST_SPEECH_PAUSE_MS)
     ) {
       return false;
     }
 
     this.cooldownMap.set(input.topic, now);
-    this.lastAnySpeechAt = now;
 
     // Getaran HP (Haptic feedback)
     if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
@@ -230,10 +253,11 @@ export class SpatialVoiceAlertEngine {
 
     const speakViaWebSpeech = (voice: SpeechSynthesisVoice | null) => {
       if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
+        this.markSpeechFinished();
         return;
       }
       const synth = window.speechSynthesis;
-      if (input.status === "DANGER" || input.force) {
+      if (input.force) {
         synth.cancel();
       }
       const utterance = new SpeechSynthesisUtterance(cleaned);
@@ -247,10 +271,18 @@ export class SpatialVoiceAlertEngine {
       utterance.pitch = 1;
       utterance.volume = 1;
       this.currentUtterance = utterance;
+      this.markSpeechStarted();
       utterance.onend = () => {
         if (this.currentUtterance === utterance) {
           this.currentUtterance = null;
         }
+        this.markSpeechFinished();
+      };
+      utterance.onerror = () => {
+        if (this.currentUtterance === utterance) {
+          this.currentUtterance = null;
+        }
+        this.markSpeechFinished();
       };
       synth.resume();
       synth.speak(utterance);
@@ -258,13 +290,17 @@ export class SpatialVoiceAlertEngine {
 
     const voice = pickIndonesianVoice();
     if (!voice) {
-      if (input.status === "DANGER" || input.force) {
+      if (input.force) {
         this.cloudPlayer.stop();
         if ("speechSynthesis" in window) {
           window.speechSynthesis.cancel();
         }
       }
+      this.markSpeechStarted();
       this.cloudPlayer.play(cleaned, {
+        onEnd: () => {
+          this.markSpeechFinished();
+        },
         onError: () => {
           // Jika /api/tts gagal/diblokir, fallback otomatis ke speechSynthesis bawaan
           speakViaWebSpeech(null);
@@ -273,13 +309,17 @@ export class SpatialVoiceAlertEngine {
       return true;
     }
 
-    this.cloudPlayer.stop();
+    if (input.force) {
+      this.cloudPlayer.stop();
+    }
     speakViaWebSpeech(voice);
     return true;
   }
 
   stopSpeech(): void {
     this.cloudPlayer.stop();
+    this.currentUtterance = null;
+    this.markSpeechFinished();
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
       window.speechSynthesis.cancel();
     }
