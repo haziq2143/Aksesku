@@ -174,10 +174,18 @@ export function useLocalAR(options: {
   }, []);
 
   const startCamera = useCallback(async () => {
+    if (typeof window !== "undefined" && !window.isSecureContext) {
+      setCameraStatus("error");
+      setCameraError(
+        "Browser memblokir kamera di alamat HTTP non-localhost. Buka lewat http://localhost:3000 atau HTTPS."
+      );
+      return false;
+    }
+
     if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
       setCameraStatus("error");
       setCameraError(
-        "Browser ini tidak mendukung akses kamera. Gunakan tombol Unggah Gambar Uji di pojok layar."
+        "Browser ini tidak mendukung akses kamera. Gunakan tombol Unggah Gambar Uji di pojok kanan atas."
       );
       return false;
     }
@@ -217,11 +225,26 @@ export function useLocalAR(options: {
       void ensureModelLoaded();
       startDetectionLoop();
       return true;
-    } catch {
+    } catch (err) {
+      const name = err instanceof Error ? err.name : "";
       setCameraStatus("error");
-      setCameraError(
-        "Izin kamera ditolak atau kamera tidak ditemukan. Aktifkan izin kamera atau gunakan Gambar Uji."
-      );
+      if (name === "NotAllowedError" || name === "SecurityError") {
+        setCameraError(
+          "Izin kamera ditolak browser. Klik ikon pengaturan/gembok di address bar → izinkan Kamera, lalu muat ulang (atau restart npm run dev)."
+        );
+      } else if (name === "NotReadableError" || name === "AbortError") {
+        setCameraError(
+          "Kamera sedang dipakai tab atau aplikasi lain (mis. Chrome/Zoom). Tutup tab lain lalu coba lagi."
+        );
+      } else if (name === "NotFoundError") {
+        setCameraError(
+          "Perangkat kamera tidak ditemukan. Gunakan tombol Unggah Gambar Uji untuk menguji AR Scanner."
+        );
+      } else {
+        setCameraError(
+          "Gagal membuka kamera. Pastikan izin kamera aktif atau gunakan tombol Unggah Gambar Uji."
+        );
+      }
       return false;
     }
   }, [ensureModelLoaded, startDetectionLoop, stopCamera]);

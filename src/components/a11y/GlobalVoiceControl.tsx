@@ -426,12 +426,15 @@ export function GlobalVoiceControl() {
       rec.onerror = (event) => {
         if (
           event.error === "not-allowed" ||
-          event.error === "service-not-allowed"
+          event.error === "service-not-allowed" ||
+          event.error === "network"
         ) {
           standbyWantedRef.current = false;
           setStandbyEnabled(false);
           setStatusText(
-            "Izin mikrofon ditolak browser. Mode Siaga Halo AksesKu dimatikan."
+            event.error === "network" || event.error === "service-not-allowed"
+              ? "Browser ini (mis. Opera/Brave) membatasi layanan Speech-to-Text. Gunakan Chrome/Edge untuk suara, atau tombol Aa."
+              : "Izin mikrofon ditolak browser. Aktifkan izin mic di address bar atau gunakan tombol Aa."
           );
           setTextModeOpen(true);
         }
