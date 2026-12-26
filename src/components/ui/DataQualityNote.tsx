@@ -47,7 +47,7 @@ export function DataQualityNote({
   const formattedDate = formatIndonesianDate(lastUpdated);
 
   return (
-    <div className={`space-y-2 text-[13px] leading-snug ${className}`}>
+    <div className={`space-y-2 text-xs leading-snug ${className}`}>
       <p className="text-ink-muted">
         {contributorCount} kontributor · {percent}% item terisi
         {formattedDate ? ` · diperbarui ${formattedDate}` : ""}
@@ -55,7 +55,7 @@ export function DataQualityNote({
 
       {dataLimited && (
         <div className="space-y-1">
-          <span className="inline-flex items-center gap-1.5 rounded-pill border border-dashed border-ink-muted bg-canvas px-2.5 py-1 text-[13px] font-bold text-ink">
+          <span className="inline-flex items-center gap-1.5 rounded-pill border border-dashed border-ink-muted bg-canvas px-2.5 py-1 text-xs font-bold text-ink">
             <HourglassIcon size={14} className="shrink-0 text-ink-muted" />
             <span>Data terbatas</span>
           </span>

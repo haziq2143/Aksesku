@@ -117,8 +117,8 @@ export function LandingMapPreview() {
         </div>
 
         <div className="flex max-h-[420px] flex-col bg-surface">
-          <div className="flex items-center justify-between border-b border-line bg-canvas px-4 py-2.5 text-[13px] font-bold text-ink-muted">
-            <span>Klik contoh untuk menyorot di peta simulasi</span>
+          <div className="flex items-center justify-between border-b border-line bg-canvas px-4 py-2.5 text-xs font-bold text-ink-muted">
+            <span>Pilih contoh untuk menyorot di peta simulasi</span>
             <span className="text-primary">{places.length} contoh</span>
           </div>
 

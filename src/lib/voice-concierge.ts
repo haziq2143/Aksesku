@@ -19,6 +19,7 @@ export type VoiceConciergeAction =
   | "voice_help"
   | "dismiss"
   | "click_element"
+  | "signout"
   | "page_action";
 
 export type VoicePageActionType =
@@ -431,7 +432,7 @@ export function parseVoiceConciergeCommand(
       pageAction: "start_scanner",
       query: "",
       preferAccessible: false,
-      summaryText: "Menyalakan kamera AR Scanner.",
+      summaryText: "Menyalakan kamera pemindai AR.",
     };
   }
 
@@ -442,7 +443,7 @@ export function parseVoiceConciergeCommand(
       pageAction: "scan_now",
       query: "",
       preferAccessible: false,
-      summaryText: "Memindai gambar dengan AI Auditor sekarang.",
+      summaryText: "Memindai gambar dengan AI sekarang.",
     };
   }
 
@@ -453,7 +454,7 @@ export function parseVoiceConciergeCommand(
       pageAction: "stop_scanner",
       query: "",
       preferAccessible: false,
-      summaryText: "Menghentikan kamera AR Scanner.",
+      summaryText: "Menghentikan kamera pemindai AR.",
     };
   }
 
@@ -538,7 +539,7 @@ export function parseVoiceConciergeCommand(
       pageAction: "simulate",
       query: "",
       preferAccessible: false,
-      summaryText: "Membuka Simulator Dampak Perbaikan.",
+      summaryText: "Membuka simulator dampak perbaikan.",
     };
   }
 
@@ -549,7 +550,7 @@ export function parseVoiceConciergeCommand(
       pageAction: "export_pdf",
       query: "",
       preferAccessible: false,
-      summaryText: "Membuat dan mengunduh Laporan Aksesibilitas PDF.",
+      summaryText: "Membuat dan mengunduh laporan aksesibilitas PDF.",
     };
   }
 
@@ -611,32 +612,41 @@ export function parseVoiceConciergeCommand(
       action: "open_route",
       query: "",
       preferAccessible: false,
-      summaryText: "Membuka halaman Rencana Rute Inklusif.",
+      summaryText: "Membuka halaman rencana rute.",
     };
   }
 
-  if (/\b(zona\s*merah|blind\s*spot|heatmap|heat\s*map|peta\s*panas)\b/i.test(normalized)) {
+  if (/\b(zona\s*rawan|area\s*tanpa\s*data|zona\s*merah|blind\s*spot|heatmap|heat\s*map|peta\s*panas)\b/i.test(normalized)) {
     return {
       raw,
       action: "toggle_heatmap",
       query: "",
       preferAccessible: false,
-      summaryText: "Mengalihkan layer Zona Merah dan Blind Spot di peta.",
+      summaryText: "Mengalihkan lapisan zona rawan dan area tanpa data di peta.",
+    };
+  }
+
+  if (/\b(keluar\s*akun|logout|sign\s*out)\b/i.test(normalized)) {
+    return {
+      raw,
+      action: "signout",
+      query: "",
+      preferAccessible: false,
+      summaryText: "Mengeluarkan akun dari AksesKu.",
     };
   }
 
   // Navigasi halaman global
   const navTargets: Array<{ regex: RegExp; path: string; label: string }> = [
     { regex: /\b(buka(?:in)?\s*beranda|halaman\s*utama|ke\s*beranda|pindah\s*ke\s*beranda|home)\b/i, path: "/", label: "Beranda" },
-    { regex: /\b(buka(?:in)?\s*peta|lihat\s*peta|ke\s*peta|pindah\s*ke\s*peta)\b/i, path: "/map", label: "Peta Aksesibilitas" },
-    { regex: /\b(mode\s*menyeberang|ganti\s*(?:ke\s*)?mode\s*menyeberang|bantu\s*menyeberang|crosswalk)\b/i, path: "/scanner?mode=crosswalk", label: "AR Mode Menyeberang" },
-    { regex: /\b(buka(?:in)?\s*scanner|pindah\s*ke\s*scanner|pindai\s*hambatan|mode\s*hambatan|kamera\s*ar|ar\s*scanner|scanner)\b/i, path: "/scanner", label: "AR Barrier Scanner" },
-    { regex: /\b(tambah(?:kan|in)?\s*lokasi|ajukan\s*lokasi|lokasi\s*baru)\b/i, path: "/places/new", label: "Tambah Lokasi Baru" },
-    { regex: /\b(kontribusi\s*saya|riwayat\s*saya|penilaian\s*saya)\b/i, path: "/me/submissions", label: "Kontribusi Saya" },
-    { regex: /\b(buka\s*moderasi|halaman\s*admin|panel\s*admin|moderasi)\b/i, path: "/admin", label: "Moderasi Admin" },
-    { regex: /\b(halaman\s*masuk|buka\s*login|masuk\s*akun|login)\b/i, path: "/login", label: "Halaman Masuk" },
-    { regex: /\b(halaman\s*daftar|daftar\s*akun|registrasi|register)\b/i, path: "/register", label: "Halaman Pendaftaran" },
-    { regex: /\b(keluar\s*akun|logout|sign\s*out)\b/i, path: "/api/auth/signout", label: "Keluar Akun" },
+    { regex: /\b(buka(?:in)?\s*peta|lihat\s*peta|ke\s*peta|pindah\s*ke\s*peta)\b/i, path: "/map", label: "halaman peta aksesibilitas" },
+    { regex: /\b(mode\s*menyeberang|ganti\s*(?:ke\s*)?mode\s*menyeberang|bantu\s*menyeberang|crosswalk)\b/i, path: "/scanner?mode=crosswalk", label: "mode menyeberang pemindai AR" },
+    { regex: /\b(buka(?:in)?\s*scanner|pindah\s*ke\s*scanner|pindai\s*hambatan|mode\s*hambatan|kamera\s*ar|ar\s*scanner|scanner)\b/i, path: "/scanner", label: "pemindai AR" },
+    { regex: /\b(tambah(?:kan|in)?\s*lokasi|ajukan\s*lokasi|lokasi\s*baru)\b/i, path: "/places/new", label: "formulir tambah lokasi" },
+    { regex: /\b(kontribusi\s*saya|riwayat\s*saya|penilaian\s*saya)\b/i, path: "/me/submissions", label: "halaman kontribusi saya" },
+    { regex: /\b(buka\s*moderasi|halaman\s*admin|panel\s*admin|moderasi)\b/i, path: "/admin", label: "halaman moderasi" },
+    { regex: /\b(halaman\s*masuk|buka\s*login|masuk\s*akun|login)\b/i, path: "/login", label: "halaman masuk" },
+    { regex: /\b(halaman\s*daftar|daftar\s*akun|registrasi|register)\b/i, path: "/register", label: "halaman pendaftaran" },
   ];
 
   for (const nav of navTargets) {

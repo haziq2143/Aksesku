@@ -12,6 +12,9 @@ const SECURITY_HEADERS = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  experimental: {
+    authInterrupts: true,
+  },
   allowedDevOrigins: [
     "*.trycloudflare.com",
     "*.lhr.life",

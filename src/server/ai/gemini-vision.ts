@@ -242,7 +242,7 @@ export function parseGeminiAuditResponse(
   } catch {
     throw new GeminiAuditError(
       "PARSE_ERROR",
-      "Format jawaban AI belum valid JSON. Silakan klik Analisis Otomatis lagi.",
+      "Format jawaban AI belum valid. Silakan pilih Analisis otomatis lagi.",
       502
     );
   }

@@ -102,7 +102,7 @@ export function VoiceConciergeButton({
       }
       playVoiceChime("confirm");
       const parsed = parseVoiceConciergeCommand(transcript);
-      setStatusText(`“${transcript}” → ${parsed.summaryText}`);
+      setStatusText(`“${transcript}”. ${parsed.summaryText}`);
       onCommand(parsed);
     };
 
@@ -114,7 +114,7 @@ export function VoiceConciergeButton({
         );
         setFallbackOpen(true);
       } else if (event.error === "no-speech") {
-        setStatusText("Tidak ada suara terdeteksi. Klik mikrofon lalu bicara.");
+        setStatusText("Tidak ada suara terdeteksi. Tekan mikrofon lalu bicara.");
       } else {
         setStatusText("Mikrofon sedang sibuk. Coba lagi atau ketik perintah.");
       }
@@ -158,7 +158,7 @@ export function VoiceConciergeButton({
     const cleaned = fallbackText.trim();
     if (!cleaned) return;
     const parsed = parseVoiceConciergeCommand(cleaned);
-    setStatusText(`“${cleaned}” → ${parsed.summaryText}`);
+    setStatusText(`“${cleaned}”. ${parsed.summaryText}`);
     setFallbackText("");
     setFallbackOpen(false);
     onCommand(parsed);
@@ -171,11 +171,9 @@ export function VoiceConciergeButton({
         onClick={startListening}
         aria-pressed={listening}
         aria-label={
-          listening
-            ? "Hentikan asisten suara mikrofon"
-            : "Cari dengan suara (Asisten Suara)"
+          listening ? "Hentikan asisten suara mikrofon" : "Buka asisten suara"
         }
-        title="Cari dengan suara (Asisten Suara)"
+        title="Cari dengan suara"
         className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-control border transition-colors ${
           listening
             ? "border-score-hard bg-score-hard text-white"
@@ -209,8 +207,8 @@ export function VoiceConciergeButton({
           </svg>
           <span>
             {listening
-              ? "Mendengarkan… (Klik selesai)"
-              : "Cari dengan Suara (Alt+M)"}
+              ? "Mendengarkan… (ketuk selesai)"
+              : "Cari dengan suara (Alt+M)"}
           </span>
         </button>
 
@@ -246,11 +244,11 @@ export function VoiceConciergeButton({
             onChange={(e) => setFallbackText(e.target.value)}
             placeholder="Mis. cari rumah sakit di Cilegon buat kursi roda"
             aria-label="Ketik perintah asisten suara"
-            className="min-h-10 min-w-0 flex-1 rounded-control border border-line-strong bg-surface px-2.5 text-xs text-ink"
+            className="min-h-11 min-w-0 flex-1 rounded-control border border-line-strong bg-surface px-3 text-base text-ink"
           />
           <button
             type="submit"
-            className="min-h-10 rounded-control bg-primary px-3 text-xs font-bold text-white hover:bg-primary-hover"
+            className="min-h-11 rounded-control bg-primary px-3.5 text-sm font-bold text-white hover:bg-primary-hover"
           >
             Jalankan
           </button>

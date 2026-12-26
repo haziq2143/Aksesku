@@ -1,4 +1,6 @@
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import Link from "next/link";
+import type { ComponentProps, ReactNode } from "react";
+import type { ButtonHTMLAttributes } from "react";
 
 export type ButtonVariant = "primary" | "secondary" | "danger-outline";
 
@@ -18,6 +20,13 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
     "bg-surface text-score-limited border-2 border-score-limited hover:bg-score-limited-tint disabled:text-ink-muted disabled:border-line-strong disabled:bg-canvas",
 };
 
+export function buttonClassName(
+  variant: ButtonVariant = "primary",
+  className = ""
+) {
+  return `inline-flex min-h-12 min-w-11 items-center justify-center gap-2 rounded-control px-5 text-base font-bold transition-colors disabled:cursor-not-allowed ${VARIANT_CLASSES[variant]} ${className}`;
+}
+
 export function Button({
   variant = "primary",
   loading = false,
@@ -35,10 +44,32 @@ export function Button({
       type={type}
       disabled={isDisabled}
       aria-busy={loading || undefined}
-      className={`inline-flex min-h-12 min-w-11 items-center justify-center gap-2 rounded-control px-5 text-base font-bold transition-colors disabled:cursor-not-allowed ${VARIANT_CLASSES[variant]} ${className}`}
+      className={buttonClassName(variant, className)}
       {...rest}
     >
       {loading ? loadingLabel : children}
     </button>
+  );
+}
+
+export type LinkButtonProps = Omit<
+  ComponentProps<typeof Link>,
+  "className" | "children"
+> & {
+  variant?: ButtonVariant;
+  className?: string;
+  children: ReactNode;
+};
+
+export function LinkButton({
+  variant = "primary",
+  className = "",
+  children,
+  ...rest
+}: LinkButtonProps) {
+  return (
+    <Link className={buttonClassName(variant, className)} {...rest}>
+      {children}
+    </Link>
   );
 }

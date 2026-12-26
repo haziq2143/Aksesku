@@ -21,19 +21,10 @@ export default auth((req) => {
     pathname === "/me" ||
     /^\/places\/[^/]+\/contribute(\/|$)/.test(pathname);
 
-  if (isAdminPath) {
-    if (!user) {
-      const loginUrl = new URL("/login", req.nextUrl.origin);
-      loginUrl.searchParams.set("callbackUrl", `${pathname}${search}`);
-      return NextResponse.redirect(loginUrl);
-    }
-
-    if (user.role !== "ADMIN") {
-      return new NextResponse("Halaman ini hanya untuk admin.", {
-        status: 403,
-        headers: { "content-type": "text/plain; charset=utf-8" },
-      });
-    }
+  if (isAdminPath && !user) {
+    const loginUrl = new URL("/login", req.nextUrl.origin);
+    loginUrl.searchParams.set("callbackUrl", `${pathname}${search}`);
+    return NextResponse.redirect(loginUrl);
   }
 
   if (isProtectedContributorPath && !user) {

@@ -51,7 +51,7 @@ export function ImpactSimulatorAndReportCard({
       recipientName,
     });
     setPdfNotice(
-      "Laporan Aksesibilitas & Draf Surat Rekomendasi (PDF) berhasil dibuat dan diunduh."
+      "Laporan aksesibilitas dan draf surat rekomendasi (PDF) berhasil dibuat dan diunduh."
     );
   }
 
@@ -62,18 +62,18 @@ export function ImpactSimulatorAndReportCard({
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
-          <p className="text-xs font-bold uppercase tracking-wider text-primary">
-            Alat Advokasi &amp; Simulasi Pengelola
+          <p className="text-sm font-bold text-primary">
+            Alat advokasi dan simulasi pengelola
           </p>
           <h2
             id="heading-report-simulator"
             className="font-display text-xl font-bold text-ink"
           >
-            Simulator Dampak &amp; Laporan Aksesibilitas (PDF)
+            Simulator dampak dan laporan aksesibilitas (PDF)
           </h2>
           <p className="max-w-prose text-sm text-ink-muted">
             Simulasikan perbaikan item yang masih kurang dan unduh ringkasan
-            skor + draf surat rekomendasi resmi untuk pengelola atau dinas
+            skor serta draf surat rekomendasi resmi untuk pengelola atau dinas
             terkait.
           </p>
         </div>
@@ -93,7 +93,7 @@ export function ImpactSimulatorAndReportCard({
             data-voice-action="export_pdf"
             onClick={handleGeneratePdf}
           >
-            Generate Laporan Aksesibilitas (PDF)
+            Buat laporan aksesibilitas (PDF)
           </Button>
         </div>
       </div>
@@ -203,7 +203,7 @@ export function ImpactSimulatorAndReportCard({
           {/* Daftar item yang bisa dicentang untuk disimulasikan */}
           <div className="space-y-2">
             <p className="text-sm font-bold text-ink">
-              Centang item yang direncanakan untuk diperbaiki / dilengkapi:
+              Centang item yang direncanakan untuk diperbaiki atau dilengkapi:
             </p>
             {simulation.candidates.length === 0 ? (
               <p className="rounded-card border border-line bg-surface p-3 text-sm text-ink-muted">

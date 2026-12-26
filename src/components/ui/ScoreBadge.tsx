@@ -65,7 +65,7 @@ export function ScoreBadge({
     size === "lg"
       ? "px-4 py-2 text-base gap-2.5"
       : size === "sm"
-        ? "px-2.5 py-1 text-[13px] gap-1.5"
+        ? "px-2.5 py-1 text-xs gap-1.5"
         : "px-3 py-1.5 text-sm gap-2";
 
   const iconSize = size === "lg" ? 22 : size === "sm" ? 15 : 18;

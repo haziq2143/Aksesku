@@ -96,6 +96,10 @@ describe("Voice-First Concierge NLP parser", () => {
       action: "page_action",
       pageAction: "report_issue",
     });
+    expect(parseVoiceConciergeCommand("Keluar akun")).toMatchObject({
+      action: "signout",
+    });
+    expect(parseVoiceConciergeCommand("Keluar akun").targetPath).toBeUndefined();
   });
 
   it("mendeteksi perintah aksi rincian tempat, rencana rute, Google Maps, dan ganti profil", () => {

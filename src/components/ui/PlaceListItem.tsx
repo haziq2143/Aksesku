@@ -51,14 +51,14 @@ export function PlaceListItem({
     >
       <div className="min-w-0 flex-1 space-y-1">
         <div className="flex items-center gap-2">
-          <span className="line-clamp-2 font-display text-[17px] font-bold leading-snug text-ink">
+          <span className="line-clamp-2 font-display text-lg font-bold leading-snug text-ink">
             {name}
           </span>
         </div>
 
         <p className="truncate text-sm text-ink-muted">{categoryName}</p>
 
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[13px] text-ink-muted">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-ink-muted">
           <span className="font-bold text-ink">{token.label}</span>
           <span className="sr-only">
             {rounded === null
@@ -74,7 +74,7 @@ export function PlaceListItem({
           {score !== null && dataLimited && (
             <>
               <span aria-hidden="true">·</span>
-              <span className="rounded-pill border border-dashed border-ink-muted px-1.5 py-0.2 text-[12px] font-bold text-ink">
+              <span className="rounded-pill border border-dashed border-ink-muted px-1.5 py-0.5 text-xs font-bold text-ink">
                 Data terbatas
               </span>
             </>

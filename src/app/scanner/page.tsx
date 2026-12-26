@@ -4,9 +4,9 @@ import type { ProfileApiCode } from "@/config/scoring";
 import type { ArScanMode } from "@/lib/localDetector";
 
 export const metadata: Metadata = {
-  title: "Live AR Barrier Scanner & Crosswalk Assist — AksesKu",
+  title: "Pemindai AR dan asisten penyeberangan — AksesKu",
   description:
-    "Pemindai hambatan aksesibilitas dan asisten penyeberangan berbasis radar objek lokal + Gemini Vision dengan audio spasial.",
+    "Pemindai hambatan aksesibilitas dan asisten penyeberangan dengan deteksi objek lokal serta audio spasial.",
 };
 
 export const dynamic = "force-dynamic";

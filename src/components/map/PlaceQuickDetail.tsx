@@ -100,10 +100,10 @@ export function PlaceQuickDetail({
       {/* Isi ringkasan */}
       <div className="flex-1 space-y-5 overflow-y-auto px-4 py-5">
         <div className="space-y-1.5">
-          <span className="inline-flex items-center gap-1.5 rounded-pill border border-line bg-canvas px-2.5 py-0.5 text-[13px] font-bold text-ink-muted">
+          <span className="inline-flex items-center gap-1.5 rounded-pill border border-line bg-canvas px-2.5 py-0.5 text-sm font-bold text-ink-muted">
             <span
               aria-hidden="true"
-              className="inline-flex h-5 w-5 items-center justify-center rounded-full"
+              className="inline-flex h-5 w-5 items-center justify-center rounded-pill"
               style={{
                 backgroundColor: getCategoryIconTint(place.category.slug),
                 color: getCategoryIconColor(place.category.slug),
@@ -113,7 +113,7 @@ export function PlaceQuickDetail({
             </span>
             <span>{place.category.name}</span>
           </span>
-          <h2 className="font-display text-[23px] font-bold leading-snug text-ink">
+          <h2 className="font-display text-xl font-bold leading-snug text-ink">
             {place.name}
           </h2>
           <p className="text-sm text-ink-muted">

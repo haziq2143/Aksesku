@@ -15,9 +15,9 @@ const PICKER_ICON = L.divIcon({
   className: "aksesku-pin-wrapper",
   html: `
     <div style="display:flex;align-items:center;justify-content:center;width:44px;height:44px;">
-      <svg width="38" height="38" viewBox="0 0 44 44" style="filter: drop-shadow(0 3px 6px rgba(16,34,43,0.3));">
-        <circle cx="22" cy="22" r="18" fill="#0E5A6B" stroke="#FFFFFF" stroke-width="3" />
-        <circle cx="22" cy="22" r="6" fill="#FFB703" />
+      <svg width="38" height="38" viewBox="0 0 44 44" style="filter: drop-shadow(0 3px 6px color-mix(in srgb, var(--ink) 30%, transparent));">
+        <circle cx="22" cy="22" r="18" style="fill: var(--primary); stroke: var(--surface);" stroke-width="3" />
+        <circle cx="22" cy="22" r="6" style="fill: var(--focus);" />
       </svg>
     </div>
   `,

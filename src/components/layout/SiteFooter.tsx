@@ -20,15 +20,15 @@ export function SiteFooter({ isDev }: { isDev: boolean }) {
     <footer className="border-t border-line bg-surface text-sm text-ink-muted">
       <div className="mx-auto flex max-w-[1440px] flex-col gap-2 px-4 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <p className="max-w-prose">
-          <strong className="text-ink">AksesKu</strong> — Skor berasal dari
+          <strong className="text-ink">AksesKu</strong>: skor berasal dari
           penilaian kontributor yang sudah dimoderasi, bukan sertifikasi resmi.
         </p>
-        <div className="flex flex-wrap items-center gap-4 text-[13px]">
-          <span>Peta oleh OpenStreetMap contributors</span>
+        <div className="flex flex-wrap items-center gap-4 text-xs">
+          <span>Peta oleh kontributor OpenStreetMap</span>
           {isDev && (
             <Link
               href="/dev/components"
-              className="font-bold text-primary underline underline-offset-2"
+              className="inline-flex min-h-11 items-center font-bold text-primary underline underline-offset-2"
             >
               Sistem desain (dev)
             </Link>

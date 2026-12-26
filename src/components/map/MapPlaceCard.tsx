@@ -81,7 +81,7 @@ export function MapPlaceCard({
         type="button"
         onClick={() => onSelect(place.id)}
         aria-pressed={selected}
-        className="block w-full rounded-t-card p-3.5 text-left"
+        className="block w-full rounded-t-card p-3.5 text-left focus-visible:relative focus-visible:z-10"
       >
         {/* Baris atas: Nama + Pill status */}
         <div className="flex items-start justify-between gap-2">
@@ -96,13 +96,13 @@ export function MapPlaceCard({
             >
               <CategoryIcon slug={place.category.slug} size={15} />
             </span>
-            <h2 className="line-clamp-2 font-display text-[15px] font-bold leading-snug text-ink">
+            <h2 className="line-clamp-2 font-display text-base font-bold leading-snug text-ink">
               {place.name}
             </h2>
           </div>
 
           <span
-            className={`inline-flex shrink-0 items-center gap-1 rounded-pill border px-2 py-0.5 text-[12px] font-bold ${PILL_CLASS[token.label_key]}`}
+            className={`inline-flex shrink-0 items-center gap-1 rounded-pill border px-2 py-0.5 text-xs font-bold ${PILL_CLASS[token.label_key]}`}
           >
             <ScoreShapeIcon
               icon={token.icon}
@@ -118,7 +118,7 @@ export function MapPlaceCard({
           <div className="flex items-center gap-2">
             <span
               aria-hidden="true"
-              className={`h-2 w-2 shrink-0 rounded-full ${TRACK_FILL[token.label_key]}`}
+              className={`h-2 w-2 shrink-0 rounded-pill ${TRACK_FILL[token.label_key]}`}
             />
             <div className="h-2 flex-1 overflow-hidden rounded-pill bg-canvas ring-1 ring-line">
               <div
@@ -131,7 +131,7 @@ export function MapPlaceCard({
             </span>
           </div>
 
-          <div className="flex items-center justify-between gap-2 text-[12px] text-ink-muted">
+          <div className="flex items-center justify-between gap-2 text-xs text-ink-muted">
             <span className="truncate">{place.category.name}</span>
             <span className="shrink-0">
               {place.score === null
@@ -146,12 +146,12 @@ export function MapPlaceCard({
       <div className="flex items-center justify-between gap-2 border-t border-line px-3.5 py-2">
         <div className="min-w-0">
           {place.score !== null && place.data_limited ? (
-            <span className="inline-flex items-center rounded-pill border border-dashed border-ink-muted bg-canvas px-2 py-0.5 text-[11px] font-bold text-ink">
+            <span className="inline-flex items-center rounded-pill border border-dashed border-ink-muted bg-canvas px-2 py-0.5 text-xs font-bold text-ink">
               Data terbatas
             </span>
           ) : (
-            <span className="text-[12px] text-ink-muted">
-              {place.score === null ? "Jadilah penilai pertama" : "Data terverifikasi"}
+            <span className="text-xs text-ink-muted">
+              {place.score === null ? "Jadilah penilai pertama" : "Skor tersedia"}
             </span>
           )}
         </div>
@@ -159,13 +159,13 @@ export function MapPlaceCard({
         <div className="flex items-center gap-1.5">
           <Link
             href={`/places/${place.id}/contribute`}
-            className="inline-flex min-h-11 items-center rounded-control border border-line bg-canvas px-3 text-[13px] font-bold text-ink hover:border-primary hover:bg-primary-tint hover:text-primary"
+            className="inline-flex min-h-11 items-center rounded-control border border-line bg-canvas px-3 text-xs font-bold text-ink hover:border-primary hover:bg-primary-tint hover:text-primary"
           >
             Nilai
           </Link>
           <Link
             href={`/places/${place.id}?profile=${profile}`}
-            className="inline-flex min-h-11 items-center gap-0.5 rounded-control border border-line bg-surface px-3 text-[13px] font-bold text-primary hover:bg-primary-tint"
+            className="inline-flex min-h-11 items-center gap-0.5 rounded-control border border-line bg-surface px-3 text-xs font-bold text-primary hover:bg-primary-tint"
           >
             <span>Rincian</span>
             <ChevronRightIcon size={14} />
