@@ -70,9 +70,14 @@ export function ChecklistItem({
               : "border-primary bg-primary-tint text-ink"
           }`}
         >
-          <p className="font-bold">
-            {aiHint.mismatch ? "⚠ Peringatan AI — Cek Ulang: " : "✨ Saran AI: "}
-            <span>{ANSWER_LABEL_ID[aiHint.suggestedValue]}</span>
+          <p className="flex items-center gap-1.5 font-bold">
+            {aiHint.mismatch && (
+              <AlertIcon size={14} className="shrink-0 text-score-hard" />
+            )}
+            <span>
+              {aiHint.mismatch ? "Peringatan AI, cek ulang: " : "Saran AI: "}
+              {ANSWER_LABEL_ID[aiHint.suggestedValue]}
+            </span>
           </p>
           <p className="mt-0.5 text-ink-muted">{aiHint.reason}</p>
         </div>
@@ -105,7 +110,7 @@ export function ChecklistItem({
               <span className="whitespace-nowrap">{option.label}</span>
               <span
                 aria-hidden="true"
-                className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${
+                className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-pill border-2 ${
                   isSelected
                     ? "border-primary bg-primary text-white"
                     : "border-line-strong bg-surface"

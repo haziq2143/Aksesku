@@ -5,9 +5,11 @@ import { getMySubmissions } from "@/server/submissions/queries";
 import {
   ChevronRightIcon,
   EmptyState,
+  LinkButton,
   MapPinIcon,
   StatusPill,
 } from "@/components/ui";
+import { PageHeader, PageShell } from "@/components/layout/PageShell";
 
 function formatDateTime(iso: string): string {
   const date = new Date(iso);
@@ -30,33 +32,19 @@ export default async function MySubmissionsPage() {
   const { submissions, proposedPlaces, issueReports } = await getMySubmissions();
 
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-8 px-4 py-6 sm:px-6 lg:py-8">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-5">
-        <div className="space-y-1.5">
-          <h1 className="font-display text-[28px] font-bold leading-tight text-ink">
-            Kontribusi saya
-          </h1>
-          <p className="max-w-prose text-base text-ink-muted">
-            Pantau status moderasi penilaian checklist dan pengajuan lokasi yang
-            pernah kamu kirim.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap gap-2">
-          <Link
-            href="/places/new"
-            className="inline-flex min-h-11 items-center rounded-control border-2 border-primary bg-surface px-4 text-sm font-bold text-primary hover:bg-primary-tint"
-          >
-            Ajukan lokasi baru
-          </Link>
-          <Link
-            href="/map"
-            className="inline-flex min-h-11 items-center rounded-control bg-primary px-4 text-sm font-bold text-white hover:bg-primary-hover"
-          >
-            Buka peta
-          </Link>
-        </div>
-      </div>
+    <PageShell width="list">
+      <PageHeader
+        title="Kontribusi saya"
+        description="Pantau status moderasi penilaian checklist dan pengajuan lokasi yang pernah kamu kirim."
+        actions={
+          <>
+            <LinkButton href="/places/new" variant="secondary">
+              Ajukan lokasi baru
+            </LinkButton>
+            <LinkButton href="/map">Buka peta</LinkButton>
+          </>
+        }
+      />
 
       {/* Bagian 1: Penilaian checklist */}
       <section className="space-y-4">
@@ -71,12 +59,7 @@ export default async function MySubmissionsPage() {
             title="Belum ada penilaian checklist"
             description="Pilih fasilitas di peta lalu kirim checklist 17 kriteria untuk mulai membantu pengguna lain."
             action={
-              <Link
-                href="/map"
-                className="inline-flex min-h-12 items-center rounded-control bg-primary px-5 text-base font-bold text-white hover:bg-primary-hover"
-              >
-                Cari fasilitas di peta
-              </Link>
+              <LinkButton href="/map">Cari fasilitas di peta</LinkButton>
             }
           />
         ) : (
@@ -92,7 +75,7 @@ export default async function MySubmissionsPage() {
                       <MapPinIcon size={16} className="shrink-0 text-primary" />
                       <Link
                         href={`/places/${sub.place.id}`}
-                        className="truncate font-display text-lg font-bold text-ink hover:text-primary hover:underline"
+                        className="inline-flex min-h-11 min-w-0 items-center truncate font-display text-lg font-bold text-ink hover:text-primary hover:underline"
                       >
                         {sub.place.name}
                       </Link>
@@ -146,12 +129,9 @@ export default async function MySubmissionsPage() {
             title="Belum ada pengajuan lokasi baru"
             description="Jika ada fasilitas publik yang belum tercatat di peta, kamu dapat mengajukannya untuk diperiksa admin."
             action={
-              <Link
-                href="/places/new"
-                className="inline-flex min-h-12 items-center rounded-control border-2 border-primary bg-surface px-5 text-base font-bold text-primary hover:bg-primary-tint"
-              >
+              <LinkButton href="/places/new" variant="secondary">
                 Ajukan lokasi baru
-              </Link>
+              </LinkButton>
             }
           />
         ) : (
@@ -168,7 +148,7 @@ export default async function MySubmissionsPage() {
                         <MapPinIcon size={16} className="shrink-0 text-primary" />
                         <Link
                           href={`/places/${place.id}`}
-                          className="font-display text-lg font-bold text-ink hover:text-primary hover:underline"
+                          className="inline-flex min-h-11 min-w-0 items-center font-display text-lg font-bold text-ink hover:text-primary hover:underline"
                         >
                           {place.name}
                         </Link>
@@ -213,14 +193,11 @@ export default async function MySubmissionsPage() {
         {issueReports.length === 0 ? (
           <EmptyState
             title="Belum ada laporan hambatan sementara"
-            description="Laporkan gangguan fasilitas seperti lift mati, guiding block terputus, atau trotoar dibongkar langsung dari halaman detail lokasi."
+            description="Laporkan gangguan fasilitas seperti lift mati, ubin pemandu terputus, atau trotoar dibongkar langsung dari halaman detail lokasi."
             action={
-              <Link
-                href="/map"
-                className="inline-flex min-h-12 items-center rounded-control border-2 border-primary bg-surface px-5 text-base font-bold text-primary hover:bg-primary-tint"
-              >
+              <LinkButton href="/map" variant="secondary">
                 Jelajahi fasilitas
-              </Link>
+              </LinkButton>
             }
           />
         ) : (
@@ -234,7 +211,7 @@ export default async function MySubmissionsPage() {
                   <div className="min-w-0 space-y-1">
                     <Link
                       href={`/places/${issue.place.id}`}
-                      className="font-display text-lg font-bold text-ink hover:text-primary hover:underline"
+                      className="inline-flex min-h-11 min-w-0 items-center font-display text-lg font-bold text-ink hover:text-primary hover:underline"
                     >
                       {issue.title}
                     </Link>
@@ -257,6 +234,6 @@ export default async function MySubmissionsPage() {
           </ul>
         )}
       </section>
-    </div>
+    </PageShell>
   );
 }

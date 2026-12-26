@@ -24,6 +24,7 @@ import {
   Button,
   ChevronRightIcon,
   EmptyState,
+  LinkButton,
   MapPinIcon,
   StatusPill,
   ToastAlert,
@@ -241,25 +242,25 @@ export function ModerationQueueClient({
       <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-card border border-line bg-surface p-4">
           <dt className="text-sm text-ink-muted">Kontribusi menunggu</dt>
-          <dd className="mt-1 font-display text-3xl font-bold text-ink tabular-nums">
+          <dd className="mt-1 font-display text-2xl font-bold text-ink tabular-nums">
             {submissions.length}
           </dd>
         </div>
         <div className="rounded-card border border-line bg-surface p-4">
           <dt className="text-sm text-ink-muted">Lokasi menunggu</dt>
-          <dd className="mt-1 font-display text-3xl font-bold text-ink tabular-nums">
+          <dd className="mt-1 font-display text-2xl font-bold text-ink tabular-nums">
             {places.length}
           </dd>
         </div>
         <div className="rounded-card border border-line bg-surface p-4">
           <dt className="text-sm text-ink-muted">Hambatan menunggu</dt>
-          <dd className="mt-1 font-display text-3xl font-bold text-score-limited tabular-nums">
+          <dd className="mt-1 font-display text-2xl font-bold text-score-limited tabular-nums">
             {issues.length}
           </dd>
         </div>
         <div className="rounded-card border border-line bg-surface p-4">
           <dt className="text-sm text-ink-muted">Lokasi aktif di peta</dt>
-          <dd className="mt-1 font-display text-3xl font-bold text-primary tabular-nums">
+          <dd className="mt-1 font-display text-2xl font-bold text-primary tabular-nums">
             {approvedPlaceCount}
           </dd>
         </div>
@@ -272,27 +273,24 @@ export function ModerationQueueClient({
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1">
-            <p className="text-xs font-bold uppercase tracking-wider text-score-hard">
-              Analitik Kebijakan Pemda · Blind Spot &amp; Access Desert
+            <p className="text-sm font-bold text-score-hard">
+              Analitik kebijakan wilayah
             </p>
             <h2
               id="heading-pemda-blindspot"
               className="font-display text-xl font-bold text-ink"
             >
-              Prioritas Kesenjangan Aksesibilitas Wilayah
+              Prioritas kesenjangan aksesibilitas wilayah
             </h2>
             <p className="max-w-prose text-sm text-ink-muted">
               Menunjukkan proporsi fasilitas publik yang belum teraudit atau
-              masih ber-skor rendah (&lt; 60) sebagai bahan prioritas survei &amp;
+              masih berskor rendah (&lt; 60) sebagai bahan prioritas survei dan
               anggaran perbaikan.
             </p>
           </div>
-          <Link
-            href="/map"
-            className="inline-flex min-h-11 items-center rounded-control border-2 border-primary bg-surface px-4 text-sm font-bold text-primary hover:bg-primary-tint"
-          >
-            Buka Peta Zona Merah →
-          </Link>
+          <LinkButton href="/map" variant="secondary">
+            Buka peta
+          </LinkButton>
         </div>
 
         <div className="grid gap-3 sm:grid-cols-3">
@@ -312,7 +310,7 @@ export function ModerationQueueClient({
           </div>
           <div className="rounded-card border border-dashed border-score-hard bg-score-hard-tint p-3.5">
             <p className="text-xs font-bold text-ink-muted">
-              Rasio Blind Spot / Access Desert
+              Belum teraudit atau skor rendah
             </p>
             <p className="mt-1 font-display text-2xl font-bold text-score-hard tabular-nums">
               {initialData.macro_analytics.blind_spot_percent}%
@@ -323,7 +321,7 @@ export function ModerationQueueClient({
         {initialData.macro_analytics.category_gaps.length > 0 && (
           <div className="space-y-2.5 pt-1">
             <p className="text-sm font-bold text-ink">
-              Kategori paling membutuhkan survei &amp; perbaikan:
+              Kategori paling membutuhkan survei dan perbaikan:
             </p>
             <div className="grid gap-2.5 sm:grid-cols-2">
               {initialData.macro_analytics.category_gaps.map((gap) => (
@@ -336,7 +334,7 @@ export function ModerationQueueClient({
                       {gap.category_name}
                     </span>
                     <span className="shrink-0 text-xs font-bold text-score-hard tabular-nums">
-                      {gap.blind_spot_percent}% blind spot
+                      {gap.blind_spot_percent}% perlu perhatian
                     </span>
                   </div>
                   <div className="h-2 w-full overflow-hidden rounded-pill bg-surface ring-1 ring-line">
@@ -374,14 +372,14 @@ export function ModerationQueueClient({
         {/* Panel kiri: tab + daftar PENDING */}
         <div className="overflow-hidden rounded-card border border-line bg-surface">
           <div
-            role="tablist"
-            aria-label="Jenis antrean moderasi"
+            role="group"
+            aria-label="Saring antrean moderasi"
             className="grid grid-cols-3 gap-1 border-b border-line bg-canvas p-1.5"
           >
             <button
               type="button"
-              role="tab"
-              aria-selected={tab === "submissions"}
+              aria-pressed={tab === "submissions"}
+              aria-controls="moderation-detail"
               onClick={() => {
                 setTab("submissions");
                 setConfirmRejectKey(null);
@@ -396,8 +394,8 @@ export function ModerationQueueClient({
             </button>
             <button
               type="button"
-              role="tab"
-              aria-selected={tab === "places"}
+              aria-pressed={tab === "places"}
+              aria-controls="moderation-detail"
               onClick={() => {
                 setTab("places");
                 setConfirmRejectKey(null);
@@ -412,8 +410,8 @@ export function ModerationQueueClient({
             </button>
             <button
               type="button"
-              role="tab"
-              aria-selected={tab === "issues"}
+              aria-pressed={tab === "issues"}
+              aria-controls="moderation-detail"
               onClick={() => {
                 setTab("issues");
                 setConfirmRejectKey(null);
@@ -456,23 +454,32 @@ export function ModerationQueueClient({
                           <p className="truncate font-display text-base font-bold text-ink">
                             {sub.place.name}
                           </p>
-                          <p className="truncate text-[13px] text-ink-muted">
+                          <p className="truncate text-xs text-ink-muted">
                             {sub.user.name} · {sub.answers.length} jawaban
                           </p>
-                          <p className="text-[12px] text-ink-muted">
+                          <p className="text-xs text-ink-muted">
                             {formatDateTime(sub.created_at)}
                           </p>
                           {sub.ai_audit && (
                             <p
-                              className={`mt-0.5 text-[11px] font-bold ${
+                              className={`mt-0.5 flex items-center gap-1 text-xs font-bold ${
                                 sub.ai_audit.mismatch_flags.length > 0
                                   ? "text-score-hard"
                                   : "text-primary"
                               }`}
                             >
-                              {sub.ai_audit.mismatch_flags.length > 0
-                                ? `⚠ AI Flag (${sub.ai_audit.mismatch_flags.length})`
-                                : `✨ Audit AI cocok ${sub.ai_audit.match_score ?? 100}%`}
+                              {sub.ai_audit.mismatch_flags.length > 0 ? (
+                                <>
+                                  <AlertIcon size={13} className="shrink-0" />
+                                  <span>
+                                    Perlu cek AI ({sub.ai_audit.mismatch_flags.length})
+                                  </span>
+                                </>
+                              ) : (
+                                <span>
+                                  Audit AI cocok {sub.ai_audit.match_score ?? 100}%
+                                </span>
+                              )}
                             </p>
                           )}
                         </div>
@@ -514,12 +521,12 @@ export function ModerationQueueClient({
                           <p className="truncate font-display text-base font-bold text-ink">
                             {place.name}
                           </p>
-                          <p className="truncate text-[13px] text-ink-muted">
+                          <p className="truncate text-xs text-ink-muted">
                             {place.category_name} ·{" "}
                             {place.created_by?.name ?? "Kontributor"}
                           </p>
                           {place.nearby_approved_places.length > 0 && (
-                            <p className="mt-0.5 flex items-center gap-1 text-[12px] font-bold text-score-limited">
+                            <p className="mt-0.5 flex items-center gap-1 text-xs font-bold text-score-limited">
                               <AlertIcon size={13} />
                               <span>Potensi duplikat dekat lokasi</span>
                             </p>
@@ -562,10 +569,10 @@ export function ModerationQueueClient({
                         <p className="truncate font-display text-base font-bold text-ink">
                           {issue.title}
                         </p>
-                        <p className="truncate text-[13px] text-ink-muted">
+                        <p className="truncate text-xs text-ink-muted">
                           {issue.place.name} · {issue.severity_label}
                         </p>
-                        <p className="text-[12px] text-ink-muted">
+                        <p className="text-xs text-ink-muted">
                           {issue.user.name} · {issue.duration_hours ?? 48} jam
                         </p>
                       </div>
@@ -582,7 +589,11 @@ export function ModerationQueueClient({
         </div>
 
         {/* Panel kanan: detail item terpilih */}
-        <div>
+        <div
+          id="moderation-detail"
+          role="region"
+          aria-label="Detail antrean moderasi"
+        >
           {tab === "issues" ? (
             <div className="space-y-6">
               {!activeIssue ? (
@@ -685,7 +696,7 @@ export function ModerationQueueClient({
                           handleIssueAction(activeIssue, "approve")
                         }
                       >
-                        Setujui &amp; aktifkan peringatan
+                        Setujui dan aktifkan peringatan
                       </Button>
                     </div>
                   )}
@@ -736,15 +747,12 @@ export function ModerationQueueClient({
           ) : tab === "submissions" ? (
             !activeSubmission ? (
               <EmptyState
-                title="Tidak ada yang menunggu moderasi."
+                title="Tidak ada yang menunggu moderasi"
                 description="Semua kontribusi checklist sudah diperiksa. Kamu dapat mengecek tab Lokasi atau kembali ke peta."
                 action={
-                  <Link
-                    href="/map"
-                    className="inline-flex min-h-12 items-center rounded-control border-2 border-primary bg-surface px-5 text-base font-bold text-primary hover:bg-primary-tint"
-                  >
+                  <LinkButton href="/map" variant="secondary">
                     Kembali ke peta
-                  </Link>
+                  </LinkButton>
                 }
               />
             ) : (
@@ -784,11 +792,11 @@ export function ModerationQueueClient({
                     }`}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="text-xs font-bold uppercase tracking-wider text-ink">
-                        Moderasi Lapis Pertama · AI Auto-Audit
+                      <p className="text-sm font-bold text-ink">
+                        Pemeriksaan foto AI
                       </p>
                       <span className="rounded-pill bg-surface px-2.5 py-0.5 text-xs font-bold text-ink tabular-nums">
-                        Kecocokan foto vs jawaban:{" "}
+                        Kecocokan foto dan jawaban:{" "}
                         {activeSubmission.ai_audit.match_score ?? 100}%
                       </span>
                     </div>
@@ -838,7 +846,7 @@ export function ModerationQueueClient({
                               </span>
                               {ans.criterion_label}
                             </p>
-                            <p className="text-[12px] text-ink-muted">
+                            <p className="text-xs text-ink-muted">
                               {ans.current_consensus === null
                                 ? "Konsensus saat ini: belum ada data"
                                 : `Konsensus saat ini: ${ans.current_consensus.toFixed(2)} (skala 0–1)`}
@@ -897,13 +905,13 @@ export function ModerationQueueClient({
                     <Button
                       variant="primary"
                       loading={busyKey === `sub:${activeSubmission.id}:approve`}
-                      loadingLabel="Menyetujui & menghitung skor..."
+                      loadingLabel="Menyetujui dan menghitung skor..."
                       disabled={busyKey !== null}
                       onClick={() =>
                         handleSubmissionAction(activeSubmission.id, "approve")
                       }
                     >
-                      Setujui &amp; perbarui skor
+                      Setujui dan perbarui skor
                     </Button>
                   </div>
                 )}
@@ -911,15 +919,12 @@ export function ModerationQueueClient({
             )
           ) : !activePlace ? (
             <EmptyState
-              title="Tidak ada pengajuan lokasi yang menunggu."
+              title="Tidak ada pengajuan lokasi yang menunggu"
               description="Semua pengajuan fasilitas publik sudah selesai diperiksa."
               action={
-                <Link
-                  href="/map"
-                  className="inline-flex min-h-12 items-center rounded-control border-2 border-primary bg-surface px-5 text-base font-bold text-primary hover:bg-primary-tint"
-                >
+                <LinkButton href="/map" variant="secondary">
                   Kembali ke peta
-                </Link>
+                </LinkButton>
               }
             />
           ) : (

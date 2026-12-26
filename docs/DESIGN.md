@@ -31,6 +31,7 @@ Tugas utama layar: melihat skor yang bisa dipercaya untuk satu profil, lalu mema
 | `--focus` | `#FFB703` | Lingkar luar fokus (dipasangkan dengan `--ink`) | lihat 2.3 |
 | `--line` | `#C9D6DB` | Garis pemisah dekoratif | tidak untuk batas kontrol |
 | `--line-strong` | `#7B909A` | Batas input, checkbox, radio | 3,1:1 di atas `--canvas` |
+| `--map-user` | `#1D4ED8` | Penanda lokasi GPS pengguna di peta; tint `#EFF6FF` untuk tombol aktif | 6,7:1 di atas `--surface` |
 
 ### 2.2 Warna label skor
 
@@ -90,6 +91,7 @@ Panjang baris teks isi maksimal 70 karakter (`max-w-prose`). Rata kiri untuk sem
 - **Jarak:** kelipatan 4px (`4, 8, 12, 16, 24, 32, 48`). Jarak antar-kelompok form 24px, antar-item dalam kelompok 12px.
 - **Radius bertingkat:** `6px` kontrol (input, tombol kecil), `12px` panel dan kartu hasil, `20px` sudut atas bottom sheet, `9999px` hanya untuk pill status dan pemilih profil.
 - **Bayangan:** hanya dua. `shadow-float` (panel dan popup yang melayang di atas peta: `0 8px 24px rgba(16,34,43,.18)`) dan `shadow-sheet` (bottom sheet: `0 -6px 20px rgba(16,34,43,.16)`). Kartu di dalam daftar tidak punya bayangan; dipisah garis `--line`.
+- **Tinggi header:** `--header-height-mobile: 56px` untuk layar < 1024px dan `--header-height-desktop: 72px` untuk layar >= 1024px. Header lengket, header pendarat, dan perhitungan tinggi peta memakai token ini.
 - **Target sentuh:** minimal 44x44px, termasuk ikon penutup panel dan marker.
 
 ### 2.6 Gerak

@@ -283,7 +283,7 @@ export function useLocalAR(options: {
     if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
       setCameraStatus("error");
       setCameraError(
-        "Browser ini tidak mendukung akses kamera. Gunakan tombol Unggah Gambar Uji di pojok kanan atas."
+        "Browser ini tidak mendukung akses kamera. Gunakan tombol unggah gambar uji di pojok kanan atas."
       );
       return false;
     }
@@ -346,7 +346,7 @@ export function useLocalAR(options: {
       setCameraStatus("error");
       if (name === "NotAllowedError" || name === "SecurityError") {
         setCameraError(
-          "Izin kamera ditolak browser. Klik ikon pengaturan/gembok di address bar → izinkan Kamera, lalu muat ulang (atau restart npm run dev)."
+          "Izin kamera ditolak browser. Buka ikon pengaturan atau gembok di bilah alamat, izinkan kamera, lalu muat ulang halaman."
         );
       } else if (name === "NotReadableError" || name === "AbortError") {
         setCameraError(
@@ -354,11 +354,11 @@ export function useLocalAR(options: {
         );
       } else if (name === "NotFoundError") {
         setCameraError(
-          "Perangkat kamera tidak ditemukan. Gunakan tombol Unggah Gambar Uji untuk menguji AR Scanner."
+          "Perangkat kamera tidak ditemukan. Gunakan tombol unggah gambar uji untuk menguji pemindai AR."
         );
       } else {
         setCameraError(
-          "Gagal membuka kamera. Pastikan izin kamera aktif atau gunakan tombol Unggah Gambar Uji."
+          "Gagal membuka kamera. Pastikan izin kamera aktif atau gunakan tombol unggah gambar uji."
         );
       }
       return false;

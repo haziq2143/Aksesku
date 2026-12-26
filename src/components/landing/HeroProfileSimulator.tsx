@@ -42,7 +42,7 @@ const DEMO_SNAPSHOTS: Record<ProfileApiCode, ProfileSnapshot> = {
     ],
     highlights: [
       { code: "A1", label: "Jalur tanpa tangga / ramp landai", status: "yes" },
-      { code: "C1", label: "Toilet aksesibel & ruang putar", status: "yes" },
+      { code: "C1", label: "Toilet aksesibel dan ruang putar", status: "yes" },
       { code: "E1", label: "Parkir khusus disabilitas", status: "partial" },
     ],
   },
@@ -86,9 +86,9 @@ const DEMO_SNAPSHOTS: Record<ProfileApiCode, ProfileSnapshot> = {
       { code: "F", name: "Layanan pendukung", score: 85 },
     ],
     highlights: [
-      { code: "A3", label: "Permukaan jalur rata & tidak licin", status: "yes" },
+      { code: "A3", label: "Permukaan jalur rata dan tidak licin", status: "yes" },
       { code: "C3", label: "Pegangan / handrail di toilet", status: "yes" },
-      { code: "F2", label: "Kursi tunggu & kursi roda pinjaman", status: "yes" },
+      { code: "F2", label: "Kursi tunggu dan kursi roda pinjaman", status: "yes" },
     ],
   },
 };
@@ -121,15 +121,15 @@ export function HeroProfileSimulator() {
       {/* Header kartu simulasi */}
       <div className="mb-4 flex flex-wrap items-start justify-between gap-2 border-b border-line pb-3.5">
         <div className="space-y-1">
-          <div className="flex items-center gap-1.5 text-[13px] font-bold text-primary">
+          <div className="flex items-center gap-1.5 text-xs font-bold text-primary">
             <MapPinIcon size={14} />
             <span>Simulasi interaktif · Data contoh</span>
           </div>
           <h2 className="font-display text-xl font-bold leading-snug text-ink">
-            Tempat Contoh 1 — Layanan Kesehatan
+            Tempat Contoh 1: Layanan Kesehatan
           </h2>
         </div>
-        <span className="rounded-pill border border-line bg-canvas px-2.5 py-0.5 text-[12px] font-bold text-ink-muted">
+        <span className="rounded-pill border border-line bg-canvas px-2.5 py-0.5 text-xs font-bold text-ink-muted">
           1 tempat, 4 skor
         </span>
       </div>
@@ -202,12 +202,12 @@ export function HeroProfileSimulator() {
           return (
             <li
               key={item.code}
-              className={`rounded-control border p-2.5 text-[13px] ${badgeStyle}`}
+              className={`rounded-control border p-2.5 text-xs ${badgeStyle}`}
             >
               <div className="mb-1 flex items-center gap-1.5 font-bold">
                 <ScoreShapeIcon icon={shapeIcon} size={14} className="shrink-0" />
                 <span>{item.code}</span>
-                <span className="ml-auto text-[12px]">{statusLabel}</span>
+                <span className="ml-auto text-xs">{statusLabel}</span>
               </div>
               <p className="leading-snug text-ink">{item.label}</p>
             </li>

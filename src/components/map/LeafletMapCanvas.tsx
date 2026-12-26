@@ -104,6 +104,98 @@ function createPinIcon(
   });
 }
 
+type AccessibleMarkerProps = {
+  position: L.LatLngExpression;
+  icon: L.DivIcon;
+  title: string;
+  ariaLabel: string;
+  elementId: string;
+  zIndexOffset: number;
+  role: "button" | "img";
+  ariaPressed?: boolean;
+  datasetKey?: string;
+  datasetValue?: string;
+  onActivate?: () => void;
+};
+
+function AccessibleMarker({
+  position,
+  icon,
+  title,
+  ariaLabel,
+  elementId,
+  zIndexOffset,
+  role,
+  ariaPressed,
+  datasetKey,
+  datasetValue,
+  onActivate,
+}: AccessibleMarkerProps) {
+  const markerRef = useRef<L.Marker | null>(null);
+  const onActivateRef = useRef(onActivate);
+
+  useEffect(() => {
+    onActivateRef.current = onActivate;
+  }, [onActivate]);
+
+  useEffect(() => {
+    const marker = markerRef.current;
+    if (!marker) return;
+    const element = marker.getElement();
+    if (!element) return;
+
+    element.id = elementId;
+    element.setAttribute("role", role);
+    element.setAttribute("aria-label", ariaLabel);
+    if (ariaPressed === undefined) {
+      element.removeAttribute("aria-pressed");
+    } else {
+      element.setAttribute("aria-pressed", String(ariaPressed));
+    }
+    if (datasetKey && datasetValue) {
+      element.dataset[datasetKey] = datasetValue;
+    }
+
+    if (role !== "button") return;
+
+    element.tabIndex = 0;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Enter" || event.key === " " || event.key === "Spacebar") {
+        event.preventDefault();
+        event.stopPropagation();
+        onActivateRef.current?.();
+      }
+    };
+    element.addEventListener("keydown", handleKeyDown);
+    return () => {
+      element.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [
+    ariaLabel,
+    ariaPressed,
+    datasetKey,
+    datasetValue,
+    elementId,
+    icon,
+    role,
+  ]);
+
+  return (
+    <Marker
+      ref={markerRef}
+      position={position}
+      icon={icon}
+      zIndexOffset={zIndexOffset}
+      title={title}
+      alt={ariaLabel}
+      keyboard={false}
+      eventHandlers={{
+        click: () => onActivateRef.current?.(),
+      }}
+    />
+  );
+}
+
 function emitCurrentBounds(
   map: L.Map,
   onBoundsChange?: (bbox: string, zoom: number) => void
@@ -203,48 +295,47 @@ function ClusterMarker({ cluster }: { cluster: MapCluster }) {
   );
   const countLabel = cluster.count.toLocaleString("id-ID");
   const clusterAriaLabel = formatClusterAriaLabel(cluster.count);
+  const activateCluster = useCallback(() => {
+    const nextZoom = Math.min(map.getZoom() + 2, 17);
+    const reduced = prefersReducedMotion();
+    map.setView([cluster.lat, cluster.lng], nextZoom, {
+      animate: !reduced,
+      duration: reduced ? 0 : 0.35,
+    });
+  }, [cluster.lat, cluster.lng, map]);
 
   return (
-    <Marker
+    <AccessibleMarker
       position={[cluster.lat, cluster.lng]}
       icon={icon}
       zIndexOffset={100}
-      title={`${countLabel} tempat di area ini, klik untuk memperbesar`}
-      alt={clusterAriaLabel}
-      eventHandlers={{
-        add: (event) => {
-          const marker = event.target as L.Marker;
-          const element = marker.getElement();
-          if (!element) return;
-          element.id = `map-${cluster.id}`;
-          element.dataset.clusterId = cluster.id;
-          element.setAttribute("role", "button");
-          element.setAttribute("aria-label", clusterAriaLabel);
-        },
-        click: () => {
-          const nextZoom = Math.min(map.getZoom() + 2, 17);
-          const reduced = prefersReducedMotion();
-          map.setView([cluster.lat, cluster.lng], nextZoom, {
-            animate: !reduced,
-            duration: reduced ? 0 : 0.35,
-          });
-        },
-      }}
+      title={`${countLabel} tempat di area ini, aktifkan untuk memperbesar`}
+      ariaLabel={clusterAriaLabel}
+      elementId={`map-${cluster.id}`}
+      role="button"
+      datasetKey="clusterId"
+      datasetValue={cluster.id}
+      onActivate={activateCluster}
     />
   );
 }
 
+function readCssToken(name: string): string {
+  if (typeof window === "undefined") return "";
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
+
 /**
- * Pin lokasi GPS pengguna (titik biru #1D4ED8, kontras 6,70:1 di putih,
- * tanpa animasi loop agar aman bagi prefers-reduced-motion).
+ * Pin lokasi GPS pengguna memakai token --map-user, kontras 6,70:1 di putih,
+ * tanpa animasi loop agar aman bagi prefers-reduced-motion.
  */
 function buildUserLocationPinHtml(): string {
   return `
     <div class="aksesku-gps-pin" title="Lokasi GPS Anda saat ini">
-      <svg aria-hidden="true" width="28" height="28" viewBox="0 0 28 28" style="filter: drop-shadow(0 2px 6px rgba(16,34,43,0.32)); overflow: visible;">
-        <circle cx="14" cy="14" r="10.5" fill="#1D4ED8" fill-opacity="0.22" />
-        <circle cx="14" cy="14" r="7" fill="#FFFFFF" />
-        <circle cx="14" cy="14" r="4.8" fill="#1D4ED8" />
+      <svg aria-hidden="true" width="28" height="28" viewBox="0 0 28 28" style="filter: drop-shadow(0 2px 6px color-mix(in srgb, var(--ink) 32%, transparent)); overflow: visible;">
+        <circle cx="14" cy="14" r="10.5" style="fill: var(--map-user); fill-opacity: 0.22" />
+        <circle cx="14" cy="14" r="7" style="fill: var(--surface)" />
+        <circle cx="14" cy="14" r="4.8" style="fill: var(--map-user)" />
       </svg>
     </div>
   `;
@@ -261,6 +352,7 @@ function UserLocationMarker({ location }: { location: UserLocation }) {
       }),
     []
   );
+  const userColor = useMemo(() => readCssToken("--map-user"), []);
 
   const accuracyMeters = Number.isFinite(location.accuracy)
     ? Math.max(10, Math.min(location.accuracy, 2000))
@@ -272,32 +364,22 @@ function UserLocationMarker({ location }: { location: UserLocation }) {
         center={[location.lat, location.lng]}
         radius={accuracyMeters}
         pathOptions={{
-          color: "#1D4ED8",
+          color: userColor || undefined,
           weight: 1.5,
           opacity: 0.45,
-          fillColor: "#1D4ED8",
+          fillColor: userColor || undefined,
           fillOpacity: 0.1,
         }}
         interactive={false}
       />
-      <Marker
+      <AccessibleMarker
         position={[location.lat, location.lng]}
         icon={icon}
         zIndexOffset={600}
         title="Lokasi GPS Anda saat ini"
-        alt="Lokasi GPS Anda saat ini"
-        eventHandlers={{
-          add: (event) => {
-            const element = (event.target as L.Marker).getElement();
-            if (!element) return;
-            element.id = "map-user-gps-marker";
-            element.setAttribute("role", "img");
-            element.setAttribute(
-              "aria-label",
-              `Lokasi GPS Anda saat ini, akurasi sekitar ${Math.round(accuracyMeters)} meter`
-            );
-          },
-        }}
+        ariaLabel={`Lokasi GPS Anda saat ini, akurasi sekitar ${Math.round(accuracyMeters)} meter`}
+        elementId="map-user-gps-marker"
+        role="img"
       />
     </>
   );
@@ -422,7 +504,7 @@ function FloatingZoomControls({
         <div
           role="status"
           aria-live="polite"
-          className="pointer-events-auto flex max-w-[280px] items-start gap-2 rounded-card border border-line bg-surface px-3 py-2 text-[12px] font-bold text-ink shadow-float"
+          className="pointer-events-auto flex max-w-[280px] items-start gap-2 rounded-card border border-line bg-surface px-3 py-2 text-xs font-bold text-ink shadow-float"
         >
           <span className="leading-snug">{gpsMessage}</span>
           <button
@@ -449,9 +531,9 @@ function FloatingZoomControls({
           }
           title="Lokasi GPS saya"
           aria-pressed={hasLocation}
-          className={`inline-flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-card border px-2.5 text-[13px] font-bold shadow-float disabled:cursor-not-allowed disabled:opacity-70 sm:px-3 ${
+          className={`inline-flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-card border px-2.5 text-xs font-bold shadow-float disabled:cursor-not-allowed disabled:opacity-70 sm:px-3 ${
             hasLocation
-              ? "border-[#1D4ED8] bg-[#EFF6FF] text-[#1D4ED8]"
+              ? "border-map-user bg-map-user-tint text-map-user"
               : "border-line bg-surface text-ink hover:bg-primary-tint hover:text-primary"
           }`}
         >
@@ -492,7 +574,7 @@ function FloatingZoomControls({
           </button>
           <span
             aria-label={`Tingkat perbesaran ${zoomPercent} persen`}
-            className="hidden min-w-[44px] text-center text-[13px] font-bold text-ink tabular-nums min-[400px]:inline"
+            className="hidden min-w-[44px] text-center text-xs font-bold text-ink tabular-nums min-[400px]:inline"
           >
             {zoomPercent}%
           </span>
@@ -654,7 +736,7 @@ function DeclutteredMarkersLayer({
         const isCompactPoi = place.label_key === "unavailable" && !isSelected;
 
         return (
-          <Marker
+          <AccessibleMarker
             key={`${place.id}-${place.category?.slug ?? "default"}-${place.label_key}-${place.score ?? "null"}-${isSelected ? "1" : "0"}-${showLabels ? "L" : "N"}`}
             position={[place.lat, place.lng]}
             icon={createPinIcon(place, isSelected, showLabels)}
@@ -662,20 +744,13 @@ function DeclutteredMarkersLayer({
               isSelected ? 500 : place.score !== null ? 250 : isCompactPoi ? 10 : 100
             }
             title={`${place.name} (${place.category.name}) - ${place.label}`}
-            alt={markerLabel}
-            eventHandlers={{
-              add: (event) => {
-                const marker = event.target as L.Marker;
-                const element = marker.getElement();
-                if (!element) return;
-                element.id = `map-marker-${place.id}`;
-                element.dataset.placeId = place.id;
-                element.setAttribute("role", "button");
-                element.setAttribute("aria-label", markerLabel);
-                element.setAttribute("aria-pressed", isSelected ? "true" : "false");
-              },
-              click: () => onSelectPlace(place.id),
-            }}
+            ariaLabel={markerLabel}
+            elementId={`map-marker-${place.id}`}
+            role="button"
+            ariaPressed={isSelected}
+            datasetKey="placeId"
+            datasetValue={place.id}
+            onActivate={() => onSelectPlace(place.id)}
           />
         );
       })}

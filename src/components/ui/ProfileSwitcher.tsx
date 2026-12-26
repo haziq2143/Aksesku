@@ -107,7 +107,7 @@ export function ProfileSwitcher({
               onKeyDown={(event) => handleKeyDown(event, index)}
               className={`relative flex items-center justify-center rounded-control text-center font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
                 compact
-                  ? "min-h-11 flex-row gap-1.5 px-2 py-1.5 text-[13px] sm:min-h-13 sm:flex-col sm:gap-1 sm:px-1.5"
+                  ? "min-h-11 flex-row gap-1.5 px-2 py-1.5 text-xs sm:min-h-13 sm:flex-col sm:gap-1 sm:px-1.5"
                   : "min-h-14 flex-col gap-1 px-1.5 py-2 text-sm"
               } ${
                 isSelected

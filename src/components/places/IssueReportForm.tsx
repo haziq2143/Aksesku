@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { createIssueReport } from "@/actions/issues";
 import {
@@ -13,6 +12,7 @@ import {
 } from "@/config/issues";
 import {
   Button,
+  LinkButton,
   SelectField,
   TextField,
   TextareaField,
@@ -107,19 +107,20 @@ export function IssueReportForm({
             lift mati, atau trotoar dibongkar di {placeName}? Masuk untuk
             mengirim peringatan sementara (24–72 jam) agar diverifikasi admin.
           </p>
-          <Link
+          <LinkButton
             href={`/login?callbackUrl=${encodeURIComponent(`/places/${placeId}`)}`}
-            className="inline-flex min-h-11 items-center rounded-control border-2 border-primary bg-surface px-4 text-sm font-bold text-primary hover:bg-primary-tint"
+            variant="secondary"
           >
             Masuk untuk lapor hambatan
-          </Link>
+          </LinkButton>
         </div>
       ) : !open ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-line bg-canvas p-4">
           <p className="max-w-prose text-sm text-ink-muted">
             Ada gangguan hari ini (mis. lift mati, ramp terhalang, atau trotoar
-            dibongkar)? Kirim <strong className="text-ink">Temporary Alert</strong>{" "}
-            dengan batas waktu 24–72 jam.
+            dibongkar)? Kirim{" "}
+            <strong className="text-ink">peringatan sementara</strong> dengan
+            batas waktu 24–72 jam.
           </p>
           <Button
             type="button"
@@ -145,7 +146,7 @@ export function IssueReportForm({
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="min-h-10 rounded-control px-3 text-sm font-bold text-ink-muted hover:bg-surface hover:text-ink"
+              className="min-h-11 rounded-control px-3 text-sm font-bold text-ink-muted hover:bg-surface hover:text-ink"
             >
               Tutup formulir
             </button>
@@ -184,7 +185,7 @@ export function IssueReportForm({
 
           <fieldset className="space-y-2">
             <legend className="text-base font-bold text-ink">
-              Tingkat risiko &amp; dampak skor sementara
+              Tingkat risiko dan dampak skor sementara
             </legend>
             <div className="grid gap-2.5 sm:grid-cols-2">
               {ISSUE_SEVERITIES.map((sev) => {
@@ -235,8 +236,8 @@ export function IssueReportForm({
 
           <TextareaField
             id="issue-description"
-            label="Lokasi detail & jalur alternatif (jika ada)"
-            placeholder="Jelaskan posisi persisnya (mis. pintu utara / dekat loket 2) agar admin mudah memverifikasi dan pengguna lain tahu bagian mana yang harus dihindari."
+            label="Lokasi detail dan jalur alternatif (jika ada)"
+            placeholder="Jelaskan posisi persisnya (mis. pintu utara atau dekat loket 2) agar admin mudah memverifikasi dan pengguna lain tahu bagian mana yang harus dihindari."
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             required

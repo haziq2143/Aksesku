@@ -30,6 +30,16 @@
   --score-unavailable: #455a64;
   --score-unavailable-tint: #e8eef0;
 
+  /* Penanda lokasi pengguna di peta (berbeda dari warna skor) */
+  --map-user: #1d4ed8;
+  --map-user-tint: #eff6ff;
+
+  /* Tinggi header responsif (wireframe ponsel 56px, desktop 72px) */
+  --header-height-mobile: 56px;
+  --header-height-desktop: 72px;
+}
+
+@theme {
   /* Radius bertingkat */
   --radius-control: 6px;
   --radius-card: 12px;
@@ -64,18 +74,29 @@
   --color-score-unavailable: var(--score-unavailable);
   --color-score-unavailable-tint: var(--score-unavailable-tint);
 
+  --color-map-user: var(--map-user);
+  --color-map-user-tint: var(--map-user-tint);
+
   --font-sans: var(--font-atkinson), system-ui, -apple-system, "Segoe UI",
     Roboto, sans-serif;
   --font-display: var(--font-bricolage), var(--font-atkinson), system-ui,
     -apple-system, "Segoe UI", Roboto, sans-serif;
 
-  --radius-control: var(--radius-control);
-  --radius-card: var(--radius-card);
-  --radius-sheet: var(--radius-sheet);
-  --radius-pill: var(--radius-pill);
-
-  --shadow-float: var(--shadow-float);
-  --shadow-sheet: var(--shadow-sheet);
+  /* Skala tipografi docs/DESIGN.md §2.4 (basis 16px) */
+  --text-xs: 13px;
+  --text-xs--line-height: 18px;
+  --text-sm: 14px;
+  --text-sm--line-height: 20px;
+  --text-base: 16px;
+  --text-base--line-height: 24px;
+  --text-lg: 19px;
+  --text-lg--line-height: 28px;
+  --text-xl: 23px;
+  --text-xl--line-height: 30px;
+  --text-2xl: 28px;
+  --text-2xl--line-height: 34px;
+  --text-score: 40px;
+  --text-score--line-height: 44px;
 }
 
 html {
@@ -93,7 +114,7 @@ body {
 }
 
 ::selection {
-  background: #cfe5d8;
+  background: var(--primary-tint);
   color: var(--ink);
 }
 
@@ -105,6 +126,20 @@ select {
   transition-property: color, background-color, border-color, box-shadow,
     transform;
   transition-duration: 160ms;
+}
+
+button:not(:disabled),
+[role="button"]:not([aria-disabled="true"]),
+summary {
+  cursor: pointer;
+}
+
+button:disabled,
+input:disabled,
+textarea:disabled,
+select:disabled,
+[aria-disabled="true"] {
+  cursor: not-allowed;
 }
 
 main {
@@ -154,7 +189,13 @@ select.aksesku-select::-ms-expand {
 @media (min-height: 540px) {
   .checklist-sticky-progress {
     position: sticky;
-    top: 72px;
+    top: var(--header-height-mobile);
+  }
+}
+
+@media (min-height: 540px) and (min-width: 1024px) {
+  .checklist-sticky-progress {
+    top: var(--header-height-desktop);
   }
 }
 
@@ -241,7 +282,7 @@ h3,
 .aksesku-map-container .leaflet-control-attribution {
   background-color: rgba(255, 255, 255, 0.9) !important;
   color: var(--ink-muted) !important;
-  font-size: 11px !important;
+  font-size: 13px !important;
   padding: 2px 8px !important;
   border-top-left-radius: var(--radius-control);
 }
@@ -316,13 +357,13 @@ h3,
   left: 34px;
   top: 50%;
   transform: translateY(-50%);
-  max-width: 155px;
+  max-width: 165px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   pointer-events: none;
   font-family: var(--font-atkinson), system-ui, -apple-system, sans-serif;
-  font-size: 11.5px;
+  font-size: 13px;
   font-weight: 700;
   line-height: 1.15;
   text-shadow:
@@ -341,6 +382,104 @@ h3,
   transform: scale(1.1);
 }
 
+/* Frosted civic glass khusus elemen yang MELAYANG di atas peta (R-10 dose cap).
+ * Tetap 90% opaque putih agar teks #10222B menjaga kontras tinggi (>= 13:1). */
+.aksesku-glass-float {
+  background-color: rgba(255, 255, 255, 0.9);
+  border-color: rgba(201, 214, 219, 0.92);
+  box-shadow: var(--shadow-float);
+  -webkit-backdrop-filter: blur(12px) saturate(1.12);
+  backdrop-filter: blur(12px) saturate(1.12);
+}
+
+/* Gerak halus bermakna (hanya aktif bila pengguna tidak meminta reduced motion). */
+.aksesku-card-lift {
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms ease-out,
+    box-shadow 180ms ease-out;
+}
+
+.aksesku-press {
+  transition:
+    transform 120ms ease-out,
+    background-color 160ms ease-out,
+    border-color 160ms ease-out,
+    color 160ms ease-out;
+}
+
+.aksesku-reveal {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes aksesku-rise {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes aksesku-card-swap {
+    from {
+      opacity: 0.72;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .aksesku-rise {
+    animation: aksesku-rise 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .aksesku-delay-1 {
+    animation-delay: 60ms;
+  }
+
+  .aksesku-delay-2 {
+    animation-delay: 120ms;
+  }
+
+  .aksesku-delay-3 {
+    animation-delay: 180ms;
+  }
+
+  .aksesku-card-swap {
+    animation: aksesku-card-swap 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .aksesku-reveal {
+    opacity: 0;
+    transform: translateY(14px);
+    transition:
+      opacity 460ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 460ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .aksesku-reveal.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .aksesku-card-lift:hover {
+    transform: translateY(-2px);
+    border-color: var(--primary);
+    box-shadow: 0 6px 18px rgba(16, 34, 43, 0.1);
+  }
+
+  .aksesku-press:active {
+    transform: scale(0.985);
+  }
+}
+
 /* Hormati prefers-reduced-motion (docs/DESIGN.md §2.6) */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -351,57 +490,6 @@ h3,
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
   }
-}
-
-@keyframes fade-up {
-  from {
-    opacity: 0;
-    transform: translateY(14px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes landing-place-enter {
-  from {
-    opacity: 0;
-    margin-top: 14px;
-  }
-  to {
-    opacity: 1;
-    margin-top: 0;
-  }
-}
-
-.landing-place-card {
-  animation: landing-place-enter 320ms cubic-bezier(.2,.75,.25,1);
-}
-
-.reveal {
-  opacity: 0;
-  transform: translateY(34px);
-  transition:
-    opacity 800ms cubic-bezier(.2,.75,.25,1),
-    transform 800ms cubic-bezier(.2,.75,.25,1);
-}
-
-.reveal.is-visible {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-.reveal-delay-1 {
-  transition-delay: 80ms;
-}
-
-.reveal-delay-2 {
-  transition-delay: 180ms;
-}
-
-.reveal-delay-3 {
-  transition-delay: 280ms;
 }
 
 .auth-panel,
@@ -417,15 +505,4 @@ h3,
 .auth-panel input {
   transition: transform 160ms ease-out, background-color 160ms ease-out,
     border-color 160ms ease-out, color 160ms ease-out;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .reveal {
-    opacity: 1;
-    transform: none;
-    transition: none;
-  }
-  .landing-place-card {
-    animation: none !important;
-  }
 }

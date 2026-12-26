@@ -1,8 +1,9 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   DEFAULT_PROFILE_API,
   INITIAL_PLACE_CATEGORIES,
@@ -12,7 +13,9 @@ import {
   type ProfileApiCode,
 } from "@/config/scoring";
 import type { MapPlaceMarker } from "@/components/map/LeafletMapCanvas";
-import { AksesKuLogo } from "@/components/brand/AksesKuLogo";
+import type { HeaderUser } from "@/components/layout/SiteHeader";
+import { CategoryIcon } from "@/components/map/CategoryIcon";
+import { LinkButton, ProfileIcon } from "@/components/ui";
 
 const LeafletMapCanvas = dynamic(
   () =>
@@ -39,35 +42,19 @@ const PROFILE_OFFSETS: Record<string, Record<ProfileApiCode, number>> = {
   "contoh-7": { wheelchair: 0, blind: -16, deaf: -8, elderly: 12 },
 };
 
-const profileLabels: Record<ProfileApiCode, string> = {
-  wheelchair: "Kursi roda",
-  blind: "Tunanetra",
-  deaf: "Tuli",
-  elderly: "Lansia",
+type CinematicLandingProps = {
+  user: HeaderUser;
 };
 
-export function CinematicLanding() {
+export function CinematicLanding({ user }: CinematicLandingProps) {
   const [profile, setProfile] =
     useState<ProfileApiCode>(DEFAULT_PROFILE_API);
   const [category, setCategory] = useState("");
   const [rawPlaces, setRawPlaces] = useState<MapPlaceMarker[]>([]);
+  const [placesStatus, setPlacesStatus] = useState<
+    "loading" | "ready" | "error"
+  >("loading");
   const [selectedId, setSelectedId] = useState<string | null>("contoh-1");
-  const [scrollProgress, setScrollProgress] = useState(0);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const mobileMenuButtonRef = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    if (!mobileMenuOpen) return;
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        setMobileMenuOpen(false);
-        mobileMenuButtonRef.current?.focus();
-      }
-    }
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [mobileMenuOpen]);
 
   const mapHref = `/map?profile=${profile}${
     category ? `&category=${encodeURIComponent(category)}` : ""
@@ -76,40 +63,46 @@ export function CinematicLanding() {
   useEffect(() => {
     const controller = new AbortController();
     fetch("/mock/places.json", { signal: controller.signal })
-      .then((response) => response.json())
-      .then((json: { data?: MapPlaceMarker[] }) => {
-        if (!controller.signal.aborted) setRawPlaces(json.data ?? []);
+      .then((response) => {
+        if (!response.ok) throw new Error("Gagal memuat data simulasi.");
+        return response.json();
       })
-      .catch(() => undefined);
+      .then((json: { data?: MapPlaceMarker[] }) => {
+        if (controller.signal.aborted) return;
+        setRawPlaces(json.data ?? []);
+        setPlacesStatus("ready");
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setPlacesStatus("error");
+      });
     return () => controller.abort();
   }, []);
 
+  // Scroll-reveal ringan untuk section di bawah fold (aman bagi prefers-reduced-motion).
   useEffect(() => {
-    const update = () => {
-      const available =
-        document.documentElement.scrollHeight - window.innerHeight;
-      setScrollProgress(available > 0 ? (window.scrollY / available) * 100 : 0);
-    };
-    update();
-    window.addEventListener("scroll", update, { passive: true });
-    window.addEventListener("resize", update);
-    return () => {
-      window.removeEventListener("scroll", update);
-      window.removeEventListener("resize", update);
-    };
-  }, []);
+    const targets = document.querySelectorAll<HTMLElement>("[data-reveal]");
+    if (targets.length === 0) return;
 
-  useEffect(() => {
-    const elements = document.querySelectorAll<HTMLElement>("[data-reveal]");
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (prefersReduced || typeof IntersectionObserver === "undefined") {
+      targets.forEach((el) => el.classList.add("is-visible"));
+      return;
+    }
+
     const observer = new IntersectionObserver(
       (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) entry.target.classList.add("is-visible");
-        });
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-visible");
+            observer.unobserve(entry.target);
+          }
+        }
       },
-      { threshold: 0.16 }
+      { threshold: 0.12, rootMargin: "0px 0px -32px 0px" }
     );
-    elements.forEach((element) => observer.observe(element));
+    targets.forEach((el) => observer.observe(el));
     return () => observer.disconnect();
   }, []);
 
@@ -137,209 +130,16 @@ export function CinematicLanding() {
 
   return (
     <div className="min-h-screen overflow-hidden bg-canvas text-ink">
-      <div
-        aria-hidden="true"
-        className="fixed left-0 top-0 z-[70] h-1 bg-focus"
-        style={{ width: `${scrollProgress}%` }}
-      />
-          <header className="relative z-30 mx-auto mt-4 w-[calc(100%-24px)] max-w-[1180px]">
-            <nav
-              aria-label="Navigasi utama"
-              className="flex items-center justify-between gap-2 rounded-pill border border-line bg-surface/95 px-3 py-2 shadow-float backdrop-blur"
-            >
-              <Link
-                href="/"
-                className="inline-flex min-h-11 items-center gap-2 rounded-control px-2 font-display text-base font-bold text-ink"
-              >
-                <AksesKuLogo size={28} />
-                AksesKu
-              </Link>
-              <div className="hidden items-center gap-1 md:flex">
-                <Link
-                  href="/"
-                  aria-current="page"
-                  className="inline-flex min-h-11 items-center rounded-control px-3 text-sm font-bold text-primary"
-                >
-                  Beranda
-                </Link>
-                <Link
-                  href="/map"
-                  className="inline-flex min-h-11 items-center rounded-control px-3 text-sm text-ink-muted hover:bg-canvas"
-                >
-                  Peta
-                </Link>
-                <Link
-                  href="/route"
-                  className="inline-flex min-h-11 items-center rounded-control px-3 text-sm text-ink-muted hover:bg-canvas"
-                >
-                  Rencana rute
-                </Link>
-                <Link
-                  href="/scanner"
-                  className="inline-flex min-h-11 items-center rounded-control px-3 text-sm text-ink-muted hover:bg-canvas"
-                >
-                  AR Scanner
-                </Link>
-                <Link
-                  href="/places/new"
-                  className="inline-flex min-h-11 items-center rounded-control px-3 text-sm text-ink-muted hover:bg-canvas"
-                >
-                  Tambah lokasi
-                </Link>
-              </div>
-              <div className="flex items-center gap-2">
-                <Link
-                  href="/login"
-                  className="hidden min-h-11 items-center rounded-control px-3 text-sm font-bold text-ink sm:inline-flex"
-                >
-                  Masuk
-                </Link>
-                <Link
-                  href="/register"
-                  className="inline-flex min-h-11 items-center rounded-[7px] bg-ink px-4 text-sm font-bold text-white"
-                >
-                  Gabung
-                </Link>
-                <button
-                  ref={mobileMenuButtonRef}
-                  type="button"
-                  aria-expanded={mobileMenuOpen}
-                  aria-controls="landing-mobile-nav"
-                  aria-label={
-                    mobileMenuOpen ? "Tutup menu navigasi" : "Buka menu navigasi"
-                  }
-                  onClick={() => setMobileMenuOpen((prev) => !prev)}
-                  className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-control border border-line-strong bg-surface text-ink hover:bg-canvas md:hidden"
-                >
-                  {mobileMenuOpen ? (
-                    <svg
-                      width="20"
-                      height="20"
-                      viewBox="0 0 20 20"
-                      fill="none"
-                      aria-hidden="true"
-                    >
-                      <path
-                        d="M4.5 4.5l11 11M15.5 4.5l-11 11"
-                        stroke="currentColor"
-                        strokeWidth="2.2"
-                        strokeLinecap="round"
-                      />
-                    </svg>
-                  ) : (
-                    <svg
-                      width="20"
-                      height="20"
-                      viewBox="0 0 20 20"
-                      fill="none"
-                      aria-hidden="true"
-                    >
-                      <path
-                        d="M3 5.5h14M3 10h14M3 14.5h14"
-                        stroke="currentColor"
-                        strokeWidth="2.2"
-                        strokeLinecap="round"
-                      />
-                    </svg>
-                  )}
-                </button>
-              </div>
-            </nav>
-
-            {mobileMenuOpen && (
-              <nav
-                id="landing-mobile-nav"
-                aria-label="Navigasi utama ponsel"
-                className="mt-2 rounded-card border border-line bg-surface p-3 shadow-float md:hidden"
-              >
-                <ul className="flex flex-col gap-1">
-                  <li>
-                    <Link
-                      href="/"
-                      aria-current="page"
-                      onClick={() => setMobileMenuOpen(false)}
-                      className="flex min-h-11 items-center rounded-control border-l-4 border-primary bg-primary-tint px-3.5 text-base font-bold text-primary"
-                    >
-                      Beranda
-                    </Link>
-                  </li>
-                  <li>
-                    <Link
-                      href="/map"
-                      onClick={() => setMobileMenuOpen(false)}
-                      className="flex min-h-11 items-center rounded-control px-3.5 text-base font-bold text-ink hover:bg-canvas"
-                    >
-                      Peta
-                    </Link>
-                  </li>
-                  <li>
-                    <Link
-                      href="/route"
-                      onClick={() => setMobileMenuOpen(false)}
-                      className="flex min-h-11 items-center rounded-control px-3.5 text-base font-bold text-ink hover:bg-canvas"
-                    >
-                      Rencana rute
-                    </Link>
-                  </li>
-                  <li>
-                    <Link
-                      href="/scanner"
-                      onClick={() => setMobileMenuOpen(false)}
-                      className="flex min-h-11 items-center rounded-control px-3.5 text-base font-bold text-ink hover:bg-canvas"
-                    >
-                      AR Scanner
-                    </Link>
-                  </li>
-                  <li>
-                    <Link
-                      href="/places/new"
-                      onClick={() => setMobileMenuOpen(false)}
-                      className="flex min-h-11 items-center rounded-control px-3.5 text-base font-bold text-ink hover:bg-canvas"
-                    >
-                      Tambah lokasi
-                    </Link>
-                  </li>
-                  <li className="mt-2 border-t border-line pt-2">
-                    <Link
-                      href="/login"
-                      onClick={() => setMobileMenuOpen(false)}
-                      className="flex min-h-11 items-center rounded-control px-3.5 text-base font-bold text-ink hover:bg-canvas"
-                    >
-                      Masuk
-                    </Link>
-                  </li>
-                  <li>
-                    <Link
-                      href="/register"
-                      onClick={() => setMobileMenuOpen(false)}
-                      className="flex min-h-11 items-center rounded-control border border-primary px-3.5 text-base font-bold text-primary hover:bg-primary-tint"
-                    >
-                      Daftar
-                    </Link>
-                  </li>
-                </ul>
-              </nav>
-            )}
-          </header>
-
-          <section className="px-4 pb-8 pt-14 text-center sm:px-8 sm:pt-16">
-            <p className="mx-auto inline-flex min-h-8 items-center rounded-pill border border-line bg-surface px-3 text-xs font-bold text-primary">
-              Peta aksesibilitas fasilitas publik
-            </p>
-            <h1 className="mx-auto mt-5 max-w-[850px] font-display text-[44px] font-bold leading-[0.96] tracking-[-0.035em] text-ink sm:text-[64px] lg:text-[76px]">
-              Temukan tempat yang{" "}
-              <span className="relative inline-block">
-                lebih mudah
-                <span className="absolute bottom-1 left-0 -z-10 h-3 w-full bg-focus/60" />
-              </span>{" "}
-              untukmu.
+          <section className="px-4 pb-8 pt-10 text-center sm:px-8 sm:pt-12">
+            <h1 className="aksesku-rise mx-auto max-w-4xl text-balance font-display text-2xl font-bold leading-tight text-ink sm:text-score">
+              Temukan tempat yang lebih mudah untukmu.
             </h1>
-            <p className="mx-auto mt-5 max-w-[620px] text-base leading-7 text-ink-muted sm:text-lg">
-              Bandingkan kondisi fasilitas berdasarkan kebutuhan kursi roda,
-              tunanetra, tuli, atau lansia—langsung dari satu peta.
+            <p className="aksesku-rise aksesku-delay-1 mx-auto mt-4 max-w-prose text-base leading-normal text-ink-muted">
+              Bandingkan kondisi fasilitas untuk pengguna kursi roda,
+              tunanetra, tuli, atau lansia langsung dari satu peta.
             </p>
 
-            <div className="mx-auto mt-8 flex max-w-[820px] flex-col gap-2 rounded-[12px] border border-line bg-surface p-2 shadow-float sm:flex-row sm:items-center">
+            <div className="aksesku-rise aksesku-delay-2 mx-auto mt-8 flex max-w-[820px] flex-col gap-2 rounded-card border border-line bg-surface p-2 shadow-float sm:flex-row sm:items-center">
               <div className="relative flex-1 border-b border-line text-left sm:border-b-0 sm:border-r">
                 <label htmlFor="landing-profile-select" className="sr-only">
                   Profil kebutuhan
@@ -411,43 +211,40 @@ export function CinematicLanding() {
               </div>
               <Link
                 href={mapHref}
-                className="inline-flex min-h-12 items-center justify-center rounded-[8px] bg-primary px-5 text-sm font-bold text-white hover:bg-primary-hover sm:min-w-32"
+                className="inline-flex min-h-12 items-center justify-center rounded-control bg-primary px-5 text-base font-bold text-white hover:bg-primary-hover sm:min-w-32"
               >
-                Cari lokasi
+                Cari fasilitas
               </Link>
             </div>
 
             {/* Akses cepat fitur unggulan AksesKu */}
-            <div className="mx-auto mt-5 flex max-w-[820px] flex-wrap items-center justify-center gap-2">
+            <div className="aksesku-rise aksesku-delay-3 mx-auto mt-5 flex max-w-[820px] flex-wrap items-center justify-center gap-2">
               <Link
                 href={`/scanner?profile=${profile}`}
-                className="inline-flex min-h-11 items-center gap-2 rounded-pill border border-line-strong bg-surface px-4 text-xs font-bold text-ink shadow-xs transition-colors hover:border-primary hover:bg-primary-tint hover:text-primary sm:text-sm"
+                className="inline-flex min-h-11 items-center gap-2 rounded-control border border-line-strong bg-surface px-4 text-sm font-bold text-ink transition-colors hover:border-primary hover:bg-primary-tint hover:text-primary"
               >
                 <span
                   aria-hidden="true"
-                  className="h-2 w-2 rounded-full bg-score-very"
+                  className="h-2 w-2 rounded-pill bg-score-very"
                 />
-                <span>AR Barrier &amp; Crosswalk Scanner</span>
+                <span>Pemindai AR</span>
               </Link>
               <Link
                 href={`/route?profile=${profile}`}
-                className="inline-flex min-h-11 items-center gap-2 rounded-pill border border-line-strong bg-surface px-4 text-xs font-bold text-ink shadow-xs transition-colors hover:border-primary hover:bg-primary-tint hover:text-primary sm:text-sm"
+                className="inline-flex min-h-11 items-center gap-2 rounded-control border border-line-strong bg-surface px-4 text-sm font-bold text-ink transition-colors hover:border-primary hover:bg-primary-tint hover:text-primary"
               >
-                <span>Rencana Rute Multi-Titik</span>
+                <span>Rencana rute multi-titik</span>
               </Link>
               <Link
                 href={`/map?profile=${profile}`}
-                className="inline-flex min-h-11 items-center gap-2 rounded-pill border border-line-strong bg-surface px-4 text-xs font-bold text-ink shadow-xs transition-colors hover:border-primary hover:bg-primary-tint hover:text-primary sm:text-sm"
+                className="inline-flex min-h-11 items-center gap-2 rounded-control border border-line-strong bg-surface px-4 text-sm font-bold text-ink transition-colors hover:border-primary hover:bg-primary-tint hover:text-primary"
               >
-                <span>Peta &amp; Layer Zona Merah</span>
+                <span>Peta dan zona rawan</span>
               </Link>
             </div>
           </section>
 
-          <section
-            data-reveal
-            className="reveal px-4 pb-12 sm:px-6 lg:px-10"
-          >
+          <section className="px-4 pb-12 sm:px-6 lg:px-10">
             <div className="mx-auto max-w-[1180px]">
             <p className="mb-3 rounded-card border border-dashed border-line-strong bg-surface px-4 py-2.5 text-sm text-ink-muted">
               <strong className="text-ink">Simulasi visual:</strong> peta dan
@@ -466,30 +263,32 @@ export function CinematicLanding() {
                       controlsBottomClass="!bottom-7 !right-3"
                     />
                   ) : (
-                    <div className="h-full bg-[url('/hero-1.jpg')] bg-cover bg-center opacity-45" />
+                    <div className="flex h-full items-center justify-center bg-canvas px-6 text-center text-sm font-bold text-ink-muted">
+                      {placesStatus === "loading"
+                        ? "Memuat simulasi peta..."
+                        : "Simulasi peta tidak dapat dimuat. Buka peta untuk melihat fasilitas nyata."}
+                    </div>
                   )}
                 </div>
-                <div className="pointer-events-none absolute inset-0 bg-white/10" />
-
-                <p className="pointer-events-none absolute left-3 top-3 z-30 rounded-pill border border-line bg-surface/95 px-3 py-1.5 text-xs font-bold text-ink shadow-float">
+                <p className="aksesku-glass-float pointer-events-none absolute left-3 top-3 z-30 rounded-pill border px-3 py-1.5 text-xs font-bold text-ink">
                   Data contoh (simulasi)
                 </p>
               </div>
 
-              <div className="mt-3 grid grid-cols-2 gap-1.5 rounded-card border border-line bg-surface p-1.5 shadow-float sm:grid-cols-4 lg:absolute lg:bottom-4 lg:left-1/2 lg:z-20 lg:mt-0 lg:flex lg:-translate-x-1/2 lg:rounded-pill">
+              <div className="aksesku-glass-float mt-3 grid grid-cols-2 gap-1 rounded-card border p-1.5 sm:grid-cols-4 lg:absolute lg:bottom-4 lg:left-1/2 lg:z-20 lg:mt-0 lg:flex lg:-translate-x-1/2">
                 {PROFILES.map((item) => (
                   <button
                     key={item.apiCode}
                     type="button"
                     onClick={() => setProfile(item.apiCode)}
                     aria-pressed={profile === item.apiCode}
-                    className={`min-h-11 whitespace-nowrap rounded-pill px-3 text-xs font-bold ${
+                    className={`aksesku-press min-h-11 whitespace-nowrap rounded-control px-3 text-sm font-bold ${
                       profile === item.apiCode
                         ? "bg-primary text-white"
-                        : "text-ink-muted hover:bg-canvas"
+                        : "text-ink hover:bg-primary-tint"
                     }`}
                   >
-                    {profileLabels[item.apiCode]}
+                    {item.name}
                   </button>
                 ))}
               </div>
@@ -497,33 +296,41 @@ export function CinematicLanding() {
               {selectedPlace && (
                 <article
                   key={`${selectedPlace.id}-${profile}`}
-                  className="landing-place-card mt-3 rounded-[12px] border border-line bg-surface p-3 shadow-float lg:absolute lg:right-6 lg:top-6 lg:z-20 lg:mt-0 lg:w-[280px] lg:p-2"
+                  className="aksesku-glass-float aksesku-card-swap mt-3 rounded-card border p-3 lg:absolute lg:right-6 lg:top-6 lg:z-20 lg:mt-0 lg:w-[280px]"
                 >
-                  <div className="h-28 rounded-[8px] bg-primary-tint bg-[url('/hero-1.jpg')] bg-cover bg-center" />
-                  <div className="px-1 pb-1 pt-3">
-                    <p className="text-[11px] font-bold uppercase tracking-wide text-primary">
-                      Data simulasi
-                    </p>
-                    <div className="mt-1 flex items-start justify-between gap-2">
-                      <div>
-                        <p className="text-sm font-bold leading-tight text-ink">
-                          {selectedPlace.name}
+                  <div className="px-1 pb-1 pt-1">
+                    <div className="flex items-center gap-2">
+                      <span
+                        aria-hidden="true"
+                        className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-primary-tint text-primary"
+                      >
+                        <CategoryIcon
+                          slug={selectedPlace.category.slug}
+                          size={18}
+                        />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-primary">
+                          Data simulasi
                         </p>
-                        <p className="mt-1 text-xs text-ink-muted">
+                        <p className="truncate text-xs text-ink-muted">
                           {selectedPlace.category.name}
                         </p>
                       </div>
                       {selectedPlace.score !== null && (
-                        <span className="rounded-pill bg-primary px-2 py-1 text-xs font-bold text-white">
-                          {toDisplayScore(selectedPlace.score)}
+                        <span className="ml-auto whitespace-nowrap rounded-pill bg-primary px-2 py-1 text-xs font-bold text-white">
+                          Skor {toDisplayScore(selectedPlace.score)}
                         </span>
                       )}
                     </div>
+                    <p className="mt-3 text-sm font-bold leading-tight text-ink">
+                      {selectedPlace.name}
+                    </p>
                     <Link
                       href={mapHref}
-                      className="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-[6px] bg-ink text-sm font-bold text-white"
+                      className="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-control bg-ink text-sm font-bold text-white hover:bg-primary-hover"
                     >
-                      Cari fasilitas nyata di peta
+                      Lihat fasilitas nyata di peta
                     </Link>
                   </div>
                 </article>
@@ -537,10 +344,10 @@ export function CinematicLanding() {
               ["17", "kriteria penilaian"],
               ["4", "profil kebutuhan"],
               ["Dimoderasi", "alur kontribusi"],
-              ["Bisa ditelusuri", "skor & bukti"],
+              ["Bisa ditelusuri", "skor dan bukti"],
             ].map(([value, label]) => (
               <div key={label} className="bg-canvas px-3 py-7 text-center">
-                <p className="font-display text-2xl font-bold text-ink sm:text-3xl">
+                <p className="font-display text-2xl font-bold text-ink">
                   {value}
                 </p>
                 <p className="mt-1 text-xs text-ink-muted sm:text-sm">{label}</p>
@@ -548,66 +355,64 @@ export function CinematicLanding() {
             ))}
           </section>
 
-      <section className="bg-canvas px-5 py-24 sm:px-8 lg:px-16 lg:py-36">
-        <div className="mx-auto max-w-[1180px]">
-          <div
-            data-reveal
-            className="reveal grid gap-10 lg:grid-cols-[1fr_1fr] lg:items-end"
-          >
+      <section className="bg-canvas px-5 py-16 sm:px-8 lg:px-16 lg:py-24">
+        <div data-reveal className="aksesku-reveal mx-auto max-w-[1180px]">
+          <div className="grid gap-6 lg:grid-cols-[1fr_1fr] lg:items-end lg:gap-10">
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">
-                Kenali sebelum berangkat
-              </p>
-              <h2 className="mt-4 max-w-xl font-display text-5xl font-bold leading-[0.96] tracking-tight text-ink sm:text-6xl">
+              <h2 className="max-w-xl font-display text-2xl font-bold leading-tight text-ink">
                 Satu fasilitas, kebutuhan yang berbeda.
               </h2>
             </div>
-            <p className="max-w-xl text-base leading-8 text-ink-muted lg:justify-self-end">
+            <p className="max-w-prose text-base leading-normal text-ink-muted lg:justify-self-end">
               Kebutuhan kursi roda tidak sama dengan tunanetra atau tuli.
               AksesKu menimbang kriteria yang relevan dan tetap menampilkan data
               yang mendasarinya.
             </p>
           </div>
 
-          <div className="mt-14 grid gap-4 lg:grid-cols-[0.9fr_1.1fr]">
-            <div
-              data-reveal
-              className="reveal min-h-[460px] overflow-hidden rounded-card border border-line bg-primary-tint"
-            >
-              <div className="h-full min-h-[460px] bg-[url('/hero-1.jpg')] bg-cover bg-center">
-                <div className="flex h-full min-h-[460px] items-end bg-gradient-to-t from-ink/75 to-transparent p-7">
-                  <div className="text-white">
-                    <p className="text-xs font-bold uppercase tracking-[0.16em] text-focus">
-                      Ilustrasi tampilan — data contoh
-                    </p>
-                    <p className="mt-2 font-display text-3xl font-bold">
-                      Fasilitas layanan kesehatan
-                    </p>
-                    <p className="mt-2 max-w-md text-sm leading-6 text-white/80">
-                      Skor dapat ditelusuri ke kategori, item checklist,
-                      kontributor, dan batas kelengkapan data.
-                    </p>
-                  </div>
+          <div className="mt-10 grid gap-4 lg:grid-cols-[0.9fr_1.1fr]">
+            <div className="relative min-h-[420px] overflow-hidden rounded-card border border-line bg-primary-tint">
+              <Image
+                src="/hero-1.jpg"
+                alt="Ilustrasi fasilitas layanan kesehatan dengan jalur masuk dan area parkir"
+                fill
+                sizes="(min-width: 1024px) 45vw, 100vw"
+                className="object-cover"
+              />
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 bg-gradient-to-t from-ink/90 via-ink/40 to-transparent"
+              />
+              <div className="relative flex min-h-[420px] items-end p-6">
+                <div className="text-white">
+                  <p className="text-xs font-bold text-focus">
+                    Ilustrasi fasilitas (data contoh)
+                  </p>
+                  <p className="mt-1.5 font-display text-xl font-bold leading-snug">
+                    Fasilitas layanan kesehatan
+                  </p>
+                  <p className="mt-1.5 max-w-prose text-sm leading-normal text-white/90">
+                    Skor dapat ditelusuri ke kategori, item checklist,
+                    kontributor, dan batas kelengkapan data.
+                  </p>
                 </div>
               </div>
             </div>
 
             <div className="grid gap-4">
               {[
-                ["01", "Pilih profil", "Ganti profil untuk melihat bobot fasilitas yang paling relevan."],
-                ["02", "Telusuri fasilitas", "Baca kategori dan bukti dari penilaian yang sudah dimoderasi."],
-                ["03", "Periksa batas data", "Kontributor, kelengkapan, dan pembaruan ditampilkan bersama skor."],
-              ].map(([number, title, copy], index) => (
+                ["Pilih profil", "Ganti profil untuk melihat bobot fasilitas yang paling relevan."],
+                ["Telusuri fasilitas", "Baca kategori dan bukti dari penilaian yang sudah dimoderasi."],
+                ["Periksa batas data", "Kontributor, kelengkapan, dan pembaruan ditampilkan bersama skor."],
+              ].map(([title, copy]) => (
                 <article
-                  key={number}
-                  data-reveal
-                  className={`reveal reveal-delay-${index + 1} rounded-card border border-line bg-surface p-6`}
+                  key={title}
+                  className="aksesku-card-lift rounded-card border border-line bg-surface p-6"
                 >
-                  <span className="text-xs font-bold text-primary">{number}</span>
-                  <h3 className="mt-8 font-display text-2xl font-bold text-ink">
+                  <h3 className="font-display text-xl font-bold leading-snug text-ink">
                     {title}
                   </h3>
-                  <p className="mt-2 max-w-md text-sm leading-6 text-ink-muted">
+                  <p className="mt-2 max-w-prose text-base leading-normal text-ink-muted">
                     {copy}
                   </p>
                 </article>
@@ -618,42 +423,40 @@ export function CinematicLanding() {
       </section>
 
       <section className="border-y border-line bg-surface">
-        <div className="mx-auto grid max-w-[1180px] gap-14 px-5 py-24 sm:px-8 lg:grid-cols-[0.85fr_1.15fr] lg:px-10 lg:py-36">
-          <div data-reveal className="reveal lg:sticky lg:top-28 lg:self-start">
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">
-              Empat sudut pandang
-            </p>
-            <h2 className="mt-4 font-display text-5xl font-bold leading-[0.96] tracking-tight text-ink sm:text-6xl">
+        <div data-reveal className="aksesku-reveal mx-auto grid max-w-[1180px] gap-10 px-5 py-16 sm:px-8 lg:grid-cols-[0.85fr_1.15fr] lg:gap-14 lg:px-10 lg:py-24">
+          <div className="lg:sticky lg:top-28 lg:self-start">
+            <h2 className="font-display text-2xl font-bold leading-tight text-ink">
               Akses bukan pengalaman yang sama untuk semua orang.
             </h2>
-            <p className="mt-5 max-w-lg text-base leading-8 text-ink-muted">
+            <p className="mt-4 max-w-prose text-base leading-normal text-ink-muted">
               Pilih profil untuk mengubah prioritas fasilitas yang ditimbang
               pada setiap lokasi.
             </p>
-            <Link
-              href={mapHref}
-              className="mt-8 inline-flex min-h-12 items-center rounded-control bg-primary px-6 text-sm font-bold text-white"
-            >
-              Buka peta lengkap
-            </Link>
+            <LinkButton href={mapHref} className="mt-6">
+              Jelajahi peta
+            </LinkButton>
           </div>
 
           <div className="divide-y divide-line border-y border-line">
             {[
-              ["01", "Kursi roda", "Ramp, pintu, lift, toilet, ruang putar, dan parkir."],
-              ["02", "Tunanetra", "Guiding block, penanda taktil, braille, suara, dan bantuan."],
-              ["03", "Tuli", "Informasi visual, penanda jelas, dan dukungan komunikasi."],
-              ["04", "Lansia", "Permukaan aman, handrail, kursi tunggu, dan lift."],
-            ].map(([number, title, copy], index) => (
+              ["wheelchair", "Kursi roda", "Ramp, pintu, lift, toilet, ruang putar, dan parkir."],
+              ["blind", "Tunanetra", "Ubin pemandu, penanda taktil, braille, suara, dan bantuan."],
+              ["deaf", "Tuli", "Informasi visual, penanda jelas, dan dukungan komunikasi."],
+              ["elderly", "Lansia", "Permukaan aman, pegangan tangan, kursi tunggu, dan lift."],
+            ].map(([profileCode, title, copy]) => (
               <article
-                key={number}
-                data-reveal
-                className={`reveal reveal-delay-${(index % 3) + 1} grid min-h-52 grid-cols-[44px_1fr] gap-5 py-8`}
+                key={title}
+                className="flex gap-4 py-6 sm:gap-5"
               >
-                <span className="pt-1 text-xs font-bold text-primary">{number}</span>
+                <span
+                  aria-hidden="true"
+                  className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-card border border-line bg-canvas text-primary"
+                >
+                  <ProfileIcon profile={profileCode as ProfileApiCode} size={22} />
+                </span>
                 <div>
-                  <h3 className="font-display text-3xl font-bold text-ink">{title}</h3>
-                  <p className="mt-3 max-w-xl text-base leading-7 text-ink-muted">{copy}</p>
+                  <h3 className="font-display text-xl font-bold leading-snug text-ink">{title}</h3>
+                  <p className="mt-1.5 max-w-prose text-base leading-normal text-ink-muted">{copy}</p>
                 </div>
               </article>
             ))}
@@ -662,31 +465,24 @@ export function CinematicLanding() {
       </section>
 
       <section className="bg-ink text-white">
-        <div className="mx-auto max-w-[1180px] px-5 py-24 sm:px-8 lg:px-10 lg:py-36">
-          <div data-reveal className="reveal max-w-3xl">
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-focus">
-              Dari pin sampai keputusan
-            </p>
-            <h2 className="mt-4 font-display text-5xl font-bold leading-[0.96] tracking-tight sm:text-7xl">
+        <div data-reveal className="aksesku-reveal mx-auto max-w-[1180px] px-5 py-16 sm:px-8 lg:px-10 lg:py-24">
+          <div className="max-w-3xl">
+            <h2 className="font-display text-2xl font-bold leading-tight">
               Lihat, telusuri, lalu putuskan.
             </h2>
           </div>
-          <div className="mt-16 grid gap-px border border-white/20 bg-white/20 md:grid-cols-3">
+          <div className="mt-10 grid gap-px border border-surface/20 bg-surface/20 md:grid-cols-3">
             {[
               ["Cari", "Temukan fasilitas berdasarkan nama, kategori, atau area peta."],
               ["Telusuri", "Buka skor, kategori prioritas, item checklist, dan pembaruan data."],
               ["Kontribusi", "Tambahkan penilaian yang akan diperiksa sebelum memengaruhi skor."],
-            ].map(([title, copy], index) => (
+            ].map(([title, copy]) => (
               <article
                 key={title}
-                data-reveal
-                className={`reveal reveal-delay-${(index % 3) + 1} min-h-72 bg-ink p-7 sm:p-9`}
+                className="min-h-48 bg-ink p-6 sm:p-8"
               >
-                <span className="inline-flex h-10 w-10 items-center justify-center rounded-pill border border-focus text-sm font-bold text-focus">
-                  {index + 1}
-                </span>
-                <h3 className="mt-16 font-display text-3xl font-bold">{title}</h3>
-                <p className="mt-3 leading-7 text-white/70">{copy}</p>
+                <h3 className="font-display text-xl font-bold leading-snug">{title}</h3>
+                <p className="mt-2.5 max-w-prose text-base leading-normal text-white/85">{copy}</p>
               </article>
             ))}
           </div>
@@ -694,27 +490,37 @@ export function CinematicLanding() {
       </section>
 
       <section className="bg-primary px-5 sm:px-8">
-        <div
-          data-reveal
-          className="reveal mx-auto flex min-h-[620px] max-w-[1180px] flex-col items-center justify-center px-5 py-24 text-center text-white"
-        >
-          <p className="text-xs font-bold uppercase tracking-[0.18em] text-score-fair-tint">
-            Mulai dari satu kunjungan
-          </p>
-          <h2 className="mt-4 max-w-4xl font-display text-5xl font-bold leading-[0.96] tracking-tight sm:text-7xl">
+        <div data-reveal className="aksesku-reveal mx-auto flex min-h-[420px] max-w-[1180px] flex-col items-center justify-center px-5 py-16 text-center text-white lg:py-24">
+          <h2 className="max-w-3xl font-display text-2xl font-bold leading-tight sm:text-score">
             Bantu petakan akses fasilitas publik.
           </h2>
-          <p className="mt-5 max-w-2xl text-base leading-8 text-white/85">
-            Jelajahi peta atau tambahkan penilaian yang akan diperiksa sebelum
-            memengaruhi skor publik.
+          <p className="mt-4 max-w-prose text-base leading-normal text-white/90">
+            {user
+              ? "Jelajahi peta atau tambahkan penilaian fasilitas yang belum lengkap di sekitarmu."
+              : "Jelajahi peta atau daftar untuk menambahkan penilaian yang akan diperiksa sebelum memengaruhi skor publik."}
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
-            <Link href={mapHref} className="inline-flex min-h-12 items-center rounded-control bg-surface px-6 text-sm font-bold text-primary">
+            <Link
+              href={mapHref}
+              className="inline-flex min-h-12 items-center rounded-control bg-surface px-6 text-base font-bold text-primary hover:bg-primary-tint"
+            >
               Jelajahi peta
             </Link>
-            <Link href="/register" className="inline-flex min-h-12 items-center rounded-control border border-white px-6 text-sm font-bold text-white">
-              Jadi kontributor
-            </Link>
+            {user ? (
+              <Link
+                href="/places/new"
+                className="inline-flex min-h-12 items-center rounded-control border border-surface px-6 text-base font-bold text-white hover:bg-primary-hover"
+              >
+                Tambah lokasi
+              </Link>
+            ) : (
+              <Link
+                href="/register"
+                className="inline-flex min-h-12 items-center rounded-control border border-surface px-6 text-base font-bold text-white hover:bg-primary-hover"
+              >
+                Daftar sebagai kontributor
+              </Link>
+            )}
           </div>
         </div>
       </section>

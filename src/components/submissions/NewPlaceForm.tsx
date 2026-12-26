@@ -1,12 +1,12 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { proposePlace } from "@/actions/places";
 import { scrollToTopRespectingMotion } from "@/lib/scroll";
 import {
   Button,
+  LinkButton,
   SelectField,
   StatusPill,
   TextField,
@@ -149,18 +149,12 @@ export function NewPlaceForm() {
           </p>
         </div>
         <div className="flex flex-wrap gap-3 pt-1">
-          <Link
-            href="/me/submissions"
-            className="inline-flex min-h-12 items-center rounded-control bg-primary px-5 text-base font-bold text-white hover:bg-primary-hover"
-          >
+          <LinkButton href="/me/submissions">
             Lihat pengajuan saya
-          </Link>
-          <Link
-            href="/map"
-            className="inline-flex min-h-12 items-center rounded-control border-2 border-primary bg-surface px-5 text-base font-bold text-primary hover:bg-primary-tint"
-          >
+          </LinkButton>
+          <LinkButton href="/map" variant="secondary">
             Kembali ke peta
-          </Link>
+          </LinkButton>
         </div>
       </div>
     );
@@ -229,8 +223,8 @@ export function NewPlaceForm() {
             Pilih titik lokasi di peta
           </p>
           <p className="text-sm text-ink-muted">
-            Klik di atas peta untuk menempatkan pin; koordinat lintang dan bujur
-            terisi otomatis (atau ketik manual di bawah).
+            Ketuk atau klik peta untuk menempatkan pin; koordinat lintang dan
+            bujur terisi otomatis, atau ketik manual di bawah.
           </p>
         </div>
 

@@ -31,7 +31,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   ...authConfig,
   providers: [
     Credentials({
-      name: "Email & Password",
+      name: "Email dan kata sandi",
       credentials: {
         email: { label: "Email", type: "email" },
         password: { label: "Kata sandi", type: "password" },
