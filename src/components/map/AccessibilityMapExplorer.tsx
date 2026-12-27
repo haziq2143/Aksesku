@@ -38,6 +38,7 @@ import {
   type MapItem,
   type MapPlaceMarker,
 } from "./map-types";
+import { DEFAULT_MAP_ZOOM, INDONESIA_BBOX } from "./map-bbox";
 import { FloatingPlaceInspector } from "./FloatingPlaceInspector";
 import { MapLegend } from "./MapLegend";
 import { MapPlaceCard } from "./MapPlaceCard";
@@ -148,11 +149,17 @@ export function AccessibilityMapExplorer({
   const [viewport, setViewport] = useState<{
     bbox: string;
     zoom: number;
-  } | null>(null);
+  } | null>(() => ({
+    bbox: INDONESIA_BBOX,
+    zoom: DEFAULT_MAP_ZOOM,
+  }));
   const [debouncedViewport, setDebouncedViewport] = useState<{
     bbox: string;
     zoom: number;
-  } | null>(null);
+  } | null>(() => ({
+    bbox: INDONESIA_BBOX,
+    zoom: DEFAULT_MAP_ZOOM,
+  }));
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -464,8 +471,9 @@ export function AccessibilityMapExplorer({
           params.set("zoom", String(debouncedViewport.zoom));
         }
 
+        // Biarkan browser/CDN memakai Cache-Control dari API; data peta publik
+        // dan jarang berubah, jadi tidak perlu memaksa no-store di setiap fetch.
         const res = await fetch(`${API_PLACES_URL}?${params.toString()}`, {
-          cache: "no-store",
           signal: controller.signal,
         });
         if (!res.ok) {

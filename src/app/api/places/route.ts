@@ -20,7 +20,11 @@ export async function GET(request: NextRequest) {
 
   try {
     const result = await getPlacesResponse(parsed.data);
-    return NextResponse.json(result);
+    return NextResponse.json(result, {
+      headers: {
+        "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300",
+      },
+    });
   } catch (error) {
     console.error("GET /api/places error:", error);
     return NextResponse.json(

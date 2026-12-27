@@ -451,34 +451,34 @@ export async function getPlacesResponse(
     query.zoom <= CLUSTER_MAX_ZOOM &&
     query.minScore === undefined;
 
-  const total = await prisma.place.count({ where });
+  const listSkip = (query.page - 1) * query.pageSize;
+  const [total, [listRows, mapResult]] = await Promise.all([
+    prisma.place.count({ where }),
+    Promise.all([
+      fetchMarkerRows({
+        where,
+        profileCode: query.profileCode,
+        skip: listSkip,
+        take: query.pageSize,
+      }),
+      canCluster
+        ? listClusterMarkers(query).then((items) => ({
+            data: items,
+            mode: "clusters" as const,
+          }))
+        : fetchMarkerRows({
+            where,
+            profileCode: query.profileCode,
+            skip: 0,
+            take: query.limit,
+          }).then((rows) => ({
+            data: rowsToMarkers(rows) as MapItem[],
+            mode: searchMode ? ("search" as const) : ("markers" as const),
+          })),
+    ]),
+  ]);
   const suggestion =
     total === 0 && query.q ? await findDidYouMeanSuggestion(query.q) : null;
-  const listSkip = (query.page - 1) * query.pageSize;
-  const [listRows, mapResult] = await Promise.all([
-    total > listSkip
-      ? fetchMarkerRows({
-          where,
-          profileCode: query.profileCode,
-          skip: listSkip,
-          take: query.pageSize,
-        })
-      : Promise.resolve([] as MarkerRow[]),
-    canCluster
-      ? listClusterMarkers(query).then((items) => ({
-          data: items,
-          mode: "clusters" as const,
-        }))
-      : fetchMarkerRows({
-          where,
-          profileCode: query.profileCode,
-          skip: 0,
-          take: query.limit,
-        }).then((rows) => ({
-          data: rowsToMarkers(rows) as MapItem[],
-          mode: searchMode ? ("search" as const) : ("markers" as const),
-        })),
-  ]);
 
   return {
     data: mapResult.data,

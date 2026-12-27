@@ -20,7 +20,11 @@ import {
   type MapItem,
   type MapPlaceMarker,
 } from "./map-types";
-import { formatClampedBbox } from "./map-bbox";
+import {
+  DEFAULT_MAP_ZOOM,
+  INDONESIA_LATLNG_BOUNDS,
+  formatClampedBbox,
+} from "./map-bbox";
 import {
   buildClusterPinHtml,
   buildPinHtml,
@@ -51,11 +55,8 @@ type LeafletMapCanvasProps = {
 
 // Tampilan awal seluruh Indonesia (bukan satu kota), lalu auto-fit bounds.
 const DEFAULT_CENTER: [number, number] = [-2.5, 118];
-const DEFAULT_ZOOM = 5;
-const INDONESIA_BOUNDS: L.LatLngBoundsLiteral = [
-  [-11.21, 94.77],
-  [6.27, 141.02],
-];
+const DEFAULT_ZOOM = DEFAULT_MAP_ZOOM;
+const INDONESIA_BOUNDS: L.LatLngBoundsLiteral = INDONESIA_LATLNG_BOUNDS;
 
 function prefersReducedMotion(): boolean {
   return (

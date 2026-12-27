@@ -47,3 +47,23 @@ export function formatClampedBbox(bounds: RawBounds): string {
 
   return [minLng, minLat, maxLng, maxLat].map(formatCoord).join(",");
 }
+
+/** Batas geografis tampilan awal peta (seluruh Indonesia). */
+export const INDONESIA_BOUNDS = {
+  west: 94.77,
+  south: -11.21,
+  east: 141.02,
+  north: 6.27,
+} as const;
+
+/** Bbox siap kirim ke `GET /api/places` untuk tampilan awal. */
+export const INDONESIA_BBOX = formatClampedBbox(INDONESIA_BOUNDS);
+
+/** Bentuk LatLngBounds Leaflet `[[south, west], [north, east]]`. */
+export const INDONESIA_LATLNG_BOUNDS: [[number, number], [number, number]] = [
+  [INDONESIA_BOUNDS.south, INDONESIA_BOUNDS.west],
+  [INDONESIA_BOUNDS.north, INDONESIA_BOUNDS.east],
+];
+
+/** Zoom awal peta nasional. */
+export const DEFAULT_MAP_ZOOM = 5;
