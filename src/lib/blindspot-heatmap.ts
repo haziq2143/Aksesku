@@ -80,9 +80,9 @@ export function computeBlindSpotHeatmap(
         color: "#7C2D6B",
         fillOpacity: 0.22,
         dashed: true,
-        label: `Cluster ${item.count.toLocaleString("id-ID")} fasilitas`,
+        label: `Kelompok ${item.count.toLocaleString("id-ID")} fasilitas`,
         description:
-          "Perbesar peta (zoom in) untuk melihat rincian zona ramah vs zona blind spot per kelurahan/koridor.",
+          "Perbesar peta untuk melihat rincian zona ramah dan zona rawan per kelurahan atau koridor.",
       });
     } else {
       places.push(item);
@@ -176,19 +176,19 @@ export function computeBlindSpotHeatmap(
       blindSpotZones += 1;
       label =
         avgScore === null
-          ? `Blind Spot / Access Desert (${b.total} fasilitas)`
-          : `Zona Merah — Skor ${Math.round(avgScore)}/100`;
+          ? `Area tanpa data (${b.total} fasilitas)`
+          : `Zona rawan — Skor ${Math.round(avgScore)}/100`;
       description =
         avgScore === null
-          ? `${unrated} fasilitas di zona ini belum memiliki data aksesibilitas sama sekali. Prioritas survei & audit Pemda.`
-          : `Rata-rata skor sangat rendah (${Math.round(avgScore)}/100). Prioritas tinggi perbaikan ramp, toilet, atau guiding block.`;
+          ? `${unrated} fasilitas di zona ini belum memiliki data aksesibilitas sama sekali. Prioritas survei dan audit pemerintah daerah.`
+          : `Rata-rata skor sangat rendah (${Math.round(avgScore)}/100). Prioritas tinggi perbaikan ramp, toilet, atau jalur pemandu.`;
     } else if (avgScore < 60) {
       tier = "limited";
       color = "#B33A08";
       fillOpacity = 0.24;
       dashed = false;
       limitedZones += 1;
-      label = `Zona Perlu Perhatian — Skor ${Math.round(avgScore)}/100`;
+      label = `Zona perlu perhatian — Skor ${Math.round(avgScore)}/100`;
       description = `${b.rated} dari ${b.total} fasilitas dinilai dengan skor terbatas (${Math.round(avgScore)}/100).`;
     } else {
       tier = "friendly";
@@ -196,7 +196,7 @@ export function computeBlindSpotHeatmap(
       fillOpacity = 0.24;
       dashed = false;
       friendlyZones += 1;
-      label = `Zona Ramah Disabilitas — Skor ${Math.round(avgScore)}/100`;
+      label = `Zona ramah — Skor ${Math.round(avgScore)}/100`;
       description = `${b.rated} dari ${b.total} fasilitas dinilai dengan rata-rata ${Math.round(avgScore)}/100.`;
     }
 
@@ -243,14 +243,14 @@ export function computeBlindSpotHeatmap(
     .slice(0, 3);
 
   let policyRecommendation =
-    "Perbesar peta ke tingkat kota/kecamatan untuk melihat analisis blind spot fasilitas publik.";
+    "Perbesar peta ke tingkat kota atau kecamatan untuk melihat analisis kesenjangan fasilitas publik.";
   if (totalPlaces > 0) {
     if (topGapCategories.length > 0) {
       const top = topGapCategories[0];
       policyRecommendation =
         unratedPlaces === totalPlaces
-          ? `100% dari ${totalPlaces} fasilitas di area ini masih berupa Blind Spot (belum teraudit). Prioritaskan survei awal pada kategori ${top.categoryName} (${top.unrated} titik).`
-          : `${blindSpotPercent}% area ini tergolong Blind Spot / skor terbatas. Prioritaskan perbaikan & audit anggaran pada kategori ${top.categoryName} (${top.lowScore} skor rendah, ${top.unrated} belum terdata).`;
+          ? `100% dari ${totalPlaces} fasilitas di area ini belum memiliki data aksesibilitas. Prioritaskan survei awal pada kategori ${top.categoryName} (${top.unrated} titik).`
+          : `${blindSpotPercent}% area ini tergolong area tanpa data atau berskor terbatas. Prioritaskan perbaikan dan audit anggaran pada kategori ${top.categoryName} (${top.lowScore} skor rendah, ${top.unrated} belum terdata).`;
     } else {
       policyRecommendation = `Area ini memiliki cakupan aksesibilitas baik (rata-rata ${averageScore}/100). Pertahankan pemeliharaan rutin fasilitas.`;
     }

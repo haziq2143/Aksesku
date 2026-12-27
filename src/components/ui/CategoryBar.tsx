@@ -39,14 +39,14 @@ export function CategoryBar({
           </span>
           <span>{name}</span>
           {hasCoverage && (
-            <span className="text-[12px] font-normal text-ink-muted tabular-nums">
+            <span className="text-xs font-normal text-ink-muted tabular-nums">
               ({answeredCount}/{totalCount} item)
             </span>
           )}
         </span>
         <span className="shrink-0 font-bold text-ink">
           {score === null ? (
-            <span className="text-[13px] font-normal text-ink-muted">
+            <span className="text-xs font-normal text-ink-muted">
               Belum ada data
             </span>
           ) : (
@@ -54,7 +54,7 @@ export function CategoryBar({
               <span className="font-display text-base tabular-nums">
                 {clamped}
               </span>
-              <span className="text-[12px] font-normal text-ink-muted">
+              <span className="text-xs font-normal text-ink-muted">
                 / 100
               </span>
               <span className="sr-only"> — {token.label}</span>

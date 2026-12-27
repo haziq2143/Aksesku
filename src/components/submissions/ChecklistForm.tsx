@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import {
   CRITERIA,
@@ -14,6 +13,7 @@ import { scrollToTopRespectingMotion } from "@/lib/scroll";
 import {
   Button,
   ChecklistItem,
+  LinkButton,
   StatusPill,
   TextareaField,
   ToastAlert,
@@ -50,7 +50,7 @@ const QUALITY_BADGE: Record<
   { label: string; className: string }
 > = {
   clear: {
-    label: "Foto jelas & relevan",
+    label: "Foto jelas dan relevan",
     className: "border-score-very bg-score-very-tint text-ink",
   },
   blurry: {
@@ -370,18 +370,12 @@ export function ChecklistForm({
           )}
         </div>
         <div className="flex flex-wrap gap-3 pt-1">
-          <Link
-            href="/me/submissions"
-            className="inline-flex min-h-12 items-center rounded-control bg-primary px-5 text-base font-bold text-white hover:bg-primary-hover"
-          >
+          <LinkButton href="/me/submissions">
             Lihat status penilaian saya
-          </Link>
-          <Link
-            href="/map"
-            className="inline-flex min-h-12 items-center rounded-control border-2 border-primary bg-surface px-5 text-base font-bold text-primary hover:bg-primary-tint"
-          >
+          </LinkButton>
+          <LinkButton href="/map" variant="secondary">
             Kembali ke peta
-          </Link>
+          </LinkButton>
         </div>
       </div>
     );
@@ -389,15 +383,15 @@ export function ChecklistForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6" noValidate>
-      {/* Panel AI Auto-Audit Foto (Gemini Vision) */}
+      {/* Panel pemeriksaan foto AI */}
       <section
         aria-labelledby="heading-ai-audit"
-        className="space-y-4 rounded-card border-2 border-primary/35 bg-surface p-5"
+        className="space-y-4 rounded-card border-2 border-line-strong bg-surface p-5"
       >
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="space-y-1">
             <span className="inline-flex items-center rounded-pill bg-primary-tint px-2.5 py-0.5 text-xs font-bold text-primary">
-              AI Auto-Audit · Gemini Vision
+              Pemeriksaan foto dengan AI
             </span>
             <h2
               id="heading-ai-audit"
@@ -408,7 +402,7 @@ export function ChecklistForm({
             <p className="max-w-prose text-sm text-ink-muted">
               Unggah foto pintu masuk, ramp, koridor, lift, atau toilet. AI
               mendeteksi elemen aksesibilitas dan mengisi draf checklist
-              otomatis — kamu tetap bisa mengoreksi sebelum dikirim ke
+              otomatis, lalu kamu tetap bisa mengoreksinya sebelum dikirim ke
               moderasi admin.
             </p>
           </div>
@@ -443,7 +437,7 @@ export function ChecklistForm({
             disabled={!selectedFile || submitting}
             className="shrink-0 sm:self-end"
           >
-            Analisis Otomatis
+            Analisis otomatis
           </Button>
         </div>
 
@@ -453,6 +447,9 @@ export function ChecklistForm({
             <img
               src={previewUrl}
               alt="Pratinjau foto fasilitas yang akan dianalisis AI"
+              width={160}
+              height={112}
+              decoding="async"
               className="h-28 w-40 rounded-control border border-line object-cover"
             />
             <div className="space-y-1 text-sm">
@@ -460,7 +457,7 @@ export function ChecklistForm({
                 {selectedFile?.name ?? "Foto siap dianalisis"}
               </p>
               <p className="text-xs text-ink-muted">
-                Klik <strong className="text-ink">Analisis Otomatis</strong>{" "}
+                Pilih <strong className="text-ink">Analisis otomatis</strong>{" "}
                 untuk mendeteksi ramp, pegangan tangan, atau jalur pemandu. Foto
                 tidak disimpan permanen demi menjaga privasi.
               </p>
@@ -502,14 +499,14 @@ export function ChecklistForm({
 
             {aiAudit.authenticityWarning && (
               <div className="rounded-control border border-score-fair bg-score-fair-tint px-3 py-2 text-xs font-bold text-ink">
-                ⚠ {aiAudit.authenticityWarning}
+                Peringatan: {aiAudit.authenticityWarning}
               </div>
             )}
 
             {aiAudit.hazard?.detected && (
               <div className="space-y-2 rounded-control border-2 border-score-hard bg-score-hard-tint p-3.5 text-sm">
                 <p className="font-bold text-score-hard">
-                  ⚠ BAHAYA KESELAMATAN TERDETEKSI AI:{" "}
+                  Peringatan keselamatan dari AI:{" "}
                   <span className="text-ink">{aiAudit.hazard.title}</span>
                 </p>
                 <p className="text-xs text-ink">{aiAudit.hazard.description}</p>
@@ -521,7 +518,7 @@ export function ChecklistForm({
                     loadingLabel="Mengirim peringatan..."
                     onClick={handleReportAiHazard}
                   >
-                    Laporkan sebagai Hambatan Kritis
+                    Laporkan sebagai hambatan kritis
                   </Button>
                   {hazardFeedback && (
                     <span className="text-xs font-bold text-ink">
@@ -534,7 +531,7 @@ export function ChecklistForm({
 
             {aiAudit.photoQuality === "clear" && aiAudit.suggestions.length > 0 && (
               <p className="text-xs text-primary">
-                ✓ Draf jawaban sudah diisi pada checklist di bawah. Silakan cek
+                Draf jawaban sudah diisi pada checklist di bawah. Silakan cek
                 dan perbaiki jika kondisi di lapangan berbeda.
               </p>
             )}
@@ -543,7 +540,7 @@ export function ChecklistForm({
       </section>
 
       {/* Progres ringkas */}
-      <div className="checklist-sticky-progress z-30 space-y-1.5 rounded-card border border-line bg-surface/95 px-3.5 py-2.5 shadow-float backdrop-blur-xs sm:space-y-2 sm:p-3.5">
+      <div className="checklist-sticky-progress z-30 space-y-1.5 rounded-card border border-line bg-surface px-3.5 py-2.5 shadow-float sm:space-y-2 sm:p-3.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="font-display text-sm font-bold text-ink sm:text-base">
             Progres penilaian
@@ -588,7 +585,7 @@ export function ChecklistForm({
         <p className="mb-1.5 font-display font-bold text-ink">
           Panduan memilih jawaban
         </p>
-        <p className="mb-3 text-[13px] text-ink-muted">
+        <p className="mb-3 text-xs text-ink-muted">
           Target pengisian sekitar 3 menit. Pilih{" "}
           <strong className="text-ink">Tidak tahu</strong> atau lewati item yang
           tidak sempat kamu periksa, mengosongkan lebih baik daripada menebak.

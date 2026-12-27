@@ -28,7 +28,7 @@ export function ComponentShowcaseClient() {
   return (
     <div className="mx-auto max-w-4xl space-y-10 px-4 py-8">
       <div className="space-y-2 border-b border-line pb-4">
-        <h1 className="font-display text-[28px] font-bold leading-tight text-ink">
+        <h1 className="font-display text-2xl font-bold leading-tight text-ink">
           Sistem Desain AksesKu (Development Only)
         </h1>
         <p className="max-w-prose text-base text-ink-muted">
@@ -40,7 +40,7 @@ export function ComponentShowcaseClient() {
 
       {/* 1. ProfileSwitcher */}
       <section className="space-y-4">
-        <h2 className="font-display text-[23px] font-bold text-ink">
+        <h2 className="font-display text-xl font-bold text-ink">
           1. ProfileSwitcher
         </h2>
         <div className="rounded-card border border-line bg-surface p-4">
@@ -53,7 +53,7 @@ export function ComponentShowcaseClient() {
 
       {/* 2. ScoreBadge */}
       <section className="space-y-4">
-        <h2 className="font-display text-[23px] font-bold text-ink">
+        <h2 className="font-display text-xl font-bold text-ink">
           2. ScoreBadge (solid, tint, unavailable)
         </h2>
         <div className="space-y-4 rounded-card border border-line bg-surface p-4">
@@ -84,7 +84,7 @@ export function ComponentShowcaseClient() {
 
       {/* 3. DataQualityNote */}
       <section className="space-y-4">
-        <h2 className="font-display text-[23px] font-bold text-ink">
+        <h2 className="font-display text-xl font-bold text-ink">
           3. DataQualityNote
         </h2>
         <div className="grid gap-4 rounded-card border border-line bg-surface p-4 sm:grid-cols-3">
@@ -123,7 +123,7 @@ export function ComponentShowcaseClient() {
 
       {/* 4. PlaceListItem */}
       <section className="space-y-4">
-        <h2 className="font-display text-[23px] font-bold text-ink">
+        <h2 className="font-display text-xl font-bold text-ink">
           4. PlaceListItem (dipisah garis, tanpa bayangan)
         </h2>
         <div className="overflow-hidden rounded-card border border-line bg-surface">
@@ -162,7 +162,7 @@ export function ComponentShowcaseClient() {
 
       {/* 5. CategoryBar */}
       <section className="space-y-4">
-        <h2 className="font-display text-[23px] font-bold text-ink">
+        <h2 className="font-display text-xl font-bold text-ink">
           5. CategoryBar (A–F)
         </h2>
         <div className="space-y-3 rounded-card border border-line bg-surface p-4">
@@ -176,8 +176,8 @@ export function ComponentShowcaseClient() {
 
       {/* 6. ChecklistItem */}
       <section className="space-y-4">
-        <h2 className="font-display text-[23px] font-bold text-ink">
-          6. ChecklistItem (normal & error)
+        <h2 className="font-display text-xl font-bold text-ink">
+          6. ChecklistItem (normal dan error)
         </h2>
         <div className="space-y-4">
           <ChecklistItem
@@ -198,10 +198,10 @@ export function ComponentShowcaseClient() {
         </div>
       </section>
 
-      {/* 7. StatusPill & Button */}
+      {/* 7. StatusPill dan Button */}
       <section className="space-y-4">
-        <h2 className="font-display text-[23px] font-bold text-ink">
-          7. StatusPill & Button
+        <h2 className="font-display text-xl font-bold text-ink">
+          7. StatusPill dan Button
         </h2>
         <div className="space-y-4 rounded-card border border-line bg-surface p-4">
           <div className="flex flex-wrap gap-2">
@@ -226,8 +226,8 @@ export function ComponentShowcaseClient() {
 
       {/* 8. ToastAlert, EmptyState, FormFields */}
       <section className="space-y-4">
-        <h2 className="font-display text-[23px] font-bold text-ink">
-          8. ToastAlert, EmptyState & FormFields
+        <h2 className="font-display text-xl font-bold text-ink">
+          8. ToastAlert, EmptyState, dan FormFields
         </h2>
         <div className="space-y-3">
           {showToast && (

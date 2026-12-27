@@ -255,8 +255,8 @@ export function evaluateAccessibilityChain(input: {
       bottlenecks.push({
         code: "CORRIDOR_BARRIER",
         severity: hasCriticalCorridor ? "critical" : "moderate",
-        targetName: `${from.name} → ${to.name}`,
-        message: `Jalur penghubung ${from.name} → ${to.name} melewati koridor dengan hambatan: ${corridorIssues[0].title} (${corridorIssues[0].placeName}).`,
+        targetName: `${from.name} ke ${to.name}`,
+        message: `Jalur penghubung ${from.name} ke ${to.name} melewati koridor dengan hambatan: ${corridorIssues[0].title} (${corridorIssues[0].placeName}).`,
       });
     }
 

@@ -1,8 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { PROFILES, type ProfileApiCode } from "@/config/scoring";
+import type { ProfileApiCode } from "@/config/scoring";
 import { useLocalAR } from "@/hooks/useLocalAR";
 import {
   buildLocalHints,
@@ -17,6 +16,7 @@ import {
 } from "@/lib/localDetector";
 import { SpatialVoiceAlertEngine } from "@/lib/voiceAlert";
 import { useVoiceGuide } from "@/components/a11y/VoiceGuideProvider";
+import { Button, LinkButton, ProfileSwitcher } from "@/components/ui";
 import type { ArScanResult } from "@/server/ai/ar-scanner";
 
 type ActiveAlertState = {
@@ -32,9 +32,9 @@ type ActiveAlertState = {
 
 const INITIAL_ALERT: ActiveAlertState = {
   status: "SAFE",
-  label: "Siap Memindai",
+  label: "Siap memindai",
   voiceAlert:
-    "Tekan Mulai Pindai untuk menyalakan kamera, atau unggah Gambar Uji untuk tes langsung di desktop.",
+    "Tekan mulai pindai untuk menyalakan kamera, atau unggah gambar uji untuk mencoba langsung di desktop.",
   position: "center",
   barrierType: "none",
   confidence: 1,
@@ -52,22 +52,22 @@ const STATUS_STYLE: Record<
   }
 > = {
   SAFE: {
-    card: "border-emerald-500/70 bg-emerald-950/60 text-white",
-    badge: "bg-emerald-400 text-slate-950",
+    card: "border-score-very bg-score-very-tint text-ink",
+    badge: "bg-score-very text-white",
     icon: "✓",
-    statusLabel: "AMAN",
+    statusLabel: "Aman",
   },
   WARNING: {
-    card: "border-amber-400/90 bg-amber-950/70 text-white",
-    badge: "bg-amber-400 text-slate-950",
+    card: "border-score-fair bg-score-fair-tint text-ink",
+    badge: "bg-score-fair text-white",
     icon: "!",
-    statusLabel: "WASPADA",
+    statusLabel: "Waspada",
   },
   DANGER: {
-    card: "border-red-500 bg-red-950/80 text-white",
-    badge: "bg-red-500 text-white",
+    card: "border-score-limited bg-score-limited-tint text-ink",
+    badge: "bg-score-limited text-white",
     icon: "✕",
-    statusLabel: "BAHAYA",
+    statusLabel: "Bahaya",
   },
 };
 
@@ -473,7 +473,7 @@ export function LiveBarrierScanner({
         if (data.status === "SAFE" && localSawDanger) {
           setAiStatus("ready");
           setAiNote(
-            "Radar lokal masih melihat potensi bahaya — hasil AI 'aman' diabaikan demi keselamatan."
+            "Radar lokal masih melihat potensi bahaya, hasil AI 'aman' diabaikan demi keselamatan."
           );
           return;
         }
@@ -502,7 +502,7 @@ export function LiveBarrierScanner({
         });
       } catch {
         setAiStatus("fallback");
-        setAiNote("Gangguan jaringan — radar lokal tetap aktif.");
+        setAiNote("Gangguan jaringan. Radar lokal tetap aktif.");
       } finally {
         aiInFlightRef.current = false;
       }
@@ -532,8 +532,8 @@ export function LiveBarrierScanner({
     if (started) {
       const modeLabel =
         modeRef.current === "crosswalk"
-          ? "Mode Menyeberang aktif. Arahkan kamera ke jalan dan tetap waspada."
-          : "Pindai Hambatan aktif. Arahkan kamera ke jalur di depan Anda.";
+          ? "Mode menyeberang aktif. Arahkan kamera ke jalan dan tetap waspada."
+          : "Pindai hambatan aktif. Arahkan kamera ke jalur di depan Anda.";
       voiceEngineRef.current?.triggerAlert({
         topic: "scanner-start",
         text: modeLabel,
@@ -630,7 +630,7 @@ export function LiveBarrierScanner({
           const nearest = json.list?.[0];
           if (nearest) {
             setReportFeedback({
-              message: `GPS (${coords.lat.toFixed(4)}, ${coords.lng.toFixed(4)}) & temuan "${alertState.label}" siap dilaporkan pada: ${nearest.name}.`,
+              message: `GPS (${coords.lat.toFixed(4)}, ${coords.lng.toFixed(4)}) dan temuan "${alertState.label}" siap dilaporkan pada: ${nearest.name}.`,
               targetHref: `/places/${nearest.id}?profile=${profile}#heading-active-issues`,
               targetLabel: `Laporkan di ${nearest.name}`,
             });
@@ -638,15 +638,15 @@ export function LiveBarrierScanner({
           }
         }
         setReportFeedback({
-          message: `GPS (${coords.lat.toFixed(4)}, ${coords.lng.toFixed(4)}) & snapshot "${alertState.label}" terekam. Ajukan titik hambatan baru ke peta AksesKu.`,
+          message: `GPS (${coords.lat.toFixed(4)}, ${coords.lng.toFixed(4)}) dan snapshot "${alertState.label}" terekam. Ajukan titik hambatan baru ke peta AksesKu.`,
           targetHref: `/places/new?lat=${coords.lat.toFixed(6)}&lng=${coords.lng.toFixed(6)}`,
-          targetLabel: "Buka Formulir Peta",
+          targetLabel: "Buka formulir peta",
         });
       } else {
         setReportFeedback({
           message: `Hasil pindai "${alertState.label}" siap dikirim. Pilih lokasi di peta AksesKu untuk menyelesaikan laporan.`,
           targetHref: "/places/new",
-          targetLabel: "Laporkan di Peta",
+          targetLabel: "Laporkan di peta",
         });
       }
     } catch {
@@ -654,7 +654,7 @@ export function LiveBarrierScanner({
         message:
           "Gagal mengambil GPS. Kamu tetap bisa melapor langsung lewat halaman peta.",
         targetHref: "/places/new",
-        targetLabel: "Buka Halaman Laporan",
+        targetLabel: "Buka halaman laporan",
       });
     } finally {
       setReporting(false);
@@ -730,123 +730,102 @@ export function LiveBarrierScanner({
 
   return (
     <div
-      className={`flex min-h-[calc(100dvh-72px)] w-full flex-col bg-slate-950 text-white ${
+      className={`flex min-h-[calc(100dvh-var(--header-height-mobile))] w-full flex-col bg-canvas text-ink lg:min-h-[calc(100dvh-var(--header-height-desktop))] ${
         isDangerPulse
-          ? "ring-4 ring-inset ring-red-500"
+          ? "ring-4 ring-inset ring-score-limited"
           : isDeafVisualPulse
-            ? "ring-4 ring-inset ring-amber-400"
+            ? "ring-4 ring-inset ring-focus"
             : ""
       }`}
     >
-      {/* TOP CONTROL BAR (Terpisah rapi, TIDAK menimpa kamera atau tombol mulai) */}
-      <div className="border-b border-white/10 bg-slate-900/95 px-3 py-3 sm:px-5">
-        <div className="mx-auto flex max-w-[1440px] flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
-          {/* Kiri: Mode Toggle + Profil */}
-          <div className="flex flex-wrap items-center gap-2.5">
+      {/* Bar kontrol atas */}
+      <div className="border-b border-line bg-surface px-3 py-3 sm:px-6">
+        <div className="mx-auto flex max-w-[1440px] flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center">
             <div
-              role="tablist"
-              aria-label="Mode Pemindaian AR"
-              className="grid w-full grid-cols-2 gap-1 rounded-xl border border-white/15 bg-slate-950 p-1 sm:w-auto"
+              role="group"
+              aria-label="Mode pemindaian AR"
+              className="grid w-full grid-cols-2 gap-1 rounded-card border border-line bg-canvas p-1 sm:w-auto"
             >
               <button
                 type="button"
-                role="tab"
-                aria-selected={mode === "barrier"}
+                aria-pressed={mode === "barrier"}
                 onClick={() => setMode("barrier")}
-                className={`min-h-12 rounded-lg px-3.5 text-xs font-bold transition-colors sm:text-sm ${
+                className={`min-h-11 rounded-control px-3.5 text-sm font-bold transition-colors ${
                   mode === "barrier"
-                    ? "bg-primary text-white shadow"
-                    : "text-slate-300 hover:bg-white/10 hover:text-white"
+                    ? "bg-primary text-white"
+                    : "text-ink-muted hover:bg-surface hover:text-ink"
                 }`}
               >
-                Pindai Hambatan
+                Pindai hambatan
               </button>
               <button
                 type="button"
-                role="tab"
-                aria-selected={mode === "crosswalk"}
+                aria-pressed={mode === "crosswalk"}
                 onClick={() => setMode("crosswalk")}
-                className={`min-h-12 rounded-lg px-3.5 text-xs font-bold transition-colors sm:text-sm ${
+                className={`min-h-11 rounded-control px-3.5 text-sm font-bold transition-colors ${
                   mode === "crosswalk"
-                    ? "bg-amber-400 text-slate-950 shadow"
-                    : "text-slate-300 hover:bg-white/10 hover:text-white"
+                    ? "bg-primary text-white"
+                    : "text-ink-muted hover:bg-surface hover:text-ink"
                 }`}
               >
-                Mode Menyeberang
+                Bantu menyeberang
               </button>
             </div>
 
-            {/* Selector 4 Profil */}
-            <div
-              role="radiogroup"
-              aria-label="Profil kebutuhan pemindai"
-              className="flex flex-wrap items-center gap-1.5"
-            >
-              {PROFILES.map((p) => {
-                const selected = profile === p.apiCode;
-                return (
-                  <button
-                    key={p.apiCode}
-                    type="button"
-                    role="radio"
-                    data-voice-profile={p.apiCode}
-                    aria-checked={selected}
-                    onClick={() => setProfile(p.apiCode)}
-                    className={`min-h-12 rounded-pill border px-3 text-xs font-bold transition-colors ${
-                      selected
-                        ? "border-white bg-white text-slate-950"
-                        : "border-white/15 bg-slate-800/80 text-slate-200 hover:bg-slate-700"
-                    }`}
-                  >
-                    {p.name}
-                  </button>
-                );
-              })}
+            <div className="w-full sm:w-auto sm:min-w-[340px]">
+              <ProfileSwitcher
+                value={profile}
+                onChange={setProfile}
+                compact
+                showHeading={false}
+              />
             </div>
           </div>
 
-          {/* Kanan: Indikator Status + Tombol Gambar Uji */}
           <div className="flex flex-wrap items-center justify-between gap-2 lg:justify-end">
-            <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
-              <span className="inline-flex items-center gap-1.5 rounded-pill border border-white/15 bg-slate-950 px-2.5 py-1.5">
+            <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold text-ink">
+              <span className="inline-flex items-center gap-1.5 rounded-card border border-line bg-canvas px-2.5 py-1.5">
                 <span
                   aria-hidden="true"
-                  className={`h-2 w-2 rounded-full ${
+                  className={`h-2 w-2 rounded-pill ${
                     modelStatus === "ready"
-                      ? "bg-emerald-400"
+                      ? "bg-score-very"
                       : modelStatus === "loading"
-                        ? "bg-amber-400 animate-pulse motion-reduce:animate-none"
-                        : "bg-slate-400"
+                        ? "bg-score-fair"
+                        : modelStatus === "fallback"
+                          ? "bg-score-limited"
+                          : "bg-ink-muted"
                   }`}
                 />
                 <span>
                   {modelStatus === "ready"
-                    ? "Radar Lokal Aktif"
+                    ? "Radar lokal aktif"
                     : modelStatus === "loading"
-                      ? "Memuat Radar…"
+                      ? "Memuat radar…"
                       : modelStatus === "fallback"
-                        ? "Radar Fallback"
-                        : "Radar Siaga"}
+                        ? "Radar cadangan"
+                        : "Radar siaga"}
                 </span>
               </span>
 
-              <span className="inline-flex items-center gap-1.5 rounded-pill border border-white/15 bg-slate-950 px-2.5 py-1.5">
+              <span className="inline-flex items-center gap-1.5 rounded-card border border-line bg-canvas px-2.5 py-1.5">
                 <span
                   aria-hidden="true"
-                  className={`h-2 w-2 rounded-full ${
+                  className={`h-2 w-2 rounded-pill ${
                     aiStatus === "scanning"
-                      ? "bg-sky-400 animate-ping motion-reduce:animate-none"
+                      ? "bg-primary"
                       : aiStatus === "fallback"
-                        ? "bg-amber-400"
-                        : "bg-emerald-400"
+                        ? "bg-score-fair"
+                        : "bg-score-very"
                   }`}
                 />
                 <span>
                   {aiStatus === "scanning"
-                    ? "AI Menganalisis…"
+                    ? "AI menganalisis…"
                     : aiStatus === "fallback"
-                      ? "Mode Lokal"
-                      : "AI Auditor Siap"}
+                      ? "Mode lokal"
+                      : "AI siap"}
                 </span>
               </span>
             </div>
@@ -861,36 +840,38 @@ export function LiveBarrierScanner({
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="inline-flex min-h-12 items-center gap-1.5 rounded-xl border border-white/20 bg-slate-800 px-3.5 text-xs font-bold text-white hover:bg-slate-700"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-control border border-line-strong bg-surface px-3.5 text-sm font-bold text-ink hover:border-primary hover:bg-primary-tint hover:text-primary"
             >
-              Unggah Gambar Uji
+              Unggah gambar uji
             </button>
           </div>
         </div>
       </div>
 
-      {/* SAFETY DISCLAIMER BAR (Tipis, selalu terlihat, tidak menghalangi kamera) */}
+      {/* Catatan keselamatan */}
       <div
         role="note"
         className={`border-b px-4 py-2 text-center text-xs font-bold ${
           mode === "crosswalk"
-            ? "border-amber-400/40 bg-amber-950/90 text-amber-100"
-            : "border-white/10 bg-slate-900/70 text-slate-300"
+            ? "border-score-fair bg-score-fair-tint text-ink"
+            : "border-line bg-primary-tint text-primary"
         }`}
       >
-        Alat bantu situasi — bukan pengganti kewaspadaan atau panduan lalu
-        lintas resmi.
+        Alat bantu situasi. Bukan pengganti kewaspadaan atau panduan lalu lintas
+        resmi.
       </div>
 
-      {/* MAIN WORKSPACE: Kiri Kamera AR Lega + Kanan Panel Alert & Aksi (Di HP tersusun vertikal bersih) */}
+      {/* Area kerja utama */}
       <div className="mx-auto grid w-full max-w-[1440px] flex-1 grid-cols-1 gap-4 p-3 pb-24 sm:p-5 lg:grid-cols-[1fr_390px] lg:pb-6">
-        {/* KOLOM KIRI: Stage Kamera AR / Gambar Uji */}
+        {/* Kolom kiri: kamera AR / gambar uji */}
         <section
           aria-label="Tampilan kamera AR"
-          className="relative flex min-h-[340px] flex-col overflow-hidden rounded-3xl border border-white/15 bg-slate-900 shadow-2xl sm:min-h-[460px] lg:min-h-[560px]"
+          className="relative flex min-h-[340px] flex-col overflow-hidden rounded-card border border-line bg-ink sm:min-h-[460px] lg:min-h-[560px]"
         >
           <video
             ref={videoRef}
+            width={1280}
+            height={720}
             playsInline
             muted
             className={`absolute inset-0 h-full w-full object-cover ${
@@ -903,11 +884,14 @@ export function LiveBarrierScanner({
             <img
               ref={testImgRef}
               src={testImageUrl}
-              alt="Gambar uji untuk AR Barrier Scanner"
+              alt="Gambar uji untuk pemindai hambatan AR"
+              width={1280}
+              height={720}
+              decoding="async"
               onLoad={() => {
                 void handleTestImageLoaded();
               }}
-              className="absolute inset-0 h-full w-full bg-slate-950 object-contain"
+              className="absolute inset-0 h-full w-full bg-ink object-contain"
             />
           )}
 
@@ -919,20 +903,18 @@ export function LiveBarrierScanner({
             }`}
           />
 
-          {/* Lencana HUD kecil pojok kiri atas saat aktif */}
           {isLiveOrImage && (
             <div className="pointer-events-none absolute left-3 top-3 z-10 flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-pill bg-slate-950/80 px-3 py-1 text-[11px] font-bold text-white backdrop-blur-md">
-                <span className="h-2 w-2 rounded-full bg-red-500 animate-pulse motion-reduce:animate-none" />
+              <span className="inline-flex items-center gap-1.5 rounded-card bg-ink/85 px-3 py-1.5 text-xs font-bold text-white">
+                <span className="h-2 w-2 rounded-pill bg-focus" />
                 <span>
-                  {testImageUrl ? "GAMBAR UJI" : "LIVE AR"} ·{" "}
-                  {mode === "crosswalk" ? "MENYEBERANG" : "HAMBATAN"}
+                  {testImageUrl ? "Gambar uji" : "AR langsung"} ·{" "}
+                  {mode === "crosswalk" ? "Menyeberang" : "Hambatan"}
                 </span>
               </span>
             </div>
           )}
 
-          {/* Kontrol kamera: senter & balik kamera (hanya saat kamera live aktif) */}
           {cameraStatus === "active" && !testImageUrl && (
             <div className="absolute right-3 top-3 z-20 flex flex-col items-end gap-2">
               {torchSupported && (
@@ -943,13 +925,13 @@ export function LiveBarrierScanner({
                   onClick={() => {
                     void toggleTorch();
                   }}
-                  className={`inline-flex min-h-12 items-center rounded-2xl border px-3.5 text-xs font-bold backdrop-blur-md transition-colors ${
+                  className={`inline-flex min-h-11 items-center rounded-control border px-3.5 text-sm font-bold transition-colors ${
                     torchOn
-                      ? "border-amber-300 bg-amber-400 text-slate-950"
-                      : "border-white/25 bg-slate-950/70 text-white hover:bg-slate-800"
+                      ? "border-focus bg-focus text-ink"
+                      : "border-surface/40 bg-ink/85 text-white hover:bg-primary-hover"
                   }`}
                 >
-                  {torchOn ? "Senter: Nyala" : "Senter"}
+                  {torchOn ? "Senter: nyala" : "Senter"}
                 </button>
               )}
               <button
@@ -958,21 +940,22 @@ export function LiveBarrierScanner({
                 onClick={() => {
                   void switchCamera();
                 }}
-                className="inline-flex min-h-12 items-center rounded-2xl border border-white/25 bg-slate-950/70 px-3.5 text-xs font-bold text-white backdrop-blur-md hover:bg-slate-800"
+                className="inline-flex min-h-11 items-center rounded-control border border-surface/40 bg-ink/85 px-3.5 text-sm font-bold text-white hover:bg-primary-hover"
               >
-                {facing === "environment" ? "Pakai Kamera Depan" : "Pakai Kamera Belakang"}
+                {facing === "environment"
+                  ? "Pakai kamera depan"
+                  : "Pakai kamera belakang"}
               </button>
             </div>
           )}
 
-          {/* Banner pencahayaan gelap */}
           {lowLight && cameraStatus === "active" && (
             <div
               role="status"
-              className="absolute inset-x-3 bottom-3 z-20 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-300/70 bg-amber-950/90 px-4 py-3 text-xs font-bold text-amber-100 backdrop-blur-md"
+              className="absolute inset-x-3 bottom-3 z-20 flex flex-wrap items-center justify-between gap-2 rounded-card border border-score-fair bg-score-fair-tint px-4 py-3 text-sm font-bold text-ink"
             >
               <span>
-                Pencahayaan terlalu gelap — hasil pindai bisa kurang akurat.
+                Pencahayaan terlalu gelap. Hasil pindai bisa kurang akurat.
               </span>
               {torchSupported && !torchOn && (
                 <button
@@ -980,19 +963,18 @@ export function LiveBarrierScanner({
                   onClick={() => {
                     void toggleTorch();
                   }}
-                  className="inline-flex min-h-11 items-center rounded-xl bg-amber-400 px-3.5 text-xs font-black text-slate-950 hover:bg-amber-300"
+                  className="inline-flex min-h-11 items-center rounded-control bg-primary px-3.5 text-sm font-bold text-white hover:bg-primary-hover"
                 >
-                  Nyalakan Senter
+                  Nyalakan senter
                 </button>
               )}
             </div>
           )}
 
-          {/* Layar Mulai Bersih (Saat kamera belum aktif & belum ada gambar uji) */}
           {!isLiveOrImage && (
-            <div className="relative z-10 flex flex-1 flex-col items-center justify-center bg-gradient-to-br from-slate-900 via-slate-900 to-slate-950 p-6 text-center">
+            <div className="relative z-10 flex flex-1 flex-col items-center justify-center bg-ink p-6 text-center">
               <div className="max-w-md space-y-5">
-                <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/20 text-primary ring-2 ring-primary/40">
+                <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-card border border-primary bg-primary-tint text-primary">
                   <svg
                     width="32"
                     height="32"
@@ -1017,19 +999,19 @@ export function LiveBarrierScanner({
                 </div>
 
                 <div className="space-y-2">
-                  <h1 className="font-display text-2xl font-bold text-white sm:text-[26px]">
-                    Live AR Barrier &amp; Crosswalk Assist
+                  <h1 className="font-display text-2xl font-bold text-white">
+                    Pemindai hambatan dan bantu menyeberang
                   </h1>
-                  <p className="text-sm leading-relaxed text-slate-300">
-                    Radar objek lokal real-time di browser dipadukan dengan AI
-                    Gemini Vision dan panduan suara spasial kiri/tengah/kanan.
+                  <p className="text-base leading-relaxed text-white/90">
+                    Radar objek lokal di browser dipadukan dengan panduan AI dan
+                    suara spasial kiri, tengah, kanan.
                   </p>
                 </div>
 
                 {cameraError && (
                   <p
                     role="alert"
-                    className="rounded-xl border border-red-400/50 bg-red-950/70 px-3.5 py-2.5 text-xs font-bold text-red-200"
+                    className="rounded-card border-2 border-score-limited bg-score-limited-tint px-3.5 py-2.5 text-sm font-bold text-ink"
                   >
                     {cameraError}
                   </p>
@@ -1043,18 +1025,18 @@ export function LiveBarrierScanner({
                       void handleStartScan();
                     }}
                     disabled={cameraStatus === "starting"}
-                    className="inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-primary px-6 text-sm font-bold text-white shadow-lg hover:bg-primary-hover disabled:opacity-60"
+                    className="inline-flex min-h-12 items-center justify-center gap-2 rounded-control bg-primary px-6 text-base font-bold text-white hover:bg-primary-hover disabled:opacity-60"
                   >
                     {cameraStatus === "starting"
-                      ? "Menyalakan Kamera…"
-                      : "Mulai Pindai & Aktifkan Suara"}
+                      ? "Menyalakan kamera…"
+                      : "Mulai pindai dan aktifkan suara"}
                   </button>
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="inline-flex min-h-14 items-center justify-center rounded-2xl border border-white/20 bg-white/10 px-5 text-sm font-bold text-white hover:bg-white/15"
+                    className="inline-flex min-h-12 items-center justify-center rounded-control border border-surface/40 bg-ink px-5 text-base font-bold text-white hover:bg-primary-hover"
                   >
-                    Gunakan Gambar Uji
+                    Gunakan gambar uji
                   </button>
                 </div>
               </div>
@@ -1062,22 +1044,17 @@ export function LiveBarrierScanner({
           )}
         </section>
 
-        {/* KOLOM KANAN: Kartu Status Alert, Indikator Arah Spasial, Aksi, & Radar Objek */}
+        {/* Kolom kanan: status, aksi, dan ringkasan radar */}
         <aside className="flex flex-col gap-3.5">
-          {/* Kartu Alert Utama (aria-live="assertive") */}
           <div
             role="status"
             aria-live="assertive"
-            className={`rounded-3xl border-2 p-4 shadow-xl transition-colors ${style.card} ${
-              isDeafVisualPulse || isDangerPulse
-                ? "animate-pulse motion-reduce:animate-none"
-                : ""
-            }`}
+            className={`rounded-card border-2 p-4 transition-colors ${style.card}`}
           >
             <div className="flex items-start gap-3">
               <div
                 aria-hidden="true"
-                className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-xl font-black ${style.badge}`}
+                className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-card text-xl font-bold ${style.badge}`}
               >
                 {style.icon}
               </div>
@@ -1085,63 +1062,63 @@ export function LiveBarrierScanner({
               <div className="min-w-0 flex-1 space-y-1.5">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span
-                    className={`rounded-pill px-2.5 py-0.5 text-[11px] font-black tracking-wide ${style.badge}`}
+                    className={`rounded-pill px-2.5 py-0.5 text-xs font-bold ${style.badge}`}
                   >
                     {style.statusLabel}
                   </span>
-                  <span className="rounded-pill bg-white/15 px-2.5 py-0.5 text-[11px] font-bold">
-                    {alertState.source === "ai" ? "Gemini Vision" : "Radar Lokal"} ·{" "}
+                  <span className="rounded-pill border border-line bg-surface px-2.5 py-0.5 text-xs font-bold text-ink">
+                    {alertState.source === "ai" ? "Panduan AI" : "Radar lokal"} ·{" "}
                     {Math.round(alertState.confidence * 100)}%
                   </span>
                   {profile === "deaf" && (
-                    <span className="rounded-pill bg-amber-400 px-2.5 py-0.5 text-[11px] font-black text-slate-950">
-                      VISUAL TULI
+                    <span className="rounded-pill bg-focus px-2.5 py-0.5 text-xs font-bold text-ink">
+                      Visual tuli
                     </span>
                   )}
                 </div>
 
-                <h2 className="font-display text-lg font-bold leading-snug text-white">
+                <h2 className="font-display text-lg font-bold leading-snug text-ink">
                   {alertState.label}
                 </h2>
-                <p className="text-sm leading-relaxed text-white/95">
+                <p className="text-sm leading-relaxed text-ink">
                   {alertState.voiceAlert}
                 </p>
                 {aiNote && (
-                  <p className="text-xs font-bold text-amber-200">{aiNote}</p>
+                  <p className="rounded-control bg-surface px-2.5 py-1.5 text-xs font-bold text-ink">
+                    {aiNote}
+                  </p>
                 )}
               </div>
             </div>
 
-            {/* Indikator Arah Spasial Kiri / Tengah / Kanan */}
-            <div className="mt-4 grid grid-cols-3 gap-1.5 rounded-2xl bg-slate-950/60 p-1.5 text-center text-[11px] font-bold">
+            <div className="mt-4 grid grid-cols-3 gap-1.5 rounded-card border border-line bg-canvas p-1.5 text-center text-xs font-bold">
               {(["left", "center", "right"] as const).map((pos) => {
                 const active = alertState.position === pos;
                 return (
                   <div
                     key={pos}
-                    className={`rounded-xl py-1.5 transition-colors ${
-                      active
-                        ? "bg-white text-slate-950"
-                        : "text-slate-400"
+                    className={`rounded-control py-2 transition-colors ${
+                      active ? "bg-primary text-white" : "text-ink-muted"
                     }`}
                   >
                     {pos === "left"
-                      ? "◀ Kiri"
+                      ? "Kiri"
                       : pos === "right"
-                        ? "Kanan ▶"
-                        : "● Depan"}
+                        ? "Kanan"
+                        : "Depan"}
                   </div>
                 );
               })}
             </div>
           </div>
 
-          {/* Tombol Aksi Utama (Min 48px touch target) */}
-          <div className="grid grid-cols-1 gap-2 rounded-3xl border border-white/10 bg-slate-900 p-3.5">
-            <button
+          <div className="grid grid-cols-1 gap-2 rounded-card border border-line bg-surface p-4">
+            <Button
               type="button"
               data-voice-action="scan_now"
-              disabled={!isLiveOrImage || aiStatus === "scanning"}
+              disabled={!isLiveOrImage}
+              loading={aiStatus === "scanning"}
+              loadingLabel="Menganalisis dengan AI…"
               onClick={() => {
                 if (!audioUnlocked) {
                   voiceEngineRef.current?.unlock();
@@ -1149,75 +1126,75 @@ export function LiveBarrierScanner({
                 }
                 void triggerAiScan({ manual: true });
               }}
-              className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-white px-4 text-sm font-bold text-slate-950 shadow hover:bg-slate-100 disabled:opacity-45"
+              className="w-full"
             >
-              {aiStatus === "scanning"
-                ? "Menganalisis dengan AI…"
-                : "Pindai Sekarang (AI Vision)"}
-            </button>
+              Pindai sekarang
+            </Button>
 
-            <button
+            <Button
               type="button"
+              variant="secondary"
               data-voice-action="report_issue"
               disabled={reporting}
+              loading={reporting}
+              loadingLabel="Mengambil koordinat GPS…"
               onClick={() => {
                 void handleReportBarrierToMap();
               }}
-              className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-white/25 bg-slate-800 px-4 text-sm font-bold text-white hover:bg-slate-700 disabled:opacity-45"
+              className="w-full"
             >
-              {reporting
-                ? "Mengambil Koordinat GPS…"
-                : "Laporkan Hambatan ke Peta"}
-            </button>
+              Laporkan hambatan ke peta
+            </Button>
 
             {isLiveOrImage && (
-              <button
+              <Button
                 type="button"
+                variant="danger-outline"
                 data-voice-action="stop_scanner"
                 onClick={() => {
                   stopCamera();
                   setTestImageUrl(null);
                   voiceEngineRef.current?.stopSpeech();
                 }}
-                className="inline-flex min-h-12 w-full items-center justify-center rounded-2xl border border-red-400/40 bg-red-950/60 px-4 text-sm font-bold text-red-100 hover:bg-red-900/70"
+                className="w-full"
               >
-                Hentikan Kamera
-              </button>
+                Hentikan kamera
+              </Button>
             )}
           </div>
 
-          {/* Feedback Pelaporan GPS */}
           {reportFeedback && (
             <div
               role="status"
-              className="space-y-2.5 rounded-2xl border border-primary/50 bg-slate-900 p-4 text-xs text-white"
+              className="space-y-2.5 rounded-card border border-primary bg-primary-tint p-4 text-sm text-ink"
             >
-              <p className="font-bold leading-relaxed text-slate-100">
+              <p className="font-bold leading-relaxed">
                 {reportFeedback.message}
               </p>
               {reportFeedback.targetHref && (
-                <Link
+                <LinkButton
                   href={reportFeedback.targetHref}
-                  className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-primary px-3.5 text-xs font-bold text-white hover:bg-primary-hover"
+                  className="w-full"
                 >
-                  {reportFeedback.targetLabel ?? "Lanjutkan ke Peta"}
-                </Link>
+                  {reportFeedback.targetLabel ?? "Lanjutkan ke peta"}
+                </LinkButton>
               )}
             </div>
           )}
 
-          {/* Ringkasan Objek Terdeteksi Radar Lokal */}
-          <div className="rounded-3xl border border-white/10 bg-slate-900 p-4">
-            <div className="mb-2 flex items-center justify-between">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                Radar Objek Lokal ({radarSummary.objects.length})
+          <div className="rounded-card border border-line bg-surface p-4">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <h3 className="font-display text-base font-bold text-ink">
+                Radar objek lokal ({radarSummary.objects.length})
               </h3>
-              <span className="text-[11px] font-bold text-slate-400">
-                                {`COCO-SSD · ${detectFps > 0 ? `${detectFps} fps` : "siap"}`}
+              <span className="text-xs font-bold text-ink-muted">
+                {`Radar lokal · ${
+                  detectFps > 0 ? `${detectFps} fps` : "siap"
+                }`}
               </span>
             </div>
             {radarSummary.objects.length === 0 ? (
-              <p className="text-xs text-slate-400">
+              <p className="text-sm text-ink-muted">
                 Belum ada objek penghalang terdeteksi di depan kamera.
               </p>
             ) : (
@@ -1225,9 +1202,9 @@ export function LiveBarrierScanner({
                 {radarSummary.objects.slice(0, 4).map((obj) => (
                   <li
                     key={obj.id}
-                    className="flex items-center justify-between gap-2 rounded-xl bg-slate-950/70 px-3 py-2 text-xs"
+                    className="flex items-center justify-between gap-2 rounded-control border border-line bg-canvas px-3 py-2 text-sm"
                   >
-                    <span className="font-bold text-white">
+                    <span className="font-bold text-ink">
                       {obj.labelId}
                       {obj.isApproaching
                         ? " · Mendekat"
@@ -1235,7 +1212,7 @@ export function LiveBarrierScanner({
                           ? " · Dekat"
                           : ""}
                     </span>
-                    <span className="text-slate-300">
+                    <span className="text-ink-muted">
                       {positionToIndonesian(obj.position)} ·{" "}
                       {Math.round(obj.score * 100)}%
                     </span>

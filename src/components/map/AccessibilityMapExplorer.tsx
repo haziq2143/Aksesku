@@ -31,6 +31,7 @@ import {
 } from "@/components/ui";
 import type { HeaderUser } from "@/components/layout/SiteHeader";
 import { AksesKuLogo } from "@/components/brand/AksesKuLogo";
+import { SignOutButton } from "@/components/auth/SignOutButton";
 import {
   isMapCluster,
   type MapAutoFit,
@@ -103,7 +104,7 @@ export function AccessibilityMapExplorer({
   const { speak, stop, toggleEnabled } = useVoiceGuide();
   const [profile, setProfile] = useState<ProfileApiCode>(initialProfile);
   const [showHeatmap, setShowHeatmap] = useState(false);
-  const [heatmapPanelOpen, setHeatmapPanelOpen] = useState(true);
+  const [heatmapPanelOpen, setHeatmapPanelOpen] = useState(false);
   const pendingVoiceCommandRef = useRef<ParsedVoiceCommand | null>(null);
 
   // Jika masuk ke /map lewat perintah suara dari halaman lain (?voice=1), otomatis bacakan hasil terbaik
@@ -327,12 +328,13 @@ export function AccessibilityMapExplorer({
           const next = !prev;
           speak(
             next
-              ? "Layer Zona Merah dan Blind Spot diaktifkan."
-              : "Layer Zona Merah dan Blind Spot dimatikan.",
+              ? "Lapisan zona rawan dan area tanpa data diaktifkan."
+              : "Lapisan zona rawan dan area tanpa data dimatikan.",
             { force: true }
           );
           return next;
         });
+        setHeatmapPanelOpen(false);
         return;
       }
       if (cmd.action === "reset") {
@@ -715,6 +717,12 @@ export function AccessibilityMapExplorer({
     setPage(1);
   }
 
+  function handleToggleHeatmap() {
+    const next = !showHeatmap;
+    setShowHeatmap(next);
+    if (!next) setHeatmapPanelOpen(false);
+  }
+
   function handleLoadMore() {
     if (loadingMore || !hasMore) return;
     setPage((prev) => prev + 1);
@@ -725,11 +733,11 @@ export function AccessibilityMapExplorer({
       ? "h-[72px]"
       : sheetState === "half"
         ? "h-[50dvh]"
-        : "h-[min(84dvh,calc(100dvh-76px))]";
+        : "h-[min(78dvh,calc(100dvh-var(--header-height-mobile)-76px-env(safe-area-inset-bottom)))]";
 
   return (
-    <div className="relative flex h-[calc(100dvh-72px)] w-full flex-col overflow-hidden bg-canvas lg:h-screen lg:flex-row">
-      <h1 className="sr-only lg:hidden">Fasilitas Publik</h1>
+    <div className="relative flex h-[calc(100dvh-var(--header-height-mobile)-68px-env(safe-area-inset-bottom))] w-full flex-col overflow-hidden bg-canvas lg:h-[calc(100dvh-68px-env(safe-area-inset-bottom))] lg:flex-row xl:h-screen">
+      <h1 className="sr-only lg:hidden">Fasilitas publik</h1>
       {/* ====================================================================
           ZONA 1 — RAIL NAVIGASI & PROFIL KIRI (244px, khusus desktop)
          ==================================================================== */}
@@ -749,8 +757,8 @@ export function AccessibilityMapExplorer({
                 <span className="font-display text-lg font-bold text-ink">
                   AksesKu
                 </span>
-                <span className="text-[12px] text-ink-muted">
-                  Peta aksesibilitas
+                <span className="text-xs text-ink-muted">
+                  Indonesia dapat diakses
                 </span>
               </span>
             </Link>
@@ -786,7 +794,7 @@ export function AccessibilityMapExplorer({
             ) : (
               <kbd
                 aria-hidden="true"
-                className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded-control border border-line bg-canvas px-1.5 py-0.5 text-[11px] font-bold text-ink-muted"
+                className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded-control border border-line bg-canvas px-1.5 py-0.5 text-xs font-bold text-ink-muted"
               >
                 /
               </kbd>
@@ -797,7 +805,7 @@ export function AccessibilityMapExplorer({
           <div className="space-y-1">
             <p
               id="rail-profile-label"
-              className="px-2 text-[12px] font-bold text-ink-muted"
+              className="px-2 text-xs font-bold text-ink-muted"
             >
               Profil kebutuhan
             </p>
@@ -822,8 +830,8 @@ export function AccessibilityMapExplorer({
                     onKeyDown={(event) => handleRailProfileKeyDown(event, index)}
                     className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-control px-3 text-sm font-bold transition-colors ${
                       active
-                        ? "border border-line bg-surface text-primary shadow-xs"
-                        : "border border-transparent text-ink hover:bg-surface/70"
+                        ? "border border-line bg-surface text-primary"
+                        : "border border-transparent text-ink hover:bg-surface"
                     }`}
                   >
                     <span className="flex items-center gap-2.5">
@@ -849,31 +857,31 @@ export function AccessibilityMapExplorer({
             aria-label="Menu utama"
             className="space-y-0.5 border-t border-line pt-2"
           >
-            <p className="px-2 pb-0.5 text-[12px] font-bold text-ink-muted">
+            <p className="px-2 pb-0.5 text-xs font-bold text-ink-muted">
               Menu
             </p>
             <Link
               href="/"
-              className="flex min-h-11 items-center rounded-control px-3 text-sm font-bold text-ink hover:bg-surface/70"
+              className="flex min-h-11 items-center rounded-control px-3 text-sm font-bold text-ink hover:bg-surface"
             >
               Beranda
             </Link>
             <Link
               href={`/route?profile=${profile}`}
-              className="flex min-h-11 items-center rounded-control px-3 text-sm font-bold text-ink hover:bg-surface/70"
+              className="flex min-h-11 items-center rounded-control px-3 text-sm font-bold text-ink hover:bg-surface"
             >
               Rencana rute
             </Link>
             <Link
               href="/places/new"
-              className="flex min-h-11 items-center rounded-control px-3 text-sm font-bold text-ink hover:bg-surface/70"
+              className="flex min-h-11 items-center rounded-control px-3 text-sm font-bold text-ink hover:bg-surface"
             >
               Tambah lokasi
             </Link>
             {user && (
               <Link
                 href="/me/submissions"
-                className="flex min-h-11 items-center rounded-control px-3 text-sm font-bold text-ink hover:bg-surface/70"
+                className="flex min-h-11 items-center rounded-control px-3 text-sm font-bold text-ink hover:bg-surface"
               >
                 Kontribusi saya
               </Link>
@@ -881,42 +889,51 @@ export function AccessibilityMapExplorer({
             {user?.role === "ADMIN" && (
               <Link
                 href="/admin"
-                className="flex min-h-11 items-center rounded-control px-3 text-sm font-bold text-ink hover:bg-surface/70"
+                className="flex min-h-11 items-center rounded-control px-3 text-sm font-bold text-ink hover:bg-surface"
               >
-                Moderasi admin
+                Moderasi
               </Link>
             )}
             {user ? (
-              <Link
-                href="/api/auth/signout"
-                className="flex min-h-11 min-w-0 items-center rounded-control px-3 text-sm font-bold text-ink-muted hover:bg-surface/70 hover:text-ink"
+              <SignOutButton
+                userName={user.name}
                 title={`Keluar (${user.name || "Akun"})`}
+                className="flex min-h-11 min-w-0 w-full items-center rounded-control px-3 text-left text-sm font-bold text-ink-muted hover:bg-surface hover:text-ink"
               >
                 <span className="truncate">Keluar ({user.name || "Akun"})</span>
-              </Link>
+              </SignOutButton>
             ) : (
-              <Link
-                href="/login"
-                className="flex min-h-11 items-center rounded-control px-3 text-sm font-bold text-primary hover:bg-primary-tint"
-              >
-                Masuk / Daftar
-              </Link>
+              <>
+                <Link
+                  href="/login"
+                  className="flex min-h-11 items-center rounded-control px-3 text-sm font-bold text-primary hover:bg-primary-tint"
+                >
+                  Masuk
+                </Link>
+                <Link
+                  href="/register"
+                  className="flex min-h-11 items-center rounded-control px-3 text-sm font-bold text-ink hover:bg-surface"
+                >
+                  Daftar
+                </Link>
+              </>
             )}
           </nav>
         </div>
 
         {/* Kartu ajakan kontribusi di bawah rail */}
         <div className="mt-2 rounded-card border border-line bg-primary-tint p-2.5">
-          <div className="flex items-center justify-between text-[12px] font-bold text-ink">
+          <div className="flex items-center justify-between text-xs font-bold text-ink">
             <span>Kontribusi publik</span>
             <span className="text-primary">17 item</span>
           </div>
-          <p className="mt-1 text-[12px] leading-snug text-ink-muted">
-            Bantu lengkapi data fasilitas publik di sekitarmu dalam ~3 menit.
+          <p className="mt-1 text-xs leading-snug text-ink-muted">
+            Bantu lengkapi data fasilitas publik di sekitarmu dalam sekitar 3
+            menit.
           </p>
           <Link
             href="/places/new"
-            className="mt-2 inline-flex min-h-11 w-full items-center justify-center rounded-control bg-surface px-3 text-sm font-bold text-primary ring-1 ring-line hover:bg-primary hover:text-white"
+            className="mt-2 inline-flex min-h-11 w-full items-center justify-center rounded-control border border-line bg-surface px-3 text-sm font-bold text-primary hover:border-primary hover:bg-primary-tint"
           >
             Ajukan lokasi baru
           </Link>
@@ -935,9 +952,9 @@ export function AccessibilityMapExplorer({
           <div className="flex items-center justify-between gap-2">
             <div>
               <h1 className="font-display text-lg font-bold leading-tight text-ink">
-                Fasilitas Publik
+                Fasilitas publik
               </h1>
-              <p aria-live="polite" className="text-[13px] text-ink-muted">
+              <p aria-live="polite" className="text-xs text-ink-muted">
                 {loading
                   ? "Memuat lokasi…"
                   : `${total.toLocaleString("id-ID")} tempat · ${activeProfileName}`}
@@ -1101,7 +1118,7 @@ export function AccessibilityMapExplorer({
         >
           {/* Kontrol mengambang khusus ponsel (ringkas 1 baris secara default agar peta tetap lega) */}
           <div className="pointer-events-none absolute inset-x-0 top-0 z-[440] p-2 lg:hidden">
-            <div className="pointer-events-auto space-y-2 rounded-card border border-line bg-surface/95 p-1.5 shadow-float backdrop-blur-xs">
+            <div className="pointer-events-auto space-y-2 rounded-card border border-line bg-surface p-1.5 shadow-float">
               <div className="flex items-center gap-1.5">
                 <div className="relative min-w-0 flex-1">
                   <label htmlFor="mobile-search" className="sr-only">
@@ -1143,7 +1160,7 @@ export function AccessibilityMapExplorer({
                   aria-controls="mobile-filter-panel"
                   onClick={() => setMobileFiltersOpen((prev) => !prev)}
                   className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-control border px-2.5 text-sm font-bold transition-colors ${
-                    mobileFiltersOpen || category
+                    mobileFiltersOpen || category || showHeatmap
                       ? "border-primary bg-primary-tint text-primary"
                       : "border-line-strong bg-surface text-ink hover:bg-canvas"
                   }`}
@@ -1151,10 +1168,10 @@ export function AccessibilityMapExplorer({
                   <ProfileIcon profile={profile} size={16} />
                   <span>Filter</span>
                   <span className="sr-only"> profil dan kategori</span>
-                  {category && (
+                  {(category || showHeatmap) && (
                     <span
                       aria-hidden="true"
-                      className="h-2 w-2 rounded-full bg-primary"
+                      className="h-2 w-2 rounded-pill bg-primary"
                     />
                   )}
                 </button>
@@ -1163,7 +1180,7 @@ export function AccessibilityMapExplorer({
               {mobileFiltersOpen && (
                 <div
                   id="mobile-filter-panel"
-                  className="space-y-2 border-t border-line pt-2"
+                  className="max-h-[min(46dvh,360px)] space-y-2 overflow-y-auto overscroll-contain border-t border-line pt-2"
                 >
                   <div className="flex items-center gap-2">
                     <label htmlFor="mobile-category" className="sr-only">
@@ -1224,14 +1241,14 @@ export function AccessibilityMapExplorer({
                   <button
                     type="button"
                     aria-pressed={showHeatmap}
-                    onClick={() => setShowHeatmap((v) => !v)}
+                    onClick={handleToggleHeatmap}
                     className={`flex min-h-11 w-full items-center justify-between rounded-control border px-3 text-xs font-bold transition-colors ${
                       showHeatmap
                         ? "border-score-hard bg-score-hard-tint text-ink"
                         : "border-line-strong bg-surface text-ink hover:bg-canvas"
                     }`}
                   >
-                    <span>Layer Zona Merah / Blind Spot</span>
+                    <span>Zona rawan dan area tanpa data</span>
                     <span>{showHeatmap ? "Aktif" : "Mati"}</span>
                   </button>
                 </div>
@@ -1246,7 +1263,7 @@ export function AccessibilityMapExplorer({
                   <button
                     type="button"
                     onClick={handleRetry}
-                    className="inline-flex min-h-11 items-center rounded-control bg-surface px-3 text-sm font-bold text-primary ring-1 ring-line hover:bg-primary-tint"
+                    className="inline-flex min-h-11 items-center rounded-control border border-line bg-surface px-3 text-sm font-bold text-primary hover:bg-primary-tint"
                   >
                     Coba lagi
                   </button>
@@ -1268,59 +1285,74 @@ export function AccessibilityMapExplorer({
             heatmapZones={heatmapAnalysis?.zones ?? []}
           />
 
-          {/* Toggle Layer Zona Merah / Blind Spot & Ringkasan Analitik Pemda (desktop kiri atas) */}
+          {/* Toggle lapisan zona rawan dan ringkasan analitik wilayah (desktop kiri atas) */}
           <div className="pointer-events-none absolute left-4 top-4 z-[430] hidden max-w-[310px] space-y-2 lg:block">
-            <button
-              type="button"
-              aria-pressed={showHeatmap}
-              onClick={() => {
-                setShowHeatmap((v) => !v);
-                setHeatmapPanelOpen(true);
-              }}
-              className={`pointer-events-auto inline-flex min-h-11 items-center gap-2 rounded-card border px-3.5 text-sm font-bold shadow-float backdrop-blur-xs transition-colors ${
-                showHeatmap
-                  ? "border-score-hard bg-score-hard text-white"
-                  : "border-line bg-surface/95 text-ink hover:bg-primary-tint hover:text-primary"
-              }`}
-            >
-              <span
-                aria-hidden="true"
-                className={`h-2.5 w-2.5 rounded-full ${
-                  showHeatmap ? "bg-white" : "bg-score-hard"
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                aria-pressed={showHeatmap}
+                onClick={handleToggleHeatmap}
+                className={`pointer-events-auto inline-flex min-h-11 items-center gap-2 rounded-card border px-3.5 text-sm font-bold shadow-float transition-colors ${
+                  showHeatmap
+                    ? "border-score-hard bg-score-hard text-white"
+                    : "border-line bg-surface text-ink hover:bg-primary-tint hover:text-primary"
                 }`}
-              />
-              <span>
-                {showHeatmap
-                  ? "Layer Blind Spot: Aktif"
-                  : "Layer Zona Merah / Blind Spot"}
-              </span>
-            </button>
+              >
+                <span
+                  aria-hidden="true"
+                  className={`h-2.5 w-2.5 rounded-pill ${
+                    showHeatmap ? "bg-surface" : "bg-score-hard"
+                  }`}
+                />
+                <span>
+                  {showHeatmap
+                    ? "Lapisan zona rawan: aktif"
+                    : "Lapisan zona rawan dan area tanpa data"}
+                </span>
+              </button>
 
-            {showHeatmap && heatmapAnalysis && heatmapPanelOpen && (
-              <div className="pointer-events-auto space-y-2.5 rounded-card border border-line bg-surface/95 p-3.5 text-xs shadow-float backdrop-blur-xs">
+              {showHeatmap && heatmapAnalysis && (
+                <button
+                  type="button"
+                  aria-expanded={heatmapPanelOpen}
+                  aria-controls="heatmap-analytics-panel"
+                  onClick={() => setHeatmapPanelOpen((prev) => !prev)}
+                  className="pointer-events-auto inline-flex min-h-11 items-center gap-2 rounded-card border border-line bg-surface px-3.5 text-sm font-bold text-ink shadow-float transition-colors hover:bg-primary-tint hover:text-primary"
+                >
+                  {heatmapPanelOpen ? "Tutup analitik" : "Lihat analitik"}
+                </button>
+              )}
+            </div>
+
+            {showHeatmap && heatmapAnalysis && (
+              <div
+                id="heatmap-analytics-panel"
+                hidden={!heatmapPanelOpen}
+                className="pointer-events-auto max-h-[calc(100dvh-10rem)] space-y-2.5 overflow-y-auto rounded-card border border-line bg-surface p-3.5 text-xs shadow-float"
+              >
                 <div className="flex items-center justify-between gap-2">
                   <p className="font-display text-sm font-bold text-ink">
-                    Analitik Blind Spot Wilayah
+                    Analitik kesenjangan wilayah
                   </p>
                   <button
                     type="button"
                     onClick={() => setHeatmapPanelOpen(false)}
-                    aria-label="Sembunyikan ringkasan analitik"
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-control text-ink-muted hover:bg-canvas hover:text-ink"
+                    aria-label="Tutup ringkasan analitik"
+                    className="-my-2 -mr-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-control text-ink-muted hover:bg-canvas hover:text-ink"
                   >
-                    ×
+                    <XIcon size={16} />
                   </button>
                 </div>
 
                 <div className="grid grid-cols-3 gap-1.5 text-center">
                   <div className="rounded-control border border-score-very bg-score-very-tint p-1.5">
-                    <p className="text-[11px] font-bold text-ink-muted">Ramah</p>
+                    <p className="text-xs font-bold text-ink-muted">Ramah</p>
                     <p className="font-display text-base font-bold text-ink tabular-nums">
                       {heatmapAnalysis.summary.friendlyZones}
                     </p>
                   </div>
                   <div className="rounded-control border border-score-limited bg-score-limited-tint p-1.5">
-                    <p className="text-[11px] font-bold text-ink-muted">
+                    <p className="text-xs font-bold text-ink-muted">
                       Terbatas
                     </p>
                     <p className="font-display text-base font-bold text-ink tabular-nums">
@@ -1328,9 +1360,7 @@ export function AccessibilityMapExplorer({
                     </p>
                   </div>
                   <div className="rounded-control border border-dashed border-score-hard bg-score-hard-tint p-1.5">
-                    <p className="text-[11px] font-bold text-ink-muted">
-                      Blind Spot
-                    </p>
+                    <p className="text-xs font-bold text-ink-muted">Rawan</p>
                     <p className="font-display text-base font-bold text-score-hard tabular-nums">
                       {heatmapAnalysis.summary.blindSpotZones}
                     </p>
@@ -1358,7 +1388,7 @@ export function AccessibilityMapExplorer({
           {/* Legenda ringkas di kiri bawah peta (tertutup default di semua ukuran layar) */}
           <div className="pointer-events-none absolute bottom-[98px] left-2 z-[420] space-y-2 sm:left-3 lg:bottom-7 lg:left-4">
             {mapTruncated && !loading && (
-              <p className="pointer-events-auto max-w-[220px] rounded-card border border-line bg-surface/95 px-3 py-2 text-[12px] font-bold text-ink shadow-float backdrop-blur-xs">
+              <p className="pointer-events-auto max-w-[220px] rounded-card border border-line bg-surface px-3 py-2 text-xs font-bold text-ink shadow-float">
                 Menampilkan {mapItems.length.toLocaleString("id-ID")} dari{" "}
                 {total.toLocaleString("id-ID")} tempat di area ini. Perbesar
                 peta untuk melihat sisanya.
@@ -1368,9 +1398,9 @@ export function AccessibilityMapExplorer({
           </div>
         </div>
 
-        {/* BOTTOM SHEET PONSEL (kontrol terpisah: Buka, Perbesar/Perkecil, dan Tutup langsung) */}
+        {/* BOTTOM SHEET PONSEL (diangkat tepat di atas BottomNavDock) */}
         <div
-          className={`fixed inset-x-0 bottom-0 z-[500] flex flex-col rounded-t-sheet border-t border-line bg-surface shadow-sheet transition-[height] duration-200 lg:hidden ${sheetHeightClass}`}
+          className={`fixed inset-x-0 bottom-[calc(68px+env(safe-area-inset-bottom))] z-[500] flex flex-col rounded-t-sheet border-t border-line bg-surface shadow-sheet transition-[height] duration-200 lg:hidden ${sheetHeightClass}`}
         >
           {selectedPlace ? (
             <div className="flex h-full flex-col overflow-hidden rounded-t-sheet">

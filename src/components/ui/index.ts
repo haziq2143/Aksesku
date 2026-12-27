@@ -1,4 +1,11 @@
-export { Button, type ButtonProps, type ButtonVariant } from "./Button";
+export {
+  Button,
+  LinkButton,
+  buttonClassName,
+  type ButtonProps,
+  type ButtonVariant,
+  type LinkButtonProps,
+} from "./Button";
 export { CategoryBar, type CategoryBarProps } from "./CategoryBar";
 export { ChecklistItem, type ChecklistItemProps } from "./ChecklistItem";
 export { DataQualityNote, type DataQualityNoteProps } from "./DataQualityNote";

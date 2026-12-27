@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
 import { AksesKuLogo } from "@/components/brand/AksesKuLogo";
 import { VoiceToggleButton } from "@/components/a11y/VoiceToggleButton";
+import { SignOutButton } from "@/components/auth/SignOutButton";
 
 export type HeaderUser = {
   id: string;
@@ -16,15 +16,10 @@ type SiteHeaderProps = {
   user: HeaderUser;
 };
 
-function BrandMark() {
-  return <AksesKuLogo size={40} className="shadow-[0_8px_18px_rgba(14,90,107,.18)] rounded-[10px]" />;
-}
-
 export function SiteHeader({ user }: SiteHeaderProps) {
   const pathname = usePathname();
-  const [menuOpen, setMenuOpen] = useState(false);
 
-  if (pathname === "/" || pathname === "/login" || pathname === "/register") {
+  if (pathname === "/login" || pathname === "/register") {
     return null;
   }
 
@@ -32,7 +27,7 @@ export function SiteHeader({ user }: SiteHeaderProps) {
     { href: "/", label: "Beranda" },
     { href: "/map", label: "Peta" },
     { href: "/route", label: "Rencana rute" },
-    { href: "/scanner", label: "AR Scanner" },
+    { href: "/scanner", label: "Pemindai AR" },
     { href: "/places/new", label: "Tambah lokasi" },
     ...(user ? [{ href: "/me/submissions", label: "Kontribusi saya" }] : []),
     ...(user?.role === "ADMIN" ? [{ href: "/admin", label: "Moderasi" }] : []),
@@ -54,23 +49,23 @@ export function SiteHeader({ user }: SiteHeaderProps) {
 
   return (
     <header
-      className={`sticky top-0 z-50 border-b border-line/90 bg-surface/95 backdrop-blur-xl ${
+      className={`sticky top-0 z-50 h-[var(--header-height-mobile)] border-b border-line bg-surface lg:h-[var(--header-height-desktop)] ${
         isMapPage ? "lg:hidden" : ""
       }`}
     >
-      <div className="mx-auto flex h-[72px] max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-8 lg:px-10">
+      <div className="mx-auto flex h-full max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         {/* Brand + tagline singkat */}
-        <div className="flex items-center gap-6">
+        <div className="flex items-center gap-4">
           <Link
             href="/"
-            className="inline-flex min-h-11 items-center gap-2.5 rounded-control pr-1 no-underline"
+            className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-control pr-1 no-underline"
           >
-            <BrandMark />
-            <span className="flex flex-col leading-none">
-              <span className="font-display text-xl font-bold tracking-tight text-ink">
+            <AksesKuLogo size={36} />
+            <span className="flex flex-col whitespace-nowrap leading-none">
+              <span className="font-display text-lg font-bold tracking-tight text-ink">
                 AksesKu
               </span>
-              <span className="hidden text-[12px] font-normal text-ink-muted sm:inline">
+              <span className="hidden text-xs font-normal text-ink-muted sm:inline">
                 Indonesia dapat diakses
               </span>
             </span>
@@ -79,7 +74,7 @@ export function SiteHeader({ user }: SiteHeaderProps) {
           {/* Navigasi desktop */}
           <nav
             aria-label="Navigasi utama"
-            className="hidden items-center gap-1 md:flex"
+            className="hidden items-center gap-1 xl:flex"
           >
             {navItems.map((item) => {
               const active = isActive(item.href);
@@ -88,7 +83,7 @@ export function SiteHeader({ user }: SiteHeaderProps) {
                   key={item.href}
                   href={item.href}
                   aria-current={active ? "page" : undefined}
-                  className={`inline-flex min-h-11 items-center rounded-control px-3.5 text-[15px] font-bold transition-colors ${
+                  className={`inline-flex min-h-11 items-center whitespace-nowrap rounded-control px-3 text-sm font-bold transition-colors ${
                     active
                       ? "bg-primary-tint text-primary"
                       : "text-ink hover:bg-canvas"
@@ -101,128 +96,53 @@ export function SiteHeader({ user }: SiteHeaderProps) {
           </nav>
         </div>
 
-        {/* Aksi akun + tombol suara + tombol menu ponsel */}
+        {/* Aksi akun + tombol suara (menu ponsel ditangani oleh BottomNavDock) */}
         <div className="flex items-center gap-2">
           <VoiceToggleButton compact />
           {user ? (
-            <div className="hidden items-center gap-2.5 md:flex">
-              <div className="flex items-center gap-2 rounded-pill border border-line bg-canvas py-1 pl-1.5 pr-3">
+            <div className="hidden items-center gap-2 xl:flex">
+              <div
+                title={user.name || "Kontributor"}
+                className="flex items-center gap-2 rounded-card border border-line bg-canvas py-1 pl-1.5 pr-3"
+              >
                 <span
                   aria-hidden="true"
-                  className="inline-flex h-7 w-7 items-center justify-center rounded-pill bg-primary text-xs font-bold text-white"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-control bg-primary text-xs font-bold text-white"
                 >
                   {initials}
                 </span>
-                <span className="max-w-[130px] truncate text-sm font-bold text-ink">
+                <span className="hidden max-w-[130px] truncate text-sm font-bold text-ink min-[1440px]:inline">
+                  {user.name || "Kontributor"}
+                </span>
+                <span className="sr-only min-[1440px]:hidden">
                   {user.name || "Kontributor"}
                 </span>
               </div>
-              <Link
-                href="/api/auth/signout"
-                className="inline-flex min-h-11 items-center rounded-control border border-line-strong bg-surface px-3.5 text-sm font-bold text-ink hover:border-primary hover:bg-primary-tint hover:text-primary"
+              <SignOutButton
+                userName={user.name}
+                className="inline-flex min-h-11 items-center whitespace-nowrap rounded-control border border-line-strong bg-surface px-3.5 text-sm font-bold text-ink hover:border-primary hover:bg-primary-tint hover:text-primary"
               >
                 Keluar
-              </Link>
+              </SignOutButton>
             </div>
           ) : (
             <div className="flex items-center gap-2">
               <Link
-                href="/register"
-                className="hidden min-h-11 items-center rounded-control px-3.5 text-[15px] font-bold text-ink hover:bg-canvas sm:inline-flex"
-              >
-                Daftar
-              </Link>
-              <Link
                 href="/login"
-                className="inline-flex min-h-11 items-center rounded-control bg-primary px-4 text-[15px] font-bold text-white hover:bg-primary-hover"
+                className="inline-flex min-h-11 items-center rounded-control bg-primary px-4 text-sm font-bold text-white hover:bg-primary-hover"
               >
                 Masuk
               </Link>
+              <Link
+                href="/register"
+                className="hidden min-h-11 items-center rounded-control border border-primary bg-surface px-3.5 text-sm font-bold text-primary hover:bg-primary-tint sm:inline-flex"
+              >
+                Daftar
+              </Link>
             </div>
           )}
-
-          <button
-            type="button"
-            aria-expanded={menuOpen}
-            aria-controls="mobile-nav"
-            aria-label={menuOpen ? "Tutup menu navigasi" : "Buka menu navigasi"}
-            onClick={() => setMenuOpen((prev) => !prev)}
-            className="inline-flex h-11 w-11 items-center justify-center rounded-control border border-line-strong bg-surface text-ink hover:bg-canvas md:hidden"
-          >
-            {menuOpen ? (
-              <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                <path
-                  d="M4.5 4.5l11 11M15.5 4.5l-11 11"
-                  stroke="currentColor"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                />
-              </svg>
-            ) : (
-              <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                <path
-                  d="M3 5.5h14M3 10h14M3 14.5h14"
-                  stroke="currentColor"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                />
-              </svg>
-            )}
-          </button>
         </div>
       </div>
-
-      {/* Menu ponsel */}
-      {menuOpen && (
-        <nav
-          id="mobile-nav"
-          aria-label="Navigasi utama ponsel"
-          className="border-t border-line bg-surface px-4 py-3 shadow-float md:hidden"
-        >
-          <ul className="flex flex-col gap-1">
-            {navItems.map((item) => {
-              const active = isActive(item.href);
-              return (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    aria-current={active ? "page" : undefined}
-                    onClick={() => setMenuOpen(false)}
-                    className={`flex min-h-12 items-center rounded-control px-3.5 text-base font-bold ${
-                      active
-                        ? "border-l-4 border-primary bg-primary-tint text-primary"
-                        : "text-ink hover:bg-canvas"
-                    }`}
-                  >
-                    {item.label}
-                  </Link>
-                </li>
-              );
-            })}
-            {!user ? (
-              <li className="mt-2 border-t border-line pt-2">
-                <Link
-                  href="/register"
-                  onClick={() => setMenuOpen(false)}
-                  className="flex min-h-12 items-center rounded-control border border-primary px-3.5 text-base font-bold text-primary"
-                >
-                  Daftar akun kontributor
-                </Link>
-              </li>
-            ) : (
-              <li className="mt-2 border-t border-line pt-2">
-                <Link
-                  href="/api/auth/signout"
-                  onClick={() => setMenuOpen(false)}
-                  className="flex min-h-12 items-center rounded-control border border-line-strong px-3.5 text-base font-bold text-ink"
-                >
-                  Keluar ({user.name || "Pengguna"})
-                </Link>
-              </li>
-            )}
-          </ul>
-        </nav>
-      )}
     </header>
   );
 }

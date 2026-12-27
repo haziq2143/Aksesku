@@ -83,11 +83,11 @@ export function MapLegend() {
       {open && (
         <div
           id="map-legend-panel"
-          className="absolute bottom-full left-0 z-[430] mb-2 max-h-[min(52dvh,360px)] w-[min(calc(100vw-24px),264px)] overflow-y-auto rounded-card border border-line bg-surface/95 p-3 shadow-float backdrop-blur-xs lg:max-h-[min(65dvh,440px)]"
+          className="aksesku-glass-float aksesku-card-swap absolute bottom-full left-0 z-[430] mb-2 max-h-[min(52dvh,360px)] w-[min(calc(100vw-24px),264px)] overflow-y-auto rounded-card border p-3 lg:max-h-[min(65dvh,440px)]"
         >
           <div className="mb-2 flex items-center justify-between gap-2">
-            <p className="text-[13px] font-bold text-ink">
-              Arti bentuk &amp; warna pin
+            <p className="text-xs font-bold text-ink">
+              Arti bentuk dan warna pin
             </p>
             <button
               type="button"
@@ -99,16 +99,16 @@ export function MapLegend() {
             </button>
           </div>
 
-          <ul className="space-y-1.5 text-[13px]">
+          <ul className="space-y-1.5 text-xs">
             <li className="flex items-center gap-2 text-ink">
               <span
                 aria-hidden="true"
-                className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-pill border-2 border-white bg-primary text-[11px] font-bold text-white shadow-xs"
+                className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-pill border-2 border-surface bg-primary text-xs font-bold text-white"
               >
                 12
               </span>
               <span className="leading-tight">
-                Kelompok tempat (klik untuk perbesar)
+                Kelompok tempat (pilih untuk perbesar)
               </span>
             </li>
             {LEGEND_KEYS.map((key) => {
@@ -127,10 +127,10 @@ export function MapLegend() {
           </ul>
 
           <div className="mt-2.5 border-t border-line pt-2.5">
-            <p className="mb-1.5 text-[13px] font-bold text-ink">
+            <p className="mb-1.5 text-xs font-bold text-ink">
               Ikon kategori fasilitas
             </p>
-            <ul className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[12px]">
+            <ul className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-xs">
               {CATEGORY_ICON_ITEMS.map((item) => (
                 <li
                   key={item.slug}
@@ -138,7 +138,7 @@ export function MapLegend() {
                 >
                   <span
                     aria-hidden="true"
-                    className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-white text-white shadow-xs"
+                    className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-pill border border-surface text-white"
                     style={{ backgroundColor: item.color }}
                   >
                     <CategoryIcon slug={item.slug} size={12} />

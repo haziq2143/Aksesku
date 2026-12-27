@@ -76,7 +76,7 @@ export function VoiceToggleButton({
         }
         title="Panduan suara bawaan web (Alt+S)"
         onClick={toggleEnabled}
-        className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-control border px-3 text-sm font-bold transition-colors ${
+        className={`inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-control border px-3 text-sm font-bold transition-colors ${
           fullWidth ? "flex-1" : ""
         } ${
           enabled

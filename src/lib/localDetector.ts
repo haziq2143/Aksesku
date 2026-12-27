@@ -308,7 +308,7 @@ export function buildLocalRadarSpeech(
   sentence = sentence.charAt(0).toUpperCase() + sentence.slice(1);
 
   const label = second
-    ? `${first.labelId} & ${second.labelId}`
+    ? `${first.labelId} dan ${second.labelId}`
     : `${first.labelId} ${first.isNear ? "Dekat" : `di ${positionToIndonesian(first.position)}`}`;
 
   return {

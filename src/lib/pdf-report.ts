@@ -17,7 +17,7 @@ export function generateAccessibilityReportPdf(input: PdfReportInput): void {
   const { data, simulatedFixedCodes } = input;
   const recipient =
     input.recipientName?.trim() ||
-    `Pengelola ${data.place.name} / Dinas Sosial & Pekerjaan Umum Setempat`;
+    `Pengelola ${data.place.name} / Dinas Sosial dan Pekerjaan Umum Setempat`;
 
   const simulation = runAccessibilitySimulation({
     itemConsensus: data.item_consensus,
@@ -104,7 +104,7 @@ export function generateAccessibilityReportPdf(input: PdfReportInput): void {
   ensureSpace(46);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(12);
-  doc.text("1. Ringkasan Skor 4 Profil & Proyeksi Perbaikan", marginX, y);
+  doc.text("1. Ringkasan Skor 4 Profil dan Proyeksi Perbaikan", marginX, y);
   y += 6;
 
   doc.setFillColor(245, 248, 249);
@@ -139,7 +139,7 @@ export function generateAccessibilityReportPdf(input: PdfReportInput): void {
   ensureSpace(35);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(12);
-  doc.text("2. Daftar Kelemahan & Prioritas Perbaikan", marginX, y);
+  doc.text("2. Daftar Kelemahan dan Prioritas Perbaikan", marginX, y);
   y += 6;
   doc.setFont("helvetica", "normal");
   doc.setFontSize(9.5);

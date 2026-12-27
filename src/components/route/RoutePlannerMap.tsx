@@ -17,19 +17,27 @@ export type RouteMapData = ChainOfBarriersResult & {
   routingMode: "osrm" | "direct";
 };
 
+function readCssToken(name: string): string {
+  if (typeof window === "undefined") return "currentColor";
+  return (
+    getComputedStyle(document.documentElement).getPropertyValue(name).trim() ||
+    "currentColor"
+  );
+}
+
 function createNumberedStopIcon(
   order: number,
   color: string,
   hasAlert: boolean
 ): L.DivIcon {
-  const ring = hasAlert ? "#B33A08" : "#FFFFFF";
+  const ring = hasAlert ? "var(--score-limited)" : "var(--surface)";
   return L.divIcon({
     className: "aksesku-pin-wrapper",
     html: `
       <div style="position:relative;display:flex;align-items:center;justify-content:center;width:42px;height:42px;">
-        <svg width="40" height="40" viewBox="0 0 40 40" style="filter: drop-shadow(0 4px 8px rgba(16,34,43,0.28));">
-          <circle cx="20" cy="20" r="16" fill="${color}" stroke="${ring}" stroke-width="3" />
-          <text x="20" y="25" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="14" font-weight="800">${order}</text>
+        <svg width="40" height="40" viewBox="0 0 40 40" style="filter: drop-shadow(0 4px 8px color-mix(in srgb, var(--ink) 28%, transparent));">
+          <circle cx="20" cy="20" r="16" style="fill: ${color}; stroke: ${ring};" stroke-width="3" />
+          <text x="20" y="25" text-anchor="middle" style="fill: var(--surface);" font-family="system-ui, sans-serif" font-size="14" font-weight="800">${order}</text>
         </svg>
       </div>
     `,
@@ -39,14 +47,15 @@ function createNumberedStopIcon(
 }
 
 function createCorridorAlertIcon(severity: "critical" | "moderate"): L.DivIcon {
-  const bg = severity === "critical" ? "#7C2D6B" : "#B33A08";
+  const bg =
+    severity === "critical" ? "var(--score-hard)" : "var(--score-limited)";
   return L.divIcon({
     className: "aksesku-pin-wrapper",
     html: `
       <div style="display:flex;align-items:center;justify-content:center;width:32px;height:32px;">
-        <svg width="30" height="30" viewBox="0 0 32 32" style="filter: drop-shadow(0 3px 6px rgba(16,34,43,0.32));">
-          <path d="M16 3L30 27H2L16 3Z" fill="${bg}" stroke="#FFFFFF" stroke-width="2.5" stroke-linejoin="round" />
-          <text x="16" y="23" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="13" font-weight="800">!</text>
+        <svg width="30" height="30" viewBox="0 0 32 32" style="filter: drop-shadow(0 3px 6px color-mix(in srgb, var(--ink) 32%, transparent));">
+          <path d="M16 3L30 27H2L16 3Z" style="fill: ${bg}; stroke: var(--surface);" stroke-width="2.5" stroke-linejoin="round" />
+          <text x="16" y="23" text-anchor="middle" style="fill: var(--surface);" font-family="system-ui, sans-serif" font-size="13" font-weight="800">!</text>
         </svg>
       </div>
     `,
@@ -101,11 +110,12 @@ export function RoutePlannerMap({
   const hasCaution =
     routeData?.segments.some((s) => s.status === "caution") ?? false;
 
+  const primaryColor = readCssToken("--primary");
   const polylineColor = hasBarrier
-    ? "#7C2D6B"
+    ? readCssToken("--score-hard")
     : hasCaution
-      ? "#B33A08"
-      : "#0E5A6B";
+      ? readCssToken("--score-limited")
+      : primaryColor;
 
   return (
     <MapContainer
@@ -169,7 +179,7 @@ export function RoutePlannerMap({
               position={[stop.lat, stop.lng]}
               icon={createNumberedStopIcon(
                 idx + 1,
-                stop.color ?? "#0E5A6B",
+                stop.color ?? primaryColor,
                 false
               )}
             >

@@ -1,18 +1,19 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PROFILES, type ProfileApiCode } from "@/config/scoring";
 import {
   Button,
   EmptyState,
+  LinkButton,
   ProfileSwitcher,
   ScoreBadge,
   ScoreShapeIcon,
   TextField,
   ToastAlert,
 } from "@/components/ui";
+import { PageHeader, PageShell } from "@/components/layout/PageShell";
 import { ReadAloudButton } from "@/components/a11y/ReadAloudButton";
 import { useVoiceGuide } from "@/components/a11y/VoiceGuideProvider";
 import type { ParsedVoiceCommand } from "@/lib/voice-concierge";
@@ -555,7 +556,7 @@ export function RoutePlannerClient({
           : `Skor rute total: ${activeRouteData.routeScore} dari 100, ${activeRouteData.routeLabel.label}.`
       } ${
         activeRouteData.bottlenecks.length === 0
-          ? "Tidak ditemukan bottleneck kritis di sepanjang rute."
+          ? "Tidak ditemukan titik hambatan kritis di sepanjang rute."
           : `Ditemukan ${
               activeRouteData.bottlenecks.length
             } titik perhatian: ${activeRouteData.bottlenecks
@@ -581,47 +582,42 @@ export function RoutePlannerClient({
       : null;
 
   return (
-    <div className="mx-auto w-full max-w-[1380px] space-y-6 px-4 py-6 sm:px-6 lg:py-8">
-      {/* Header */}
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-5">
-        <div className="space-y-1.5">
-          <span className="inline-flex items-center rounded-pill bg-primary-tint px-3 py-0.5 text-xs font-bold text-primary">
-            Smart Accessibility Route · Chain-of-Barriers
-          </span>
-          <h1 className="font-display text-[28px] font-bold leading-tight text-ink sm:text-[32px]">
-            Rencana Kunjungan Multi-Titik
-          </h1>
-          <p className="max-w-prose text-base text-ink-muted">
-            Bukan sekadar rute terpendek — sistem menghitung{" "}
-            <strong className="text-ink">Skor Rute Total</strong> berbasis
-            titik terlemah dan mendeteksi{" "}
-            <strong className="text-ink">bottleneck</strong> atau hambatan
+    <PageShell width="wide">
+      <PageHeader
+        title="Rencana kunjungan multi-titik"
+        description={
+          <>
+            Sistem menghitung{" "}
+            <strong className="text-ink">skor rute total</strong> berbasis titik
+            terlemah dan menandai{" "}
+            <strong className="text-ink">titik hambatan</strong> atau gangguan
             sementara di sepanjang jalur penghubung.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap gap-2">
-          {suggestedPlaces.length >= 2 && (
-            <Button
-              type="button"
+          </>
+        }
+        actions={
+          <>
+            {suggestedPlaces.length >= 2 && (
+              <Button
+                type="button"
+                variant="secondary"
+                data-voice-action="load_sample_route"
+                onClick={handleUseDemoPreset}
+              >
+                Muat contoh rute ({Math.min(3, suggestedPlaces.length)} titik)
+              </Button>
+            )}
+            <LinkButton
+              href={`/map?profile=${profile}`}
               variant="secondary"
-              data-voice-action="load_sample_route"
-              onClick={handleUseDemoPreset}
             >
-              Muat contoh rute ({Math.min(3, suggestedPlaces.length)} titik)
-            </Button>
-          )}
-          <Link
-            href={`/map?profile=${profile}`}
-            className="inline-flex min-h-11 items-center rounded-control border-2 border-primary bg-surface px-4 text-sm font-bold text-primary hover:bg-primary-tint"
-          >
-            Buka peta penuh
-          </Link>
-        </div>
-      </div>
+              Buka peta penuh
+            </LinkButton>
+          </>
+        }
+      />
 
       {/* Layout 2 kolom */}
-      <div className="grid gap-6 lg:grid-cols-[400px_1fr] lg:items-start">
+      <div className="grid gap-6 lg:grid-cols-[360px_1fr] lg:items-start">
         {/* KOLOM KIRI: Pemilih profil, daftar titik, pencarian */}
         <aside className="space-y-5">
           <section className="rounded-card border border-line bg-surface p-4">
@@ -644,7 +640,7 @@ export function RoutePlannerClient({
                 <button
                   type="button"
                   onClick={() => setStops([])}
-                  className="min-h-10 rounded-control px-2.5 text-xs font-bold text-ink-muted hover:bg-canvas hover:text-ink"
+                  className="min-h-11 rounded-control px-2.5 text-sm font-bold text-ink-muted hover:bg-canvas hover:text-ink"
                 >
                   Kosongkan
                 </button>
@@ -653,8 +649,8 @@ export function RoutePlannerClient({
 
             {stops.length === 0 ? (
               <p className="rounded-card border border-dashed border-line-strong bg-canvas p-4 text-sm text-ink-muted">
-                Tambahkan minimal 2 fasilitas dari daftar di bawah (mis.
-                Stasiun → Rumah Sakit → Taman).
+                Tambahkan minimal 2 fasilitas dari daftar di bawah, misalnya
+                stasiun, rumah sakit, lalu taman.
               </p>
             ) : (
               <ol className="space-y-2">
@@ -664,7 +660,7 @@ export function RoutePlannerClient({
                     className="flex items-center justify-between gap-2 rounded-card border border-line bg-canvas p-3"
                   >
                     <div className="flex min-w-0 items-center gap-2.5">
-                      <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-white">
+                      <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-control bg-primary text-sm font-bold text-white">
                         {idx + 1}
                       </span>
                       <div className="min-w-0">
@@ -683,7 +679,7 @@ export function RoutePlannerClient({
                         onClick={() => handleMoveStop(idx, -1)}
                         disabled={idx === 0}
                         aria-label={`Naikkan urutan ${stop.name}`}
-                        className="inline-flex h-9 w-9 items-center justify-center rounded-control border border-line bg-surface text-xs font-bold text-ink hover:bg-primary-tint disabled:opacity-40"
+                        className="inline-flex h-11 w-11 items-center justify-center rounded-control border border-line bg-surface text-base font-bold text-ink hover:bg-primary-tint disabled:opacity-40"
                       >
                         ↑
                       </button>
@@ -692,7 +688,7 @@ export function RoutePlannerClient({
                         onClick={() => handleMoveStop(idx, 1)}
                         disabled={idx === stops.length - 1}
                         aria-label={`Turunkan urutan ${stop.name}`}
-                        className="inline-flex h-9 w-9 items-center justify-center rounded-control border border-line bg-surface text-xs font-bold text-ink hover:bg-primary-tint disabled:opacity-40"
+                        className="inline-flex h-11 w-11 items-center justify-center rounded-control border border-line bg-surface text-base font-bold text-ink hover:bg-primary-tint disabled:opacity-40"
                       >
                         ↓
                       </button>
@@ -700,7 +696,7 @@ export function RoutePlannerClient({
                         type="button"
                         onClick={() => handleRemoveStop(stop.id)}
                         aria-label={`Hapus ${stop.name} dari rute`}
-                        className="inline-flex h-9 w-9 items-center justify-center rounded-control border border-line bg-surface text-xs font-bold text-score-hard hover:bg-score-hard-tint"
+                        className="inline-flex h-11 w-11 items-center justify-center rounded-control border border-line bg-surface text-base font-bold text-score-hard hover:bg-score-hard-tint"
                       >
                         ×
                       </button>
@@ -720,7 +716,7 @@ export function RoutePlannerClient({
               id="heading-search-stops"
               className="font-display text-lg font-bold text-ink"
             >
-              Cari &amp; tambah fasilitas
+              Cari dan tambah fasilitas
             </h2>
             <div className="relative">
               <TextField
@@ -760,10 +756,9 @@ export function RoutePlannerClient({
                             autoAdd: false,
                           });
                         }}
-                        className="mt-1 inline-flex min-h-10 items-center gap-1.5 rounded-control bg-primary px-3 text-xs font-bold text-white hover:bg-primary-hover"
+                        className="mt-1 inline-flex min-h-11 items-center gap-1.5 rounded-control bg-primary px-3 text-sm font-bold text-white hover:bg-primary-hover"
                       >
                         <span>{searchSuggestion.name}</span>
-                        <span aria-hidden="true">→</span>
                       </button>
                     </div>
                   )}
@@ -789,9 +784,9 @@ export function RoutePlannerClient({
                         type="button"
                         disabled={alreadyAdded || stops.length >= 5}
                         onClick={() => handleAddStop(item)}
-                        className="inline-flex min-h-10 shrink-0 items-center gap-1 rounded-control border border-primary bg-surface px-3 text-xs font-bold text-primary hover:bg-primary-tint disabled:border-line disabled:text-ink-muted"
+                        className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-control border border-primary bg-surface px-3 text-sm font-bold text-primary hover:bg-primary-tint disabled:border-line disabled:text-ink-muted"
                       >
-                        {alreadyAdded ? "Ditambahkan" : "+ Tambah"}
+                        {alreadyAdded ? "Ditambahkan" : "Tambah"}
                       </button>
                     </li>
                   );
@@ -813,7 +808,7 @@ export function RoutePlannerClient({
             </ToastAlert>
           )}
 
-          {/* Ringkasan Skor Rute Total & Bottleneck */}
+          {/* Ringkasan skor rute total dan titik hambatan */}
           <section
             aria-live="polite"
             className="space-y-4 rounded-card border border-line bg-surface p-5"
@@ -821,11 +816,11 @@ export function RoutePlannerClient({
             {stops.length < 2 ? (
               <EmptyState
                 title="Pilih minimal 2 titik tujuan"
-                description="Tambahkan titik awal dan tujuan dari panel kiri untuk melihat analisis Chain-of-Barriers, skor rute total, dan peta jalur pejalan kaki."
+                description="Tambahkan titik awal dan tujuan dari panel kiri untuk melihat skor rute total, titik hambatan, dan peta jalur pejalan kaki."
               />
             ) : calculating && !activeRouteData ? (
               <p className="py-6 text-center text-base font-bold text-ink-muted">
-                Menghitung skor rute &amp; mendeteksi rantai hambatan…
+                Menghitung skor rute dan titik hambatan…
               </p>
             ) : activeRouteData ? (
               <>
@@ -838,20 +833,20 @@ export function RoutePlannerClient({
                       showNumber={true}
                     />
                     <div className="space-y-1">
-                      <p className="text-xs font-bold uppercase tracking-wider text-ink-muted">
-                        Skor Rute Total ({activeProfileName})
+                      <p className="text-sm font-bold text-ink-muted">
+                        Skor rute total ({activeProfileName})
                       </p>
                       <p className="font-display text-2xl font-bold text-ink">
                         {activeRouteData.routeLabel.label}
                       </p>
                       <p className="text-sm text-ink-muted tabular-nums">
-                        Total jarak ~
+                        Total jarak sekitar{" "}
                         {activeRouteData.totalDistanceMeters >= 1000
                           ? `${(activeRouteData.totalDistanceMeters / 1000).toFixed(2)} km`
                           : `${activeRouteData.totalDistanceMeters} m`}{" "}
-                        (±{activeRouteData.totalWalkMinutes} menit jalan kaki · mode{" "}
+                        (±{activeRouteData.totalWalkMinutes} menit jalan kaki ·{" "}
                         {activeRouteData.routingMode === "osrm"
-                          ? "jalur pejalan kaki OSM"
+                          ? "jalur pejalan kaki"
                           : "garis langsung"}
                         )
                       </p>
@@ -864,24 +859,24 @@ export function RoutePlannerClient({
                       label="Bacakan ringkasan rute"
                     />
                     {googleMapsMultiUrl && (
-                      <a
+                      <LinkButton
                         href={googleMapsMultiUrl}
+                        variant="secondary"
                         target="_blank"
                         rel="noopener noreferrer"
                         data-voice-action="open_google_maps"
-                        className="inline-flex min-h-11 items-center rounded-control border border-line-strong bg-canvas px-3.5 text-sm font-bold text-ink hover:bg-surface"
+                        className="text-sm"
                       >
                         Buka di Google Maps
-                      </a>
+                      </LinkButton>
                     )}
                   </div>
                 </div>
 
-                {/* Daftar Bottleneck (Chain-of-Barriers) */}
+                {/* Daftar titik hambatan */}
                 <div className="space-y-2.5">
                   <h2 className="font-display text-lg font-bold text-ink">
-                    Deteksi Bottleneck &amp; Hambatan Rute (
-                    {activeRouteData.bottlenecks.length})
+                    Titik hambatan rute ({activeRouteData.bottlenecks.length})
                   </h2>
                   {activeRouteData.bottlenecks.length === 0 ? (
                     <p className="rounded-card border border-score-very bg-score-very-tint p-3.5 text-sm font-bold text-ink">
@@ -921,8 +916,8 @@ export function RoutePlannerClient({
             ) : null}
           </section>
 
-          {/* Peta Rute */}
-          <div className="h-[380px] overflow-hidden rounded-card border border-line bg-surface shadow-float sm:h-[440px]">
+          {/* Peta rute */}
+          <div className="h-[380px] overflow-hidden rounded-card border border-line bg-surface sm:h-[440px]">
             <RoutePlannerMap
               routeData={activeRouteData}
               fallbackStops={stops}
@@ -933,7 +928,7 @@ export function RoutePlannerClient({
           {activeRouteData && activeRouteData.segments.length > 0 && (
             <section className="space-y-3 rounded-card border border-line bg-surface p-5">
               <h2 className="font-display text-lg font-bold text-ink">
-                Rincian Segmen &amp; Titik Kunjungan
+                Rincian segmen dan titik kunjungan
               </h2>
               <ol className="space-y-3">
                 {activeRouteData.segments.map((seg) => (
@@ -943,7 +938,7 @@ export function RoutePlannerClient({
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <p className="font-display text-base font-bold text-ink">
-                        Segmen {seg.index}: {seg.fromName} → {seg.toName}
+                        Segmen {seg.index}: {seg.fromName} ke {seg.toName}
                       </p>
                       <span className="rounded-pill bg-surface px-3 py-0.5 text-xs font-bold text-ink-muted tabular-nums">
                         {seg.distanceMeters} m · ±{seg.estimatedWalkMinutes} mnt
@@ -957,6 +952,6 @@ export function RoutePlannerClient({
           )}
         </div>
       </div>
-    </div>
+    </PageShell>
   );
 }

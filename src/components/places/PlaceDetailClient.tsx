@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import {
   PROFILES,
@@ -12,14 +11,19 @@ import {
 import type { PlaceDetailData } from "@/server/places/detail-mapper";
 import {
   CategoryBar,
-  ChevronLeftIcon,
   DataQualityNote,
-  MapPinIcon,
+  LinkButton,
   ProfileSwitcher,
   ScoreBadge,
   ScoreShapeIcon,
   StatusPill,
 } from "@/components/ui";
+import { CategoryIcon } from "@/components/map/CategoryIcon";
+import {
+  getCategoryIconColor,
+  getCategoryIconTint,
+} from "@/components/map/category-icons";
+import { BackLink, PageShell } from "@/components/layout/PageShell";
 import { ReadAloudButton } from "@/components/a11y/ReadAloudButton";
 import { IssueReportForm } from "./IssueReportForm";
 import { ImpactSimulatorAndReportCard } from "./ImpactSimulatorAndReportCard";
@@ -121,16 +125,10 @@ export function PlaceDetailClient({
         }${activeIssuesSpoken} Rincian per kategori: ${categorySpoken}. ${problemsSpoken} Skor ini bukan sertifikasi resmi.`;
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:py-8">
+    <PageShell>
       {/* Bar navigasi kembali */}
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <Link
-          href={`/map?profile=${profile}`}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-control px-2.5 text-base font-bold text-primary hover:bg-primary-tint"
-        >
-          <ChevronLeftIcon size={18} />
-          <span>Kembali ke peta</span>
-        </Link>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <BackLink href={`/map?profile=${profile}`}>Kembali ke peta</BackLink>
 
         {data.place.status !== "approved" && (
           <div className="flex items-center gap-2">
@@ -142,27 +140,36 @@ export function PlaceDetailClient({
         )}
       </div>
 
-      {/* Layout 2 kolom desktop (360px sticky kiri + rincian kanan) */}
-      <div className="grid gap-6 lg:grid-cols-[360px_1fr] lg:items-start">
-        {/* KOLOM KIRI: Ringkasan & Skor Profil */}
-        <aside className="space-y-4 lg:sticky lg:top-24">
+      {/* Layout 2 kolom desktop (320px sticky kiri + rincian kanan) */}
+      <div className="grid gap-6 lg:grid-cols-[320px_1fr] lg:items-start">
+        {/* Kolom kiri: ringkasan dan skor profil */}
+        <aside className="space-y-4 lg:sticky lg:top-[calc(var(--header-height-desktop)+16px)]">
           <div className="space-y-4 rounded-card border border-line bg-surface p-5">
             <div className="space-y-1.5">
-              <span className="inline-flex items-center gap-1.5 rounded-pill border border-line bg-canvas px-2.5 py-0.5 text-[13px] font-bold text-ink-muted">
-                <MapPinIcon size={13} className="text-primary" />
+              <span className="inline-flex items-center gap-1.5 rounded-pill border border-line bg-canvas px-2.5 py-0.5 text-xs font-bold text-ink-muted">
+                <span
+                  aria-hidden="true"
+                  className="inline-flex h-5 w-5 items-center justify-center rounded-full"
+                  style={{
+                    backgroundColor: getCategoryIconTint(data.place.category.slug),
+                    color: getCategoryIconColor(data.place.category.slug),
+                  }}
+                >
+                  <CategoryIcon slug={data.place.category.slug} size={12} />
+                </span>
                 <span>{data.place.category.name}</span>
               </span>
-              <h1 className="font-display text-[26px] font-bold leading-tight text-ink">
+              <h1 className="font-display text-2xl font-bold leading-tight text-ink">
                 {data.place.name}
               </h1>
               {data.place.address && (
                 <p className="text-sm text-ink-muted">{data.place.address}</p>
               )}
-              <p className="text-[12px] text-ink-muted tabular-nums">
+              <p className="text-xs text-ink-muted tabular-nums">
                 Koordinat: {data.place.lat.toFixed(5)},{" "}
                 {data.place.lng.toFixed(5)}
               </p>
-              <p className="text-[12px] text-ink-muted">
+              <p className="text-xs text-ink-muted">
                 Sumber data:{" "}
                 <span className="font-bold text-ink">
                   {PLACE_SOURCE_LABEL[data.place.source]}
@@ -175,15 +182,15 @@ export function PlaceDetailClient({
               aria-live="polite"
               className={`rounded-card border-2 p-4 ${HERO_TINT_BY_KEY[token.label_key]}`}
             >
-              <p className="mb-2 text-[13px] font-bold text-ink">
+              <p className="mb-3 text-sm font-bold text-ink">
                 Profil: {activeProfileName}
               </p>
               <div className="flex items-center gap-4">
                 <div
-                  className={`flex h-20 w-20 shrink-0 flex-col items-center justify-center rounded-card text-white ${HERO_BADGE_BG[token.label_key]}`}
+                  className={`flex h-24 w-24 shrink-0 flex-col items-center justify-center gap-0.5 rounded-card text-white ${HERO_BADGE_BG[token.label_key]}`}
                 >
-                  <ScoreShapeIcon icon={token.icon} size={22} />
-                  <span className="mt-0.5 font-display text-[32px] font-bold leading-none tabular-nums">
+                  <ScoreShapeIcon icon={token.icon} size={20} />
+                  <span className="font-display text-score font-bold leading-none tabular-nums">
                     {toDisplayScore(activeScore) ?? "—"}
                   </span>
                 </div>
@@ -191,69 +198,70 @@ export function PlaceDetailClient({
                   <p className="font-display text-xl font-bold leading-tight text-ink">
                     {token.label}
                   </p>
-                    <p className="text-sm text-ink">
-                      {activeScore === null
-                        ? "Belum ada checklist disetujui"
-                        : `Dari skala 100 untuk ${activeProfileName.toLowerCase()}`}
-                    </p>
-                  </div>
-                </div>
-                {data.score.issue_penalty > 0 && activeBaseScore !== null && (
-                  <p className="mt-3 rounded-control border border-score-limited bg-surface px-3 py-2 text-xs font-bold text-ink">
-                    Penalti hambatan sementara aktif: -{data.score.issue_penalty} poin
-                    (skor dasar {toDisplayScore(activeBaseScore)})
+                  <p className="text-sm text-ink">
+                    {activeScore === null
+                      ? "Belum ada checklist disetujui"
+                      : `Dari skala 100 untuk ${activeProfileName.toLowerCase()}`}
                   </p>
-                )}
+                </div>
               </div>
+              {data.score.issue_penalty > 0 && activeBaseScore !== null && (
+                <p className="mt-3 rounded-control border border-score-limited bg-surface px-3 py-2 text-xs font-bold text-ink">
+                  Penalti hambatan sementara aktif: -{data.score.issue_penalty}{" "}
+                  poin (skor dasar {toDisplayScore(activeBaseScore)})
+                </p>
+              )}
+            </div>
 
-              <DataQualityNote
-                scoreAvailable={activeScore !== null}
-                contributorCount={data.score.contributor_count}
-                completeness={data.score.completeness}
-                lastUpdated={data.score.last_updated}
-                dataLimited={data.score.data_limited}
-              />
+            <DataQualityNote
+              scoreAvailable={activeScore !== null}
+              contributorCount={data.score.contributor_count}
+              completeness={data.score.completeness}
+              lastUpdated={data.score.last_updated}
+              dataLimited={data.score.data_limited}
+            />
 
-              <ReadAloudButton
-                text={fullSpokenReport}
-                label={`Bacakan rincian (${activeProfileName})`}
-                className="w-full"
-              />
+            <ReadAloudButton
+              text={fullSpokenReport}
+              label={`Bacakan rincian (${activeProfileName})`}
+              className="w-full"
+            />
 
-              <p className="border-t border-line pt-3 text-[13px] leading-relaxed text-ink-muted">
-                Skor ini dari penilaian kontributor dan sudah dimoderasi. Ini
-                bukan sertifikasi resmi.
-              </p>
+            <p className="border-t border-line pt-3 text-xs leading-relaxed text-ink-muted">
+              Skor ini dari penilaian kontributor dan sudah dimoderasi. Ini bukan
+              sertifikasi resmi.
+            </p>
 
-              <div className="space-y-2.5">
-                {data.place.status === "approved" && (
-                  <Link
-                    href={`/places/${data.place.id}/contribute`}
-                    data-voice-action="contribute"
-                    className="inline-flex min-h-12 w-full items-center justify-center rounded-control bg-primary px-5 text-base font-bold text-white hover:bg-primary-hover"
-                  >
-                    Tambah penilaian
-                  </Link>
-                )}
-                {data.place.status === "approved" && (
-                  <Link
-                    href={`/route?profile=${profile}&add=${data.place.id}`}
-                    data-voice-action="add_to_route"
-                    className="inline-flex min-h-12 w-full items-center justify-center rounded-control border-2 border-primary bg-surface px-5 text-base font-bold text-primary hover:bg-primary-tint"
-                  >
-                    Tambah ke Rencana Rute
-                  </Link>
-                )}
-                <a
-                  href={`https://www.google.com/maps/dir/?api=1&destination=${data.place.lat},${data.place.lng}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  data-voice-action="open_google_maps"
-                  className="inline-flex min-h-11 w-full items-center justify-center rounded-control border border-line-strong bg-canvas px-4 text-sm font-bold text-ink hover:bg-surface"
+            <div className="space-y-2.5">
+              {data.place.status === "approved" && (
+                <LinkButton
+                  href={`/places/${data.place.id}/contribute`}
+                  data-voice-action="contribute"
+                  className="w-full"
                 >
-                  Buka arah di Google Maps
-                </a>
-              </div>
+                  Tambah penilaian
+                </LinkButton>
+              )}
+              {data.place.status === "approved" && (
+                <LinkButton
+                  href={`/route?profile=${profile}&add=${data.place.id}`}
+                  variant="secondary"
+                  data-voice-action="add_to_route"
+                  className="w-full"
+                >
+                  Tambah ke rencana rute
+                </LinkButton>
+              )}
+              <a
+                href={`https://www.google.com/maps/dir/?api=1&destination=${data.place.lat},${data.place.lng}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-voice-action="open_google_maps"
+                className="inline-flex min-h-11 w-full items-center justify-center rounded-control border border-line-strong bg-canvas px-4 text-sm font-bold text-ink hover:bg-surface"
+              >
+                Buka arah di Google Maps
+              </a>
+            </div>
           </div>
         </aside>
 
@@ -478,6 +486,6 @@ export function PlaceDetailClient({
           </section>
         </div>
       </div>
-    </div>
+    </PageShell>
   );
 }

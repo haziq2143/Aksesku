@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { signOut } from "next-auth/react";
 import {
   extractWakeWordCommand,
   isLikelyTtsEcho,
@@ -125,6 +126,16 @@ export function executeSharedGlobalVoiceCommand(input: {
     return true;
   }
 
+  if (cmd.action === "signout") {
+    speak(cmd.summaryText, { force: true });
+    void signOut({ callbackUrl: "/" }).catch(() => {
+      speak("Gagal keluar. Periksa koneksi internet lalu coba lagi.", {
+        force: true,
+      });
+    });
+    return true;
+  }
+
   if (cmd.action === "go_back") {
     speak(cmd.summaryText, { force: true });
     router.back();
@@ -219,7 +230,7 @@ export function executeSharedGlobalVoiceCommand(input: {
       speak(cmd.summaryText, { force: true });
     } else {
       speak(
-        "Pemilih profil tersedia di halaman Peta, Rincian Tempat, atau Rencana Rute.",
+        "Pemilih profil tersedia di halaman peta, rincian tempat, atau rencana rute.",
         { force: true }
       );
     }
@@ -239,7 +250,7 @@ export function executeSharedGlobalVoiceCommand(input: {
       // Abaikan
     }
     speak(
-      `Membuka Rencana Rute dan mencari ${cmd.query} untuk ditambahkan.`,
+      `Membuka rencana rute dan mencari ${cmd.query} untuk ditambahkan.`,
       { force: true }
     );
     router.push("/route");
@@ -266,17 +277,17 @@ export function executeSharedGlobalVoiceCommand(input: {
         add_to_route:
           "Buka halaman detail tempat atau pilih satu lokasi di peta untuk menambahkannya ke rute.",
         open_google_maps:
-          "Petunjuk arah Google Maps tersedia di halaman detail tempat atau setelah memilih minimal dua titik di Rencana Rute.",
+          "Petunjuk arah Google Maps tersedia di halaman detail tempat atau setelah memilih minimal dua titik di rencana rute.",
         load_sample_route:
-          "Contoh rute tersedia di halaman Rencana Rute. Ucapkan buka rencana rute terlebih dahulu.",
+          "Contoh rute tersedia di halaman rencana rute. Ucapkan buka rencana rute terlebih dahulu.",
         locate_me:
-          "Tombol lokasi GPS tersedia di halaman Peta. Ucapkan buka peta terlebih dahulu.",
+          "Tombol lokasi GPS tersedia di halaman peta. Ucapkan buka peta terlebih dahulu.",
         toggle_torch:
-          "Kontrol senter hanya tersedia di halaman AR Scanner. Ucapkan buka scanner terlebih dahulu.",
+          "Kontrol senter hanya tersedia di halaman pemindai AR. Ucapkan buka pemindai AR terlebih dahulu.",
         switch_camera:
-          "Kontrol kamera hanya tersedia di halaman AR Scanner. Ucapkan buka scanner terlebih dahulu.",
+          "Kontrol kamera hanya tersedia di halaman pemindai AR. Ucapkan buka pemindai AR terlebih dahulu.",
         analyze_photo:
-          "Tombol Analisis Otomatis tersedia di halaman formulir penilaian checklist.",
+          "Tombol Analisis otomatis tersedia di halaman formulir penilaian checklist.",
         submit_form:
           "Tidak ada formulir yang bisa dikirim di halaman ini.",
       };
@@ -651,7 +662,7 @@ export function GlobalVoiceControl() {
             playVoiceChime("wake");
             setArmedWindow(8000);
             setInterimText(transcript);
-            setStatusText("Interupsi terdeteksi — mendengarkan perintahmu…");
+            setStatusText("Interupsi terdeteksi, mendengarkan perintahmu…");
             if (!isFinal) {
               return;
             }
@@ -683,7 +694,7 @@ export function GlobalVoiceControl() {
               playVoiceChime("confirm");
               setArmedWindow(0);
               const parsed = parseVoiceConciergeCommand(wake.commandText);
-              setStatusText(`“${transcript}” → ${parsed.summaryText}`);
+              setStatusText(`“${transcript}”. ${parsed.summaryText}`);
               handleParsedCommand(parsed);
             } else {
               // Hanya memanggil "Halo AksesKu" -> bunyi chime "ding-dong!" + jendela 8,5 detik
@@ -707,7 +718,7 @@ export function GlobalVoiceControl() {
             playVoiceChime("confirm");
             setArmedWindow(0);
             const parsed = parseVoiceConciergeCommand(transcript);
-            setStatusText(`“${transcript}” → ${parsed.summaryText}`);
+            setStatusText(`“${transcript}”. ${parsed.summaryText}`);
             handleParsedCommand(parsed);
             return;
           }
@@ -830,6 +841,45 @@ export function GlobalVoiceControl() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [isMapPage, toggleStandby]);
 
+  // Sinkronkan status Mode Siaga & Armed ke tombol AI tengah di BottomNavDock
+  useEffect(() => {
+    window.dispatchEvent(
+      new CustomEvent("aksesku:voice-state", {
+        detail: { standbyEnabled, isArmed },
+      })
+    );
+  }, [standbyEnabled, isArmed]);
+
+  // Dengarkan pemicu dari BottomNavDock (tombol AI Suara, Ketik perintah, dan Panduan suara)
+  useEffect(() => {
+    function onTrigger() {
+      handlePrimaryPillClick();
+    }
+    function onToggleText() {
+      setHelpOpen(false);
+      setTextModeOpen((prev) => !prev);
+    }
+    function onToggleHelp() {
+      setTextModeOpen(false);
+      setHelpOpen((prev) => !prev);
+    }
+    function onDismissOverlays() {
+      setTextModeOpen(false);
+      setHelpOpen(false);
+      setStatusText(null);
+    }
+    window.addEventListener("aksesku:voice-trigger", onTrigger);
+    window.addEventListener("aksesku:voice-toggle-text", onToggleText);
+    window.addEventListener("aksesku:voice-toggle-help", onToggleHelp);
+    window.addEventListener("aksesku:voice-dismiss-overlays", onDismissOverlays);
+    return () => {
+      window.removeEventListener("aksesku:voice-trigger", onTrigger);
+      window.removeEventListener("aksesku:voice-toggle-text", onToggleText);
+      window.removeEventListener("aksesku:voice-toggle-help", onToggleHelp);
+      window.removeEventListener("aksesku:voice-dismiss-overlays", onDismissOverlays);
+    };
+  }, [handlePrimaryPillClick]);
+
   function handleTextSubmit(e: React.FormEvent) {
     e.preventDefault();
     const cleaned = textInput.trim();
@@ -838,26 +888,26 @@ export function GlobalVoiceControl() {
     const effective =
       wake.matched && wake.commandText ? wake.commandText : cleaned;
     const parsed = parseVoiceConciergeCommand(effective);
-    setStatusText(`“${cleaned}” → ${parsed.summaryText}`);
+    setStatusText(`“${cleaned}”. ${parsed.summaryText}`);
     setTextInput("");
     setTextModeOpen(false);
     handleParsedCommand(parsed);
   }
 
-  // Pada /map, tampilkan pill ringkas "Halo AksesKu" di kiri bawah (di atas bottom sheet di HP, tengah bawah di desktop)
-  // agar tidak bertabrakan dengan tombol Zoom/GPS di sisi kanan maupun bottom sheet daftar
+  // Pada /map, kapsul AI disembunyikan di < xl (digantikan tombol tengah BottomNavDock),
+  // sementara notifikasi, panduan, dan mode ketik tetap tampil rapi di atas dock/bottom sheet.
   if (isMapPage) {
     return (
       <div
         data-voice-skip="true"
-        className="fixed bottom-[98px] left-3 z-[560] flex max-w-[calc(100vw-5rem)] flex-col items-start gap-2 lg:bottom-4 lg:left-1/2 lg:max-w-[360px] lg:-translate-x-1/2 lg:items-center"
+        className="fixed bottom-[calc(154px+env(safe-area-inset-bottom))] left-3 z-[560] flex max-w-[calc(100vw-1.5rem)] flex-col items-start gap-2 lg:bottom-[86px] lg:left-1/2 lg:w-[min(380px,calc(100vw-2rem))] lg:-translate-x-1/2 lg:items-center xl:bottom-4"
       >
         {(interimText || statusText) && (
           <div
             aria-live="polite"
-            className="flex items-start gap-2 rounded-2xl border border-line-strong/80 bg-surface/95 px-3.5 py-2 text-xs font-bold text-ink shadow-float backdrop-blur-md"
+            className="flex w-full items-start gap-2 rounded-card border border-line bg-surface px-3 py-2 text-xs font-bold text-ink shadow-float"
           >
-            <span className="flex-1 leading-snug">
+            <span className="flex-1 py-2.5 leading-snug">
               {interimText ? `… ${interimText}` : statusText}
             </span>
             <button
@@ -867,14 +917,79 @@ export function GlobalVoiceControl() {
                 setStatusText(null);
               }}
               aria-label="Tutup notifikasi suara"
-              className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-canvas hover:text-ink"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-control text-lg text-ink-muted hover:bg-canvas hover:text-ink"
             >
               ×
             </button>
           </div>
         )}
 
-        <div className="inline-flex items-center gap-1 rounded-pill border border-line-strong/80 bg-surface/95 p-1 shadow-float backdrop-blur-md">
+        {helpOpen && (
+          <div
+            role="region"
+            aria-label="Panduan perintah suara Halo AksesKu"
+            className="w-full space-y-2 rounded-card border border-line bg-surface p-3.5 text-xs text-ink shadow-float"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <p className="font-display text-base font-bold text-ink">
+                Perintah suara &ldquo;Halo AksesKu&rdquo;
+              </p>
+              <button
+                type="button"
+                onClick={() => setHelpOpen(false)}
+                aria-label="Tutup panduan perintah suara"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-control text-lg text-ink-muted hover:bg-canvas hover:text-ink"
+              >
+                ×
+              </button>
+            </div>
+            <ul className="space-y-1 text-xs leading-snug text-ink-muted">
+              <li>
+                <strong className="text-ink">&ldquo;Cari rumah sakit di Cilegon&rdquo;</strong> ·{" "}
+                <strong className="text-ink">&ldquo;Buka rincian&rdquo;</strong> ·{" "}
+                <strong className="text-ink">&ldquo;Lokasi saya&rdquo;</strong>
+              </li>
+              <li>
+                <strong className="text-ink">&ldquo;Ganti profil tunanetra / kursi roda / tuli / lansia&rdquo;</strong>
+              </li>
+              <li>
+                <strong className="text-ink">&ldquo;Buka pemindai / rencana rute / beranda&rdquo;</strong>
+              </li>
+            </ul>
+          </div>
+        )}
+
+        {textModeOpen && (
+          <form
+            onSubmit={handleTextSubmit}
+            className="flex w-full items-center gap-1.5 rounded-card border border-line bg-surface p-2 shadow-float"
+          >
+            <input
+              type="text"
+              value={textInput}
+              onChange={(e) => setTextInput(e.target.value)}
+              placeholder='Ketik perintah, mis. "Cari rumah sakit"'
+              aria-label="Ketik perintah suara global"
+              className="min-h-11 min-w-0 flex-1 rounded-control border border-line-strong bg-canvas px-3 text-base text-ink"
+            />
+            <button
+              type="submit"
+              className="min-h-11 shrink-0 rounded-control bg-primary px-3.5 text-sm font-bold text-white hover:bg-primary-hover"
+            >
+              Kirim
+            </button>
+            <button
+              type="button"
+              onClick={() => setTextModeOpen(false)}
+              aria-label="Tutup kolom ketik perintah"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-control text-lg text-ink-muted hover:bg-canvas hover:text-ink"
+            >
+              ×
+            </button>
+          </form>
+        )}
+
+        <div className="hidden max-w-full items-center gap-1 rounded-card border border-line bg-surface p-1 shadow-float xl:inline-flex">
           <button
             type="button"
             onClick={handlePrimaryPillClick}
@@ -884,9 +999,9 @@ export function GlobalVoiceControl() {
                 ? "Ketuk untuk langsung bicara perintah (atau ucapkan Halo AksesKu)"
                 : 'Aktifkan mode siaga "Halo AksesKu"'
             }
-            className={`inline-flex min-h-10 items-center gap-2 rounded-pill px-3.5 text-xs font-bold transition-colors sm:text-[13px] ${
+            className={`inline-flex min-h-11 items-center gap-2 rounded-control px-3 text-xs font-bold transition-colors sm:px-3.5 sm:text-sm ${
               isArmed
-                ? "bg-amber-500 text-slate-950"
+                ? "bg-focus text-ink"
                 : standbyEnabled
                   ? "bg-score-very text-white"
                   : "bg-primary text-white hover:bg-primary-hover"
@@ -896,15 +1011,15 @@ export function GlobalVoiceControl() {
               {(standbyEnabled || isArmed) && (
                 <span
                   aria-hidden="true"
-                  className={`absolute inline-flex h-full w-full animate-ping rounded-full motion-reduce:animate-none ${
-                    isArmed ? "bg-slate-950/60" : "bg-white/75"
+                  className={`absolute inline-flex h-full w-full rounded-pill ${
+                    isArmed ? "bg-ink/25" : "bg-surface/40"
                   }`}
                 />
               )}
               <span
                 aria-hidden="true"
-                className={`relative inline-flex h-2 w-2 rounded-full ${
-                  isArmed ? "bg-slate-950" : "bg-white"
+                className={`relative inline-flex h-2 w-2 rounded-pill ${
+                  isArmed ? "bg-ink" : "bg-surface"
                 }`}
               />
             </span>
@@ -912,7 +1027,7 @@ export function GlobalVoiceControl() {
               {isArmed
                 ? "Mendengarkan…"
                 : standbyEnabled
-                  ? "Siaga Aktif"
+                  ? "Siaga aktif"
                   : "Halo AksesKu"}
             </span>
             <span className="hidden whitespace-nowrap sm:inline">
@@ -929,7 +1044,7 @@ export function GlobalVoiceControl() {
               onClick={toggleStandby}
               aria-label="Matikan mode siaga Halo AksesKu"
               title="Matikan mode siaga"
-              className="inline-flex h-10 w-9 items-center justify-center rounded-pill text-sm font-bold text-ink-muted hover:bg-canvas hover:text-ink"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-control text-lg font-bold text-ink-muted hover:bg-canvas hover:text-ink"
             >
               ×
             </button>
@@ -942,24 +1057,24 @@ export function GlobalVoiceControl() {
   return (
     <div
       data-voice-skip="true"
-      className="fixed bottom-[calc(0.75rem+env(safe-area-inset-bottom))] right-3 z-[600] flex w-[min(340px,calc(100vw-1.5rem))] flex-col items-end gap-2 sm:bottom-5 sm:right-5"
+      className="fixed bottom-[calc(6.5rem+env(safe-area-inset-bottom))] right-3 z-[560] flex w-[min(360px,calc(100vw-1.5rem))] flex-col items-end gap-2 xl:bottom-5 xl:right-5 xl:w-[min(340px,calc(100vw-1.5rem))]"
     >
       {(interimText || statusText) && (
         <div
           aria-live="polite"
-          className="flex w-full items-start gap-2 rounded-2xl border border-line-strong/80 bg-surface/95 px-3.5 py-2.5 text-xs font-bold text-ink shadow-float backdrop-blur-md"
+          className="flex w-full items-start gap-2 rounded-card border border-line bg-surface px-3 py-2 text-xs font-bold text-ink shadow-float"
         >
           <span
             aria-hidden="true"
-            className={`mt-1 h-2 w-2 shrink-0 rounded-full ${
+            className={`mt-2.5 h-2 w-2 shrink-0 rounded-pill ${
               isArmed
-                ? "bg-amber-500 animate-ping motion-reduce:animate-none"
+                ? "bg-focus"
                 : standbyEnabled
                   ? "bg-score-very"
                   : "bg-primary"
             }`}
           />
-          <span className="flex-1 leading-relaxed">
+          <span className="flex-1 py-2.5 leading-snug">
             {interimText ? `… ${interimText}` : statusText}
           </span>
           <button
@@ -969,7 +1084,7 @@ export function GlobalVoiceControl() {
               setStatusText(null);
             }}
             aria-label="Tutup notifikasi suara"
-            className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-canvas hover:text-ink"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-control text-lg text-ink-muted hover:bg-canvas hover:text-ink"
           >
             ×
           </button>
@@ -980,24 +1095,24 @@ export function GlobalVoiceControl() {
         <div
           role="region"
           aria-label="Panduan perintah suara Halo AksesKu"
-          className="w-full space-y-2 rounded-2xl border border-line-strong/80 bg-surface/98 p-3.5 text-xs text-ink shadow-float backdrop-blur-md"
+          className="w-full space-y-2 rounded-card border border-line bg-surface p-3.5 text-xs text-ink shadow-float"
         >
           <div className="flex items-center justify-between gap-2">
-            <p className="font-display text-sm font-bold text-ink">
-              Perintah Suara &ldquo;Halo AksesKu&rdquo;
+            <p className="font-display text-base font-bold text-ink">
+              Perintah suara &ldquo;Halo AksesKu&rdquo;
             </p>
             <button
               type="button"
               onClick={() => setHelpOpen(false)}
               aria-label="Tutup panduan perintah suara"
-              className="inline-flex h-7 w-7 items-center justify-center rounded-full text-ink-muted hover:bg-canvas hover:text-ink"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-control text-lg text-ink-muted hover:bg-canvas hover:text-ink"
             >
               ×
             </button>
           </div>
-          <ul className="space-y-1 text-[12px] leading-snug text-ink-muted">
+          <ul className="space-y-1 text-xs leading-snug text-ink-muted">
             <li>
-              <strong className="text-ink">&ldquo;Buka peta / scanner / rencana rute / moderasi&rdquo;</strong>
+              <strong className="text-ink">&ldquo;Buka peta / pemindai / rencana rute / moderasi&rdquo;</strong>
             </li>
             <li>
               <strong className="text-ink">&ldquo;Cari rumah sakit di Cilegon&rdquo;</strong> ·{" "}
@@ -1005,7 +1120,7 @@ export function GlobalVoiceControl() {
               <strong className="text-ink">&ldquo;Lokasi saya&rdquo;</strong>
             </li>
             <li>
-              <strong className="text-ink">&ldquo;Nyalain kamera&rdquo;</strong> ·{" "}
+              <strong className="text-ink">&ldquo;Nyalakan kamera&rdquo;</strong> ·{" "}
               <strong className="text-ink">&ldquo;Mode menyeberang&rdquo;</strong> ·{" "}
               <strong className="text-ink">&ldquo;Nyalakan senter&rdquo;</strong>
             </li>
@@ -1024,26 +1139,34 @@ export function GlobalVoiceControl() {
       {textModeOpen && (
         <form
           onSubmit={handleTextSubmit}
-          className="flex w-full gap-1.5 rounded-2xl border border-line-strong/80 bg-surface/95 p-2 shadow-float backdrop-blur-md"
+          className="flex w-full items-center gap-1.5 rounded-card border border-line bg-surface p-2 shadow-float"
         >
           <input
             type="text"
             value={textInput}
             onChange={(e) => setTextInput(e.target.value)}
-            placeholder='Ketik perintah… mis. "Buka peta"'
+            placeholder='Ketik perintah, mis. "Buka peta"'
             aria-label="Ketik perintah suara global"
-            className="min-h-10 min-w-0 flex-1 rounded-xl border border-line-strong bg-canvas px-3 text-xs text-ink"
+            className="min-h-11 min-w-0 flex-1 rounded-control border border-line-strong bg-canvas px-3 text-base text-ink"
           />
           <button
             type="submit"
-            className="min-h-10 shrink-0 rounded-xl bg-primary px-3.5 text-xs font-bold text-white hover:bg-primary-hover"
+            className="min-h-11 shrink-0 rounded-control bg-primary px-3 text-sm font-bold text-white hover:bg-primary-hover"
           >
             Kirim
+          </button>
+          <button
+            type="button"
+            onClick={() => setTextModeOpen(false)}
+            aria-label="Tutup kolom ketik perintah"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-control text-lg text-ink-muted hover:bg-canvas hover:text-ink"
+          >
+            ×
           </button>
         </form>
       )}
 
-      <div className="inline-flex items-center gap-1 rounded-pill border border-line-strong/80 bg-surface/95 p-1.5 shadow-float backdrop-blur-md">
+      <div className="hidden max-w-full items-center gap-1 rounded-card border border-line bg-surface p-1 shadow-float xl:inline-flex">
         <button
           type="button"
           onClick={handlePrimaryPillClick}
@@ -1053,9 +1176,9 @@ export function GlobalVoiceControl() {
               ? "Ketuk untuk langsung bicara perintah (atau ucapkan Halo AksesKu)"
               : 'Aktifkan mode siaga terus-menerus dengan kata panggil "Halo AksesKu" (Alt+M)'
           }
-          className={`inline-flex min-h-11 items-center gap-2 rounded-pill px-3.5 text-xs font-bold transition-colors sm:px-4 sm:text-sm ${
+          className={`inline-flex min-h-11 items-center gap-2 rounded-control px-3 text-xs font-bold transition-colors sm:px-4 sm:text-sm ${
             isArmed
-              ? "bg-amber-500 text-slate-950"
+              ? "bg-focus text-ink"
               : standbyEnabled
                 ? "bg-score-very text-white"
                 : "bg-primary text-white hover:bg-primary-hover"
@@ -1065,14 +1188,14 @@ export function GlobalVoiceControl() {
             <span className="relative flex h-3 w-3 shrink-0 items-center justify-center">
               <span
                 aria-hidden="true"
-                className={`absolute inline-flex h-full w-full animate-ping rounded-full motion-reduce:animate-none ${
-                  isArmed ? "bg-slate-950/60" : "bg-white/75"
+                className={`absolute inline-flex h-full w-full rounded-pill ${
+                  isArmed ? "bg-ink/25" : "bg-surface/40"
                 }`}
               />
               <span
                 aria-hidden="true"
-                className={`relative inline-flex h-2 w-2 rounded-full ${
-                  isArmed ? "bg-slate-950" : "bg-white"
+                className={`relative inline-flex h-2 w-2 rounded-pill ${
+                  isArmed ? "bg-ink" : "bg-surface"
                 }`}
               />
             </span>
@@ -1106,16 +1229,16 @@ export function GlobalVoiceControl() {
             {isArmed
               ? "Mendengarkan…"
               : scannerCameraActive && standbyEnabled
-                ? "Suara AR Aktif"
+                ? "Suara AR aktif"
                 : standbyEnabled
-                  ? "Siaga Aktif"
+                  ? "Siaga aktif"
                   : "Halo AksesKu"}
           </span>
           <span className="hidden whitespace-nowrap sm:inline">
             {isArmed
               ? "Mendengarkan…"
               : scannerCameraActive && standbyEnabled
-                ? "Suara AR Aktif (Ketuk untuk perintah)"
+                ? "Suara AR aktif (ketuk untuk perintah)"
                 : standbyEnabled
                   ? 'Siaga: "Halo AksesKu"'
                   : '"Halo AksesKu"'}
@@ -1128,7 +1251,7 @@ export function GlobalVoiceControl() {
             onClick={toggleStandby}
             aria-label="Matikan mode siaga Halo AksesKu"
             title="Matikan mode siaga"
-            className="inline-flex h-11 w-9 items-center justify-center rounded-pill text-sm font-bold text-ink-muted hover:bg-canvas hover:text-ink"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-control text-lg font-bold text-ink-muted hover:bg-canvas hover:text-ink"
           >
             ×
           </button>
@@ -1143,7 +1266,7 @@ export function GlobalVoiceControl() {
           aria-expanded={textModeOpen}
           aria-label="Ketik perintah suara global"
           title="Ketik perintah suara (alternatif mikrofon)"
-          className={`inline-flex h-11 w-10 items-center justify-center rounded-pill text-xs font-bold transition-colors ${
+          className={`inline-flex h-11 w-11 items-center justify-center rounded-control text-sm font-bold transition-colors ${
             textModeOpen
               ? "bg-primary-tint text-primary"
               : "text-ink-muted hover:bg-canvas hover:text-ink"
@@ -1161,7 +1284,7 @@ export function GlobalVoiceControl() {
           aria-expanded={helpOpen}
           aria-label="Panduan perintah suara Halo AksesKu"
           title="Lihat contoh perintah suara"
-          className={`inline-flex h-11 w-10 items-center justify-center rounded-pill text-sm font-bold transition-colors ${
+          className={`inline-flex h-11 w-11 items-center justify-center rounded-control text-base font-bold transition-colors ${
             helpOpen
               ? "bg-primary-tint text-primary"
               : "text-ink-muted hover:bg-canvas hover:text-ink"

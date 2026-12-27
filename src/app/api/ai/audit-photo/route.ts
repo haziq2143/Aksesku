@@ -19,7 +19,7 @@ export async function POST(request: Request) {
           error: {
             code: "AI_NOT_CONFIGURED",
             message:
-              "GEMINI_API_KEY belum diisi di .env server (jangan lupa restart npm run dev setelah mengisi .env).",
+              "Layanan analisis foto AI belum aktif di server ini. Silakan lanjutkan pengisian checklist secara manual.",
           },
         },
         { status: 503 }
