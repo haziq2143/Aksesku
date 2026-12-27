@@ -170,17 +170,47 @@ export function canViewPlace(
  * Membangun bentuk data detail fasilitas sesuai docs/CONTRACT.md §4.1.
  * Tidak menyertakan field sensitif (email, passwordHash, createdById, catatan privat).
  */
+export type StoredPlaceScoreRecord = {
+  profileCode: "WHEELCHAIR" | "BLIND" | "DEAF" | "ELDERLY";
+  score: number | null;
+  completeness: number;
+  contributorCount: number;
+  updatedAt: Date | string;
+};
+
 export function buildPlaceDetailData(
   place: PlaceRecordForDetail,
   approvedSubmissions: readonly ScoringSubmissionInput[],
   rawProfile?: string | null,
   approvedIssues: readonly ApprovedIssueRecord[] = [],
-  now: Date = new Date()
+  now: Date = new Date(),
+  storedScores: readonly StoredPlaceScoreRecord[] = []
 ): PlaceDetailData {
   const profileApi = normalizeProfileApi(rawProfile);
   const profileCode = PROFILE_API_TO_CODE[profileApi];
   const scored = calculatePlaceScores(approvedSubmissions);
-  const activeProfileScore = scored.profiles[profileCode];
+  const useStoredFallback =
+    approvedSubmissions.length === 0 &&
+    storedScores.some((item) => item.score !== null);
+  const storedByCode = new Map(storedScores.map((item) => [item.profileCode, item]));
+  const activeStored = useStoredFallback ? storedByCode.get(profileCode) ?? null : null;
+  const activeBaseRaw = useStoredFallback
+    ? activeStored?.score ?? null
+    : scored.profiles[profileCode].score;
+  const activeCompleteness = useStoredFallback
+    ? activeStored?.completeness ?? 0
+    : scored.profiles[profileCode].completeness;
+  const activeContributorCount = useStoredFallback
+    ? activeStored?.contributorCount ?? 0
+    : scored.profiles[profileCode].contributorCount;
+  const activeDataLimited = useStoredFallback
+    ? activeCompleteness < 0.4 || activeContributorCount < 2
+    : scored.profiles[profileCode].dataLimited;
+  const activeLastUpdated = useStoredFallback
+    ? activeStored
+      ? new Date(activeStored.updatedAt).toISOString()
+      : null
+    : scored.lastUpdated;
 
   // Saring hanya hambatan sementara yang belum kedaluwarsa
   const validActiveIssues = approvedIssues
@@ -197,7 +227,7 @@ export function buildPlaceDetailData(
 
   const issuePenalty = calculateActiveIssuePenalty(validActiveIssues);
   const adjustedActiveScore = applyIssuePenaltyToScore(
-    activeProfileScore.score,
+    activeBaseRaw,
     issuePenalty
   );
   const adjustedActiveLabel = getScoreLabel(adjustedActiveScore);
@@ -235,27 +265,29 @@ export function buildPlaceDetailData(
     profile: profileApi,
     score: {
       total: adjustedActiveScore,
-      base_total: activeProfileScore.score,
+      base_total: activeBaseRaw,
       issue_penalty: issuePenalty,
       label_key: adjustedActiveLabel.label_key,
       label: adjustedActiveLabel.label,
       color: adjustedActiveLabel.color,
       tint: adjustedActiveLabel.tint,
       icon: adjustedActiveLabel.icon,
-      data_limited: activeProfileScore.dataLimited,
-      contributor_count: activeProfileScore.contributorCount,
-      completeness: activeProfileScore.completeness,
-      last_updated: scored.lastUpdated,
+      data_limited: activeDataLimited,
+      contributor_count: activeContributorCount,
+      completeness: activeCompleteness,
+      last_updated: activeLastUpdated,
     },
     all_scores: PROFILES.map((profile) => {
-      const p = scored.profiles[profile.code];
-      const adjusted = applyIssuePenaltyToScore(p.score, issuePenalty);
+      const baseScore = useStoredFallback
+        ? storedByCode.get(profile.code)?.score ?? null
+        : scored.profiles[profile.code].score;
+      const adjusted = applyIssuePenaltyToScore(baseScore, issuePenalty);
       const token = getScoreLabel(adjusted);
       return {
         profile: profile.apiCode,
         profile_name: profile.name,
         total: adjusted,
-        base_total: p.score,
+        base_total: baseScore,
         label_key: token.label_key,
         label: token.label,
         color: token.color,

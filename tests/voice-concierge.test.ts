@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildVoiceConciergeReply,
+  extractVoiceSearchEntities,
   extractWakeWordCommand,
   isLikelyTtsEcho,
   parseVoiceConciergeCommand,
@@ -50,6 +51,52 @@ describe("Voice-First Concierge NLP parser", () => {
     expect(cmd.category).toBe("pusat-belanja");
     expect(cmd.query.toLowerCase()).toBe("cilegon");
     expect(cmd.preferAccessible).toBe(true);
+  });
+
+  it("mem-filter kata kunci pola 'tolong cariin [tempat] terdekat dari [lokasi]'", () => {
+    const fromLandmark = parseVoiceConciergeCommand(
+      "tolong cariin rumah sakit terdekat dari stasiun cilegon"
+    );
+    expect(fromLandmark.action).toBe("search");
+    expect(fromLandmark.category).toBe("rumah-sakit");
+    expect(fromLandmark.targetPhrase?.toLowerCase()).toBe("rumah sakit");
+    expect(fromLandmark.locationQuery?.toLowerCase()).toBe("stasiun cilegon");
+    expect(fromLandmark.nearUserLocation).toBe(false);
+    expect(fromLandmark.keywords?.length).toBeGreaterThanOrEqual(2);
+
+    const fromMyLocation = parseVoiceConciergeCommand(
+      "tolong cariin rumah sakit terdekat dari lokasi saya"
+    );
+    expect(fromMyLocation.action).toBe("search");
+    expect(fromMyLocation.category).toBe("rumah-sakit");
+    expect(fromMyLocation.nearUserLocation).toBe(true);
+    expect(fromMyLocation.locationQuery).toBeUndefined();
+    expect(fromMyLocation.query).toBe("");
+
+    const fromSini = parseVoiceConciergeCommand(
+      "tolong cariin masjid terdekat dari sini"
+    );
+    expect(fromSini.action).toBe("search");
+    expect(fromSini.category).toBe("tempat-ibadah");
+    expect(fromSini.nearUserLocation).toBe(true);
+    expect(fromSini.query).toBe("");
+
+    const brandNearCategory = parseVoiceConciergeCommand(
+      "tolong cariin indomaret terdekat dari kampus"
+    );
+    expect(brandNearCategory.action).toBe("search");
+    expect(brandNearCategory.category).toBeUndefined();
+    expect(brandNearCategory.targetPhrase?.toLowerCase()).toBe("indomaret");
+    expect(brandNearCategory.locationQuery?.toLowerCase()).toBe("kampus");
+    expect(brandNearCategory.query.toLowerCase()).toBe("indomaret");
+
+    const rsudWithProfile = extractVoiceSearchEntities(
+      "tolong cariin RSUD terdekat dari saya buat kursi roda"
+    );
+    expect(rsudWithProfile.category).toBe("rumah-sakit");
+    expect(rsudWithProfile.profile).toBe("wheelchair");
+    expect(rsudWithProfile.nearUserLocation).toBe(true);
+    expect(rsudWithProfile.query).toBe("");
   });
 
   it("mendeteksi profil tunanetra & kategori rumah sakit", () => {

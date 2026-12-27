@@ -7,6 +7,7 @@ import {
   canViewPlace,
   type ApprovedIssueRecord,
   type PlaceDetailData,
+  type StoredPlaceScoreRecord,
 } from "./detail-mapper";
 
 export type {
@@ -96,6 +97,19 @@ export async function getPlaceDetail(
             createdAt: true,
           },
         },
+        scores: {
+          select: {
+            score: true,
+            completeness: true,
+            contributorCount: true,
+            updatedAt: true,
+            profile: {
+              select: {
+                code: true,
+              },
+            },
+          },
+        },
       },
     }),
     getCurrentUser().catch(() => null),
@@ -139,11 +153,20 @@ export async function getPlaceDetail(
     })
   );
 
+  const storedScores: StoredPlaceScoreRecord[] = place.scores.map((s) => ({
+    profileCode: s.profile.code,
+    score: s.score,
+    completeness: s.completeness,
+    contributorCount: s.contributorCount,
+    updatedAt: s.updatedAt,
+  }));
+
   return buildPlaceDetailData(
     place,
     approvedSubmissions,
     rawProfile,
     approvedIssues,
-    now
+    now,
+    storedScores
   );
 }
