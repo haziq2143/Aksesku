@@ -841,6 +841,45 @@ export function GlobalVoiceControl() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [isMapPage, toggleStandby]);
 
+  // Sinkronkan status Mode Siaga & Armed ke tombol AI tengah di BottomNavDock
+  useEffect(() => {
+    window.dispatchEvent(
+      new CustomEvent("aksesku:voice-state", {
+        detail: { standbyEnabled, isArmed },
+      })
+    );
+  }, [standbyEnabled, isArmed]);
+
+  // Dengarkan pemicu dari BottomNavDock (tombol AI Suara, Ketik perintah, dan Panduan suara)
+  useEffect(() => {
+    function onTrigger() {
+      handlePrimaryPillClick();
+    }
+    function onToggleText() {
+      setHelpOpen(false);
+      setTextModeOpen((prev) => !prev);
+    }
+    function onToggleHelp() {
+      setTextModeOpen(false);
+      setHelpOpen((prev) => !prev);
+    }
+    function onDismissOverlays() {
+      setTextModeOpen(false);
+      setHelpOpen(false);
+      setStatusText(null);
+    }
+    window.addEventListener("aksesku:voice-trigger", onTrigger);
+    window.addEventListener("aksesku:voice-toggle-text", onToggleText);
+    window.addEventListener("aksesku:voice-toggle-help", onToggleHelp);
+    window.addEventListener("aksesku:voice-dismiss-overlays", onDismissOverlays);
+    return () => {
+      window.removeEventListener("aksesku:voice-trigger", onTrigger);
+      window.removeEventListener("aksesku:voice-toggle-text", onToggleText);
+      window.removeEventListener("aksesku:voice-toggle-help", onToggleHelp);
+      window.removeEventListener("aksesku:voice-dismiss-overlays", onDismissOverlays);
+    };
+  }, [handlePrimaryPillClick]);
+
   function handleTextSubmit(e: React.FormEvent) {
     e.preventDefault();
     const cleaned = textInput.trim();
@@ -855,13 +894,13 @@ export function GlobalVoiceControl() {
     handleParsedCommand(parsed);
   }
 
-  // Pada /map, tampilkan kontrol ringkas "Halo AksesKu" di kiri bawah
-  // agar tidak bertabrakan dengan tombol Zoom/GPS di sisi kanan maupun bottom sheet daftar.
+  // Pada /map, kapsul AI disembunyikan di < xl (digantikan tombol tengah BottomNavDock),
+  // sementara notifikasi, panduan, dan mode ketik tetap tampil rapi di atas dock/bottom sheet.
   if (isMapPage) {
     return (
       <div
         data-voice-skip="true"
-        className="fixed bottom-[calc(98px+env(safe-area-inset-bottom))] left-3 z-[560] flex max-w-[calc(100vw-5rem)] flex-col items-start gap-2 lg:bottom-4 lg:left-1/2 lg:max-w-[380px] lg:-translate-x-1/2 lg:items-center"
+        className="fixed bottom-[calc(154px+env(safe-area-inset-bottom))] left-3 z-[560] flex max-w-[calc(100vw-1.5rem)] flex-col items-start gap-2 lg:bottom-[86px] lg:left-1/2 lg:w-[min(380px,calc(100vw-2rem))] lg:-translate-x-1/2 lg:items-center xl:bottom-4"
       >
         {(interimText || statusText) && (
           <div
@@ -885,7 +924,72 @@ export function GlobalVoiceControl() {
           </div>
         )}
 
-        <div className="inline-flex max-w-full items-center gap-1 rounded-card border border-line bg-surface p-1 shadow-float">
+        {helpOpen && (
+          <div
+            role="region"
+            aria-label="Panduan perintah suara Halo AksesKu"
+            className="w-full space-y-2 rounded-card border border-line bg-surface p-3.5 text-xs text-ink shadow-float"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <p className="font-display text-base font-bold text-ink">
+                Perintah suara &ldquo;Halo AksesKu&rdquo;
+              </p>
+              <button
+                type="button"
+                onClick={() => setHelpOpen(false)}
+                aria-label="Tutup panduan perintah suara"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-control text-lg text-ink-muted hover:bg-canvas hover:text-ink"
+              >
+                ×
+              </button>
+            </div>
+            <ul className="space-y-1 text-xs leading-snug text-ink-muted">
+              <li>
+                <strong className="text-ink">&ldquo;Cari rumah sakit di Cilegon&rdquo;</strong> ·{" "}
+                <strong className="text-ink">&ldquo;Buka rincian&rdquo;</strong> ·{" "}
+                <strong className="text-ink">&ldquo;Lokasi saya&rdquo;</strong>
+              </li>
+              <li>
+                <strong className="text-ink">&ldquo;Ganti profil tunanetra / kursi roda / tuli / lansia&rdquo;</strong>
+              </li>
+              <li>
+                <strong className="text-ink">&ldquo;Buka pemindai / rencana rute / beranda&rdquo;</strong>
+              </li>
+            </ul>
+          </div>
+        )}
+
+        {textModeOpen && (
+          <form
+            onSubmit={handleTextSubmit}
+            className="flex w-full items-center gap-1.5 rounded-card border border-line bg-surface p-2 shadow-float"
+          >
+            <input
+              type="text"
+              value={textInput}
+              onChange={(e) => setTextInput(e.target.value)}
+              placeholder='Ketik perintah, mis. "Cari rumah sakit"'
+              aria-label="Ketik perintah suara global"
+              className="min-h-11 min-w-0 flex-1 rounded-control border border-line-strong bg-canvas px-3 text-base text-ink"
+            />
+            <button
+              type="submit"
+              className="min-h-11 shrink-0 rounded-control bg-primary px-3.5 text-sm font-bold text-white hover:bg-primary-hover"
+            >
+              Kirim
+            </button>
+            <button
+              type="button"
+              onClick={() => setTextModeOpen(false)}
+              aria-label="Tutup kolom ketik perintah"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-control text-lg text-ink-muted hover:bg-canvas hover:text-ink"
+            >
+              ×
+            </button>
+          </form>
+        )}
+
+        <div className="hidden max-w-full items-center gap-1 rounded-card border border-line bg-surface p-1 shadow-float xl:inline-flex">
           <button
             type="button"
             onClick={handlePrimaryPillClick}
@@ -953,7 +1057,7 @@ export function GlobalVoiceControl() {
   return (
     <div
       data-voice-skip="true"
-      className="fixed bottom-[calc(0.75rem+env(safe-area-inset-bottom))] right-3 z-[600] flex w-[min(340px,calc(100vw-1.5rem))] flex-col items-end gap-2 sm:bottom-5 sm:right-5"
+      className="fixed bottom-[calc(6.5rem+env(safe-area-inset-bottom))] right-3 z-[560] flex w-[min(360px,calc(100vw-1.5rem))] flex-col items-end gap-2 xl:bottom-5 xl:right-5 xl:w-[min(340px,calc(100vw-1.5rem))]"
     >
       {(interimText || statusText) && (
         <div
@@ -1047,14 +1151,22 @@ export function GlobalVoiceControl() {
           />
           <button
             type="submit"
-            className="min-h-11 shrink-0 rounded-control bg-primary px-3.5 text-sm font-bold text-white hover:bg-primary-hover"
+            className="min-h-11 shrink-0 rounded-control bg-primary px-3 text-sm font-bold text-white hover:bg-primary-hover"
           >
             Kirim
+          </button>
+          <button
+            type="button"
+            onClick={() => setTextModeOpen(false)}
+            aria-label="Tutup kolom ketik perintah"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-control text-lg text-ink-muted hover:bg-canvas hover:text-ink"
+          >
+            ×
           </button>
         </form>
       )}
 
-      <div className="inline-flex max-w-full items-center gap-1 rounded-card border border-line bg-surface p-1 shadow-float">
+      <div className="hidden max-w-full items-center gap-1 rounded-card border border-line bg-surface p-1 shadow-float xl:inline-flex">
         <button
           type="button"
           onClick={handlePrimaryPillClick}

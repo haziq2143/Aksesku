@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
 import { AksesKuLogo } from "@/components/brand/AksesKuLogo";
 import { VoiceToggleButton } from "@/components/a11y/VoiceToggleButton";
 import { SignOutButton } from "@/components/auth/SignOutButton";
@@ -19,7 +18,6 @@ type SiteHeaderProps = {
 
 export function SiteHeader({ user }: SiteHeaderProps) {
   const pathname = usePathname();
-  const [menuOpen, setMenuOpen] = useState(false);
 
   if (pathname === "/login" || pathname === "/register") {
     return null;
@@ -98,7 +96,7 @@ export function SiteHeader({ user }: SiteHeaderProps) {
           </nav>
         </div>
 
-        {/* Aksi akun + tombol suara + tombol menu ponsel */}
+        {/* Aksi akun + tombol suara (menu ponsel ditangani oleh BottomNavDock) */}
         <div className="flex items-center gap-2">
           <VoiceToggleButton compact />
           {user ? (
@@ -143,103 +141,8 @@ export function SiteHeader({ user }: SiteHeaderProps) {
               </Link>
             </div>
           )}
-
-          <button
-            type="button"
-            aria-expanded={menuOpen}
-            aria-controls="mobile-nav"
-            aria-label={menuOpen ? "Tutup menu navigasi" : "Buka menu navigasi"}
-            onClick={() => setMenuOpen((prev) => !prev)}
-            className="inline-flex h-11 w-11 items-center justify-center rounded-control border border-line-strong bg-surface text-ink hover:bg-canvas xl:hidden"
-          >
-            {menuOpen ? (
-              <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                <path
-                  d="M4.5 4.5l11 11M15.5 4.5l-11 11"
-                  stroke="currentColor"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                />
-              </svg>
-            ) : (
-              <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                <path
-                  d="M3 5.5h14M3 10h14M3 14.5h14"
-                  stroke="currentColor"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                />
-              </svg>
-            )}
-          </button>
         </div>
       </div>
-
-      {/* Menu ponsel */}
-      {menuOpen && (
-        <nav
-          id="mobile-nav"
-          aria-label="Navigasi utama ponsel"
-          className="border-t border-line bg-surface px-4 py-3 shadow-float xl:hidden"
-        >
-          <ul className="flex flex-col gap-1">
-            {navItems.map((item) => {
-              const active = isActive(item.href);
-              return (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    aria-current={active ? "page" : undefined}
-                    onClick={() => setMenuOpen(false)}
-                    className={`flex min-h-12 items-center rounded-control px-3.5 text-base font-bold ${
-                      active
-                        ? "border-l-4 border-primary bg-primary-tint text-primary"
-                        : "text-ink hover:bg-canvas"
-                    }`}
-                  >
-                    {item.label}
-                  </Link>
-                </li>
-              );
-            })}
-            {!user ? (
-              <>
-                <li className="mt-2 border-t border-line pt-2">
-                  <Link
-                    href="/register"
-                    onClick={() => setMenuOpen(false)}
-                    className="flex min-h-12 items-center rounded-control border border-primary px-3.5 text-base font-bold text-primary hover:bg-primary-tint"
-                  >
-                    Daftar
-                  </Link>
-                </li>
-              </>
-            ) : (
-              <>
-                <li className="mt-2 border-t border-line pt-2">
-                  <div className="flex items-center gap-2 px-3.5 pb-1.5">
-                    <span
-                      aria-hidden="true"
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-control bg-primary text-xs font-bold text-white"
-                    >
-                      {initials}
-                    </span>
-                    <span className="truncate text-sm font-bold text-ink">
-                      {user.name || "Kontributor"}
-                    </span>
-                  </div>
-                  <SignOutButton
-                    userName={user.name}
-                    className="flex min-h-12 w-full items-center rounded-control border border-line-strong px-3.5 text-left text-base font-bold text-ink"
-                  >
-                    Keluar
-                  </SignOutButton>
-                </li>
-              </>
-            )}
-          </ul>
-        </nav>
-      )}
     </header>
   );
 }

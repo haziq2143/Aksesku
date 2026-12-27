@@ -17,7 +17,7 @@ export function SiteFooter({ isDev }: { isDev: boolean }) {
   }
 
   return (
-    <footer className="border-t border-line bg-surface text-sm text-ink-muted">
+    <footer className="border-t border-line bg-surface pb-[calc(5.25rem+env(safe-area-inset-bottom))] text-sm text-ink-muted xl:pb-0">
       <div className="mx-auto flex max-w-[1440px] flex-col gap-2 px-4 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <p className="max-w-prose">
           <strong className="text-ink">AksesKu</strong>: skor berasal dari

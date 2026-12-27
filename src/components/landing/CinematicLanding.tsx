@@ -489,7 +489,7 @@ export function CinematicLanding({ user }: CinematicLandingProps) {
         </div>
       </section>
 
-      <section className="bg-primary px-5 sm:px-8">
+      <section className="bg-primary px-5 pb-[calc(4.75rem+env(safe-area-inset-bottom))] sm:px-8 xl:pb-0">
         <div data-reveal className="aksesku-reveal mx-auto flex min-h-[420px] max-w-[1180px] flex-col items-center justify-center px-5 py-16 text-center text-white lg:py-24">
           <h2 className="max-w-3xl font-display text-2xl font-bold leading-tight sm:text-score">
             Bantu petakan akses fasilitas publik.

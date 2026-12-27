@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Atkinson_Hyperlegible, Bricolage_Grotesque } from "next/font/google";
 import { getCurrentUser } from "@/server/auth";
 import { SiteHeader, type HeaderUser } from "@/components/layout/SiteHeader";
+import { BottomNavDock } from "@/components/layout/BottomNavDock";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { VoiceGuideProvider } from "@/components/a11y/VoiceGuideProvider";
 import { GlobalVoiceControl } from "@/components/a11y/GlobalVoiceControl";
@@ -61,6 +62,7 @@ export default async function RootLayout({
             {children}
           </main>
           <SiteFooter isDev={process.env.NODE_ENV === "development"} />
+          <BottomNavDock user={user} />
           <GlobalVoiceControl />
         </VoiceGuideProvider>
       </body>

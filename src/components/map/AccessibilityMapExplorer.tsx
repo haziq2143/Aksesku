@@ -733,10 +733,10 @@ export function AccessibilityMapExplorer({
       ? "h-[72px]"
       : sheetState === "half"
         ? "h-[50dvh]"
-        : "h-[min(84dvh,calc(100dvh-76px))]";
+        : "h-[min(78dvh,calc(100dvh-var(--header-height-mobile)-76px-env(safe-area-inset-bottom)))]";
 
   return (
-    <div className="relative flex h-[calc(100dvh-var(--header-height-mobile))] w-full flex-col overflow-hidden bg-canvas lg:h-screen lg:flex-row">
+    <div className="relative flex h-[calc(100dvh-var(--header-height-mobile)-68px-env(safe-area-inset-bottom))] w-full flex-col overflow-hidden bg-canvas lg:h-[calc(100dvh-68px-env(safe-area-inset-bottom))] lg:flex-row xl:h-screen">
       <h1 className="sr-only lg:hidden">Fasilitas publik</h1>
       {/* ====================================================================
           ZONA 1 — RAIL NAVIGASI & PROFIL KIRI (244px, khusus desktop)
@@ -1398,9 +1398,9 @@ export function AccessibilityMapExplorer({
           </div>
         </div>
 
-        {/* BOTTOM SHEET PONSEL (kontrol terpisah: Buka, Perbesar/Perkecil, dan Tutup langsung) */}
+        {/* BOTTOM SHEET PONSEL (diangkat tepat di atas BottomNavDock) */}
         <div
-          className={`fixed inset-x-0 bottom-0 z-[500] flex flex-col rounded-t-sheet border-t border-line bg-surface shadow-sheet transition-[height] duration-200 lg:hidden ${sheetHeightClass}`}
+          className={`fixed inset-x-0 bottom-[calc(68px+env(safe-area-inset-bottom))] z-[500] flex flex-col rounded-t-sheet border-t border-line bg-surface shadow-sheet transition-[height] duration-200 lg:hidden ${sheetHeightClass}`}
         >
           {selectedPlace ? (
             <div className="flex h-full flex-col overflow-hidden rounded-t-sheet">
