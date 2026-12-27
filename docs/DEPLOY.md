@@ -10,14 +10,16 @@ Atur di **Vercel Project Settings → Environment Variables** (Production dan Pr
 
 | Variabel | Wajib | Keterangan |
 |---|---|---|
-| `DATABASE_URL` | Ya | Connection string PostgreSQL untuk runtime (gunakan pooled connection untuk serverless). |
-| `DIRECT_URL` | Opsional* | Catatan: `prisma/schema.prisma` saat ini hanya membaca `DATABASE_URL`. Jika provider memerlukan koneksi langsung untuk migrasi, tambahkan `directUrl = env("DIRECT_URL")` pada schema terlebih dahulu atau jalankan migrasi dengan `DATABASE_URL` langsung. |
+| `DATABASE_URL` | Ya | Connection string PostgreSQL untuk runtime. Untuk Neon/serverless, pakai pooled connection (host berakhiran `-pooler`) dan tambahkan `?pgbouncer=true` (mis. `...?sslmode=require&pgbouncer=true`). |
+| `DIRECT_URL` | Ya | Connection string langsung tanpa pooler untuk `prisma migrate`. `prisma/schema.prisma` sudah memakai `directUrl = env("DIRECT_URL")`. Untuk Neon, nilainya sama dengan `DATABASE_URL_UNPOOLED` (host tanpa `-pooler`); untuk PostgreSQL lokal, samakan dengan `DATABASE_URL`. |
 | `AUTH_SECRET` | Ya | Kunci acak minimal 32 byte untuk Auth.js. **Wajib berbeda antara lokal dan produksi.** |
 | `AUTH_URL` | Produksi (disarankan) | URL kanonis aplikasi produksi, mis. `https://<domain-produksi>`. `src/auth.config.ts` juga menyetel `trustHost: true` untuk Vercel/reverse proxy, sehingga local `next start` tidak gagal `UntrustedHost`. |
 | `SEED_ADMIN_EMAIL` | Saat seed | Email akun admin awal untuk `npm run db:seed` (jangan pakai data pribadi sensitif). |
 | `SEED_ADMIN_PASSWORD` | Saat seed | Password kuat untuk akun admin awal; divalidasi sama dengan registrasi: 8–128 karakter dan **≤ 72 byte UTF-8** (gunakan ASCII/lebih pendek agar tidak ditolak bcrypt). |
 
 `prisma/seed.ts` memvalidasi kredensial admin dengan `registerUserSchema`; bila kedua variabel seed tersedia akun di-upsert idempotent berdasarkan email, bila tidak tersedia seed admin dilewati. Ganti password admin awal setelah login pertama. Jangan menjalankan `npm run db:seed:demo` terhadap produksi.
+
+Untuk **Neon**: ambil `DATABASE_URL` (pooled) dan `DATABASE_URL_UNPOOLED` (direct) dari dashboard Neon atau `neon env pull`; isi `DIRECT_URL` dengan nilai `DATABASE_URL_UNPOOLED`, lalu tambahkan `&pgbouncer=true` pada `DATABASE_URL`. `npx prisma migrate deploy` otomatis memakai `DIRECT_URL`. Script bulk seperti `db:import-seed` sebaiknya dijalankan dengan `DATABASE_URL` diarahkan sementara ke string direct/unpooled karena `PrismaClient` runtime membaca `DATABASE_URL`, bukan `directUrl`.
 
 ---
 
@@ -56,7 +58,7 @@ Jalankan dari mesin yang memiliki akses jaringan ke database produksi dengan `DA
    ```bash
    npx prisma migrate deploy
    ```
-   Verifikasi di `pg_indexes`/`information_schema`: `Submission_userId_placeId_active_key`, `Place_osmType_osmId_key`, `Place_name_trgm_idx`, dan tabel `OsmImportBatch`. Bila database lama memiliki lebih dari satu submission aktif untuk `(userId, placeId)` yang sama, migrasi akan menolak membuat indeks — selesaikan data duplikat tersebut manual sebelum deploy. Migrasi OSM menjalankan `CREATE EXTENSION IF NOT EXISTS pg_trgm` (butuh izin ekstensi; bila role migrasi tidak diizinkan, minta admin DB memasang ekstensi lebih dulu) dan membuat index; ini belum diuji di PostgreSQL terkelola produksi. Jalankan saat trafik rendah karena pembuatan index menahan penulisan tabel `Place`.
+   Verifikasi di `pg_indexes`/`information_schema`: `Submission_userId_placeId_active_key`, `Place_osmType_osmId_key`, `Place_name_trgm_idx`, dan tabel `OsmImportBatch`. Bila database lama memiliki lebih dari satu submission aktif untuk `(userId, placeId)` yang sama, migrasi akan menolak membuat indeks — selesaikan data duplikat tersebut manual sebelum deploy. Migrasi OSM menjalankan `CREATE EXTENSION IF NOT EXISTS pg_trgm` (butuh izin ekstensi; di Neon role pemilik database dapat menjalankannya langsung, bila role migrasi tidak diizinkan minta admin DB memasang ekstensi lebih dulu) dan membuat index; ini belum diuji di PostgreSQL terkelola produksi. Jalankan saat trafik rendah karena pembuatan index menahan penulisan tabel `Place`.
 2. **Seed inti** (kategori, 4 profil, 17 kriteria, bobot profil, admin awal — idempotent):
    ```bash
    npm run db:seed
