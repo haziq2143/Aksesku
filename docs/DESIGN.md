@@ -89,8 +89,9 @@ Panjang baris teks isi maksimal 70 karakter (`max-w-prose`). Rata kiri untuk sem
 ### 2.5 Jarak, bentuk, bayangan
 
 - **Jarak:** kelipatan 4px (`4, 8, 12, 16, 24, 32, 48`). Jarak antar-kelompok form 24px, antar-item dalam kelompok 12px.
-- **Radius bertingkat:** `6px` kontrol (input, tombol kecil), `12px` panel dan kartu hasil, `20px` sudut atas bottom sheet, `9999px` hanya untuk pill status dan pemilih profil.
-- **Bayangan:** hanya dua. `shadow-float` (panel dan popup yang melayang di atas peta: `0 8px 24px rgba(16,34,43,.18)`) dan `shadow-sheet` (bottom sheet: `0 -6px 20px rgba(16,34,43,.16)`). Kartu di dalam daftar tidak punya bayangan; dipisah garis `--line`.
+- **Radius bertingkat (Civic Material You):** `10px` kontrol (input, tombol), `16px` panel dan kartu hasil, `24px` sudut atas bottom sheet dan dialog, `9999px` untuk pill status, tab navigasi aktif, dan chip pemilih profil.
+- **Bayangan:** tiga tingkat lembut. `shadow-card` (kartu utama di atas `--canvas`: `0 1px 2px rgba(16,34,43,.04), 0 4px 12px rgba(16,34,43,.05)`), `shadow-float` (panel dan popup yang melayang di atas peta: `0 4px 14px rgba(16,34,43,.08), 0 12px 32px rgba(16,34,43,.14)`), dan `shadow-sheet` (bottom sheet: `0 -8px 24px rgba(16,34,43,.12)`).
+- **Frosted glass terkendali:** efek kaca buram (`rgba(255,255,255,0.91)` + `backdrop-filter: blur(14px)`) hanya digunakan pada panel yang **melayang di atas peta** (inspector, legenda, bar pencarian mobile, popover `Lainnya`). Formulir panjang dan tabel tetap solid 100% agar keterbacaan maksimal.
 - **Tinggi header:** `--header-height-mobile: 56px` untuk layar < 1024px dan `--header-height-desktop: 72px` untuk layar >= 1024px. Header lengket, header pendarat, dan perhitungan tinggi peta memakai token ini.
 - **Target sentuh:** minimal 44x44px, termasuk ikon penutup panel dan marker.
 

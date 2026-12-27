@@ -40,15 +40,18 @@
 }
 
 @theme {
-  /* Radius bertingkat */
-  --radius-control: 6px;
-  --radius-card: 12px;
-  --radius-sheet: 20px;
+  /* Radius bertingkat — Civic Material You */
+  --radius-control: 10px;
+  --radius-card: 16px;
+  --radius-sheet: 24px;
   --radius-pill: 9999px;
 
-  /* Bayangan (khusus elemen melayang & bottom sheet) */
-  --shadow-float: 0 8px 24px rgba(16, 34, 43, 0.18);
-  --shadow-sheet: 0 -6px 20px rgba(16, 34, 43, 0.16);
+  /* Bayangan lembut berlapis (tonal elevation + overlay peta) */
+  --shadow-card: 0 1px 2px rgba(16, 34, 43, 0.04),
+    0 4px 12px rgba(16, 34, 43, 0.05);
+  --shadow-float: 0 4px 14px rgba(16, 34, 43, 0.08),
+    0 12px 32px rgba(16, 34, 43, 0.14);
+  --shadow-sheet: 0 -8px 24px rgba(16, 34, 43, 0.12);
 }
 
 @theme inline {
@@ -382,14 +385,23 @@ h3,
   transform: scale(1.1);
 }
 
-/* Frosted civic glass khusus elemen yang MELAYANG di atas peta (R-10 dose cap).
- * Tetap 90% opaque putih agar teks #10222B menjaga kontras tinggi (>= 13:1). */
+/* Frosted civic glass khusus elemen yang MELAYANG di atas peta.
+ * Tetap 91% opaque putih + garis kilau tipis agar teks #10222B menjaga kontras (>= 13:1). */
 .aksesku-glass-float {
-  background-color: rgba(255, 255, 255, 0.9);
-  border-color: rgba(201, 214, 219, 0.92);
-  box-shadow: var(--shadow-float);
-  -webkit-backdrop-filter: blur(12px) saturate(1.12);
-  backdrop-filter: blur(12px) saturate(1.12);
+  background-color: rgba(255, 255, 255, 0.91);
+  border-color: rgba(201, 214, 219, 0.85);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.88),
+    var(--shadow-float);
+  -webkit-backdrop-filter: blur(14px) saturate(1.16);
+  backdrop-filter: blur(14px) saturate(1.16);
+}
+
+/* Permukaan kartu tonal lembut (Civic Material You) */
+.aksesku-surface-card {
+  background-color: var(--surface);
+  border: 1px solid rgba(201, 214, 219, 0.82);
+  box-shadow: var(--shadow-card);
 }
 
 /* Gerak halus bermakna (hanya aktif bila pengguna tidak meminta reduced motion). */

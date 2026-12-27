@@ -15,7 +15,7 @@ import {
 import type { MapPlaceMarker } from "@/components/map/LeafletMapCanvas";
 import type { HeaderUser } from "@/components/layout/SiteHeader";
 import { CategoryIcon } from "@/components/map/CategoryIcon";
-import { LinkButton, ProfileIcon } from "@/components/ui";
+import { ChevronRightIcon, LinkButton, ProfileIcon } from "@/components/ui";
 
 const LeafletMapCanvas = dynamic(
   () =>
@@ -128,6 +128,21 @@ export function CinematicLanding({ user }: CinematicLandingProps) {
   const selectedPlace =
     places.find((place) => place.id === selectedId) ?? places[0] ?? null;
 
+  function handleJumpToProfile() {
+    const target = document.getElementById("landing-profile-select");
+    if (!target) return;
+    const reduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    target.scrollIntoView({
+      behavior: reduced ? "auto" : "smooth",
+      block: "center",
+    });
+    window.setTimeout(() => {
+      target.focus({ preventScroll: true });
+    }, reduced ? 0 : 280);
+  }
+
   return (
     <div className="min-h-screen overflow-hidden bg-canvas text-ink">
           <section className="px-4 pb-8 pt-10 text-center sm:px-8 sm:pt-12">
@@ -139,7 +154,7 @@ export function CinematicLanding({ user }: CinematicLandingProps) {
               tunanetra, tuli, atau lansia langsung dari satu peta.
             </p>
 
-            <div className="aksesku-rise aksesku-delay-2 mx-auto mt-8 flex max-w-[820px] flex-col gap-2 rounded-card border border-line bg-surface p-2 shadow-float sm:flex-row sm:items-center">
+            <div className="aksesku-rise aksesku-delay-2 mx-auto mt-8 flex max-w-[820px] flex-col gap-2 rounded-[20px] border border-line/80 bg-surface p-2 shadow-float sm:flex-row sm:items-center">
               <div className="relative flex-1 border-b border-line text-left sm:border-b-0 sm:border-r">
                 <label htmlFor="landing-profile-select" className="sr-only">
                   Profil kebutuhan
@@ -211,7 +226,7 @@ export function CinematicLanding({ user }: CinematicLandingProps) {
               </div>
               <Link
                 href={mapHref}
-                className="inline-flex min-h-12 items-center justify-center rounded-control bg-primary px-5 text-base font-bold text-white hover:bg-primary-hover sm:min-w-32"
+                className="aksesku-press inline-flex min-h-12 items-center justify-center rounded-[14px] bg-primary px-5 text-base font-bold text-white shadow-xs hover:bg-primary-hover sm:min-w-32"
               >
                 Cari fasilitas
               </Link>
@@ -221,7 +236,7 @@ export function CinematicLanding({ user }: CinematicLandingProps) {
             <div className="aksesku-rise aksesku-delay-3 mx-auto mt-5 flex max-w-[820px] flex-wrap items-center justify-center gap-2">
               <Link
                 href={`/scanner?profile=${profile}`}
-                className="inline-flex min-h-11 items-center gap-2 rounded-control border border-line-strong bg-surface px-4 text-sm font-bold text-ink transition-colors hover:border-primary hover:bg-primary-tint hover:text-primary"
+                className="aksesku-press inline-flex min-h-11 items-center gap-2 rounded-pill border border-line/80 bg-surface px-4 text-sm font-bold text-ink shadow-[var(--shadow-card)] transition-colors hover:border-primary hover:bg-primary-tint hover:text-primary"
               >
                 <span
                   aria-hidden="true"
@@ -231,13 +246,13 @@ export function CinematicLanding({ user }: CinematicLandingProps) {
               </Link>
               <Link
                 href={`/route?profile=${profile}`}
-                className="inline-flex min-h-11 items-center gap-2 rounded-control border border-line-strong bg-surface px-4 text-sm font-bold text-ink transition-colors hover:border-primary hover:bg-primary-tint hover:text-primary"
+                className="aksesku-press inline-flex min-h-11 items-center gap-2 rounded-pill border border-line/80 bg-surface px-4 text-sm font-bold text-ink shadow-[var(--shadow-card)] transition-colors hover:border-primary hover:bg-primary-tint hover:text-primary"
               >
                 <span>Rencana rute multi-titik</span>
               </Link>
               <Link
                 href={`/map?profile=${profile}`}
-                className="inline-flex min-h-11 items-center gap-2 rounded-control border border-line-strong bg-surface px-4 text-sm font-bold text-ink transition-colors hover:border-primary hover:bg-primary-tint hover:text-primary"
+                className="aksesku-press inline-flex min-h-11 items-center gap-2 rounded-pill border border-line/80 bg-surface px-4 text-sm font-bold text-ink shadow-[var(--shadow-card)] transition-colors hover:border-primary hover:bg-primary-tint hover:text-primary"
               >
                 <span>Peta dan zona rawan</span>
               </Link>
@@ -275,16 +290,16 @@ export function CinematicLanding({ user }: CinematicLandingProps) {
                 </p>
               </div>
 
-              <div className="aksesku-glass-float mt-3 grid grid-cols-2 gap-1 rounded-card border p-1.5 sm:grid-cols-4 lg:absolute lg:bottom-4 lg:left-1/2 lg:z-20 lg:mt-0 lg:flex lg:-translate-x-1/2">
+              <div className="aksesku-glass-float mt-3 grid grid-cols-2 gap-1 rounded-[18px] border p-1.5 sm:grid-cols-4 lg:absolute lg:bottom-4 lg:left-1/2 lg:z-20 lg:mt-0 lg:flex lg:-translate-x-1/2 lg:rounded-pill">
                 {PROFILES.map((item) => (
                   <button
                     key={item.apiCode}
                     type="button"
                     onClick={() => setProfile(item.apiCode)}
                     aria-pressed={profile === item.apiCode}
-                    className={`aksesku-press min-h-11 whitespace-nowrap rounded-control px-3 text-sm font-bold ${
+                    className={`aksesku-press min-h-11 whitespace-nowrap rounded-pill px-4 text-sm font-bold ${
                       profile === item.apiCode
-                        ? "bg-primary text-white"
+                        ? "bg-primary text-white shadow-xs"
                         : "text-ink hover:bg-primary-tint"
                     }`}
                   >
@@ -400,23 +415,78 @@ export function CinematicLanding({ user }: CinematicLandingProps) {
             </div>
 
             <div className="grid gap-4">
-              {[
-                ["Pilih profil", "Ganti profil untuk melihat bobot fasilitas yang paling relevan."],
-                ["Telusuri fasilitas", "Baca kategori dan bukti dari penilaian yang sudah dimoderasi."],
-                ["Periksa batas data", "Kontributor, kelengkapan, dan pembaruan ditampilkan bersama skor."],
-              ].map(([title, copy]) => (
-                <article
-                  key={title}
-                  className="aksesku-card-lift rounded-card border border-line bg-surface p-6"
+              <button
+                type="button"
+                onClick={handleJumpToProfile}
+                className="aksesku-card-lift aksesku-surface-card aksesku-press flex w-full items-start gap-4 rounded-card p-6 text-left"
+              >
+                <span
+                  aria-hidden="true"
+                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-primary-tint font-display text-lg font-bold text-primary"
                 >
-                  <h3 className="font-display text-xl font-bold leading-snug text-ink">
-                    {title}
-                  </h3>
-                  <p className="mt-2 max-w-prose text-base leading-normal text-ink-muted">
-                    {copy}
-                  </p>
-                </article>
-              ))}
+                  1
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-display text-xl font-bold leading-snug text-ink">
+                    Pilih profil
+                  </span>
+                  <span className="mt-1.5 block max-w-prose text-base leading-normal text-ink-muted">
+                    Ganti profil untuk melihat bobot fasilitas yang paling relevan.
+                  </span>
+                  <span className="mt-3 inline-flex items-center gap-1 text-sm font-bold text-primary">
+                    <span>Pilih profil sekarang</span>
+                    <ChevronRightIcon size={16} />
+                  </span>
+                </span>
+              </button>
+
+              <Link
+                href={mapHref}
+                className="aksesku-card-lift aksesku-surface-card aksesku-press flex items-start gap-4 rounded-card p-6 text-left no-underline"
+              >
+                <span
+                  aria-hidden="true"
+                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-primary-tint font-display text-lg font-bold text-primary"
+                >
+                  2
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-display text-xl font-bold leading-snug text-ink">
+                    Telusuri fasilitas
+                  </span>
+                  <span className="mt-1.5 block max-w-prose text-base leading-normal text-ink-muted">
+                    Baca kategori dan bukti dari penilaian yang sudah dimoderasi.
+                  </span>
+                  <span className="mt-3 inline-flex items-center gap-1 text-sm font-bold text-primary">
+                    <span>Buka peta fasilitas</span>
+                    <ChevronRightIcon size={16} />
+                  </span>
+                </span>
+              </Link>
+
+              <Link
+                href="/places/new"
+                className="aksesku-card-lift aksesku-surface-card aksesku-press flex items-start gap-4 rounded-card p-6 text-left no-underline"
+              >
+                <span
+                  aria-hidden="true"
+                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-primary-tint font-display text-lg font-bold text-primary"
+                >
+                  3
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-display text-xl font-bold leading-snug text-ink">
+                    Periksa batas data
+                  </span>
+                  <span className="mt-1.5 block max-w-prose text-base leading-normal text-ink-muted">
+                    Kontributor, kelengkapan, dan pembaruan ditampilkan bersama skor.
+                  </span>
+                  <span className="mt-3 inline-flex items-center gap-1 text-sm font-bold text-primary">
+                    <span>Bantu lengkapi lokasi</span>
+                    <ChevronRightIcon size={16} />
+                  </span>
+                </span>
+              </Link>
             </div>
           </div>
         </div>
@@ -437,7 +507,7 @@ export function CinematicLanding({ user }: CinematicLandingProps) {
             </LinkButton>
           </div>
 
-          <div className="divide-y divide-line border-y border-line">
+          <div className="grid gap-3">
             {[
               ["wheelchair", "Kursi roda", "Ramp, pintu, lift, toilet, ruang putar, dan parkir."],
               ["blind", "Tunanetra", "Ubin pemandu, penanda taktil, braille, suara, dan bantuan."],
@@ -446,17 +516,17 @@ export function CinematicLanding({ user }: CinematicLandingProps) {
             ].map(([profileCode, title, copy]) => (
               <article
                 key={title}
-                className="flex gap-4 py-6 sm:gap-5"
+                className="flex gap-4 rounded-card border border-line/75 bg-canvas/85 p-5 sm:gap-5"
               >
                 <span
                   aria-hidden="true"
-                  className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-card border border-line bg-canvas text-primary"
+                  className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] bg-primary-tint text-primary"
                 >
                   <ProfileIcon profile={profileCode as ProfileApiCode} size={22} />
                 </span>
                 <div>
                   <h3 className="font-display text-xl font-bold leading-snug text-ink">{title}</h3>
-                  <p className="mt-1.5 max-w-prose text-base leading-normal text-ink-muted">{copy}</p>
+                  <p className="mt-1 max-w-prose text-base leading-normal text-ink-muted">{copy}</p>
                 </div>
               </article>
             ))}

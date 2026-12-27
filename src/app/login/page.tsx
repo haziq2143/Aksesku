@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getCurrentUser } from "@/server/auth";
 import { LoginForm } from "@/components/auth/LoginForm";
 import { AuthVisual } from "@/components/auth/AuthVisual";
+import { MobileAuthHeader } from "@/components/auth/MobileAuthHeader";
 import { AksesKuLogo } from "@/components/brand/AksesKuLogo";
 import { BackLink } from "@/components/layout/PageShell";
 
@@ -24,9 +25,13 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   if (user) redirect(callbackUrl);
 
   return (
-    <div className="flex flex-1 items-center justify-center bg-canvas px-4 py-6 sm:px-6 sm:py-10">
-      <div className="auth-shell grid w-full max-w-[1040px] gap-3 overflow-hidden rounded-card border border-line bg-surface p-3 lg:grid-cols-[0.92fr_1.08fr] lg:gap-0 lg:p-4">
-        <div className="order-2 lg:order-1">
+    <div className="flex flex-1 flex-col bg-canvas lg:items-center lg:justify-center lg:px-6 lg:py-10">
+      <div className="auth-shell flex flex-1 flex-col lg:w-full lg:max-w-[1040px] lg:flex-none lg:grid lg:grid-cols-[0.92fr_1.08fr] lg:overflow-hidden lg:rounded-card lg:border lg:border-line lg:bg-surface lg:p-4">
+        {/* Header melengkung khusus mobile/tablet (< lg) */}
+        <MobileAuthHeader subtitle="Peta aksesibilitas fasilitas publik berbasis kontributor." />
+
+        {/* Visual samping khusus desktop (>= lg) */}
+        <div className="hidden lg:order-1 lg:block">
           <AuthVisual
             eyebrow="AksesKu kontributor"
             title="Rencanakan kunjungan dengan informasi yang lebih jelas."
@@ -35,30 +40,37 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
           />
         </div>
 
-        <div className="auth-form-side order-1 flex items-center px-4 py-6 sm:px-10 sm:py-8 lg:order-2 lg:px-16 lg:py-10">
+        {/* Satu instance form untuk semua ukuran layar (bebas duplikat ID/label) */}
+        <div className="auth-form-side relative z-10 mx-auto -mt-12 w-full max-w-[440px] flex-1 px-4 pb-[calc(2rem+env(safe-area-inset-bottom))] lg:order-2 lg:m-0 lg:flex lg:max-w-none lg:items-center lg:px-16 lg:py-10">
           <div className="w-full">
-            <div className="mb-5 flex items-center justify-between gap-3 sm:mb-8">
-              <BackLink href="/">Kembali</BackLink>
-              <Link
-                href="/"
-                className="inline-flex min-h-11 items-center gap-2 rounded-control px-2 font-display text-base font-bold text-primary"
-              >
-                <AksesKuLogo size={32} />
-                AksesKu
-              </Link>
+            <div className="rounded-[24px] border border-line/70 bg-surface p-6 shadow-float sm:p-7 lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none">
+              <div className="mb-8 hidden items-center justify-between gap-3 lg:flex">
+                <BackLink href="/">Kembali</BackLink>
+                <Link
+                  href="/"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-control px-2 font-display text-base font-bold text-primary"
+                >
+                  <AksesKuLogo size={32} />
+                  AksesKu
+                </Link>
+              </div>
+              <h1 className="font-display text-2xl font-bold leading-tight text-ink">
+                Masuk ke akun
+              </h1>
+              <p className="mt-1.5 text-sm leading-normal text-ink-muted lg:mt-2 lg:text-base">
+                Masuk untuk menilai fasilitas, mengajukan lokasi baru, dan memantau kontribusi kamu.
+              </p>
+              <div className="mt-6">
+                <LoginForm
+                  callbackUrl={callbackUrl}
+                  justRegistered={justRegistered}
+                />
+              </div>
             </div>
-            <h1 className="font-display text-2xl font-bold leading-tight text-ink">
-              Selamat datang kembali
-            </h1>
-            <p className="mt-2 text-base text-ink-muted">
-              Masuk untuk melanjutkan kontribusi kamu.
+
+            <p className="mx-auto mt-5 max-w-[320px] text-center text-xs leading-relaxed text-ink-muted lg:hidden">
+              Setiap penilaian diperiksa terlebih dahulu sebelum memengaruhi skor aksesibilitas publik.
             </p>
-            <div className="mt-6">
-              <LoginForm
-                callbackUrl={callbackUrl}
-                justRegistered={justRegistered}
-              />
-            </div>
           </div>
         </div>
       </div>

@@ -104,13 +104,13 @@ export function LoginForm({ callbackUrl, justRegistered }: LoginFormProps) {
           type="submit"
           loading={submitting}
           loadingLabel="Memeriksa akun..."
-          className="w-full"
+          className="w-full rounded-pill lg:rounded-control"
         >
           Masuk
         </Button>
       </form>
 
-      <div className="flex flex-wrap items-center gap-x-1 border-t border-line pt-3 text-sm text-ink-muted">
+      <div className="flex flex-wrap items-center justify-center gap-x-1 border-t border-line/80 pt-3 text-center text-sm text-ink-muted lg:justify-start lg:text-left">
         <span>Belum punya akun kontributor?</span>
         <Link
           href={registerHref}
