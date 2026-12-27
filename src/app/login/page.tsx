@@ -24,6 +24,20 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   const user = await getCurrentUser().catch(() => null);
   if (user) redirect(callbackUrl);
 
+  const hideDemoLogin = process.env.HIDE_DEMO_LOGIN === "1";
+  const demoEmail =
+    process.env.ADMIN_EMAIL?.trim() ||
+    process.env.SEED_ADMIN_EMAIL?.trim() ||
+    "";
+  const demoPassword =
+    process.env.ADMIN_PASSWORD?.trim() ||
+    process.env.SEED_ADMIN_PASSWORD?.trim() ||
+    "";
+  const demoAdmin =
+    !hideDemoLogin && demoEmail && demoPassword
+      ? { email: demoEmail, password: demoPassword }
+      : null;
+
   return (
     <div className="flex flex-1 flex-col bg-canvas lg:items-center lg:justify-center lg:px-6 lg:py-10">
       <div className="auth-shell flex flex-1 flex-col lg:w-full lg:max-w-[1040px] lg:flex-none lg:grid lg:grid-cols-[0.92fr_1.08fr] lg:overflow-hidden lg:rounded-card lg:border lg:border-line lg:bg-surface lg:p-4">
@@ -64,6 +78,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
                 <LoginForm
                   callbackUrl={callbackUrl}
                   justRegistered={justRegistered}
+                  demoAdmin={demoAdmin}
                 />
               </div>
             </div>

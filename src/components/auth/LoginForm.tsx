@@ -9,9 +9,17 @@ import { Button, TextField, ToastAlert } from "@/components/ui";
 type LoginFormProps = {
   callbackUrl: string;
   justRegistered: boolean;
+  demoAdmin?: {
+    email: string;
+    password: string;
+  } | null;
 };
 
-export function LoginForm({ callbackUrl, justRegistered }: LoginFormProps) {
+export function LoginForm({
+  callbackUrl,
+  justRegistered,
+  demoAdmin = null,
+}: LoginFormProps) {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -119,6 +127,47 @@ export function LoginForm({ callbackUrl, justRegistered }: LoginFormProps) {
           Daftar sekarang
         </Link>
       </div>
+
+      {demoAdmin && (
+        <aside
+          aria-label="Akun demo juri"
+          className="rounded-card border border-dashed border-primary/50 bg-primary-tint/55 p-3.5 text-left text-xs text-ink"
+        >
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <p className="font-bold text-primary">
+                Akun demo lomba (Admin)
+              </p>
+              <p className="mt-1 break-all leading-relaxed text-ink">
+                Email:{" "}
+                <code className="rounded bg-surface px-1.5 py-0.5 font-bold text-ink">
+                  {demoAdmin.email}
+                </code>
+              </p>
+              <p className="mt-1 break-all leading-relaxed text-ink">
+                Sandi:{" "}
+                <code className="rounded bg-surface px-1.5 py-0.5 font-bold text-ink">
+                  {demoAdmin.password}
+                </code>
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setEmail(demoAdmin.email);
+                setPassword(demoAdmin.password);
+                setErrorMessage(null);
+              }}
+              className="aksesku-press inline-flex min-h-11 shrink-0 items-center rounded-control border border-primary bg-surface px-3 text-xs font-bold text-primary hover:bg-primary hover:text-white"
+            >
+              Isi otomatis
+            </button>
+          </div>
+          <p className="mt-2 text-xs leading-snug text-ink-muted">
+            Khusus demonstrasi penilaian juri. Set <code className="font-bold">HIDE_DEMO_LOGIN=1</code> atau ganti kata sandi setelah demo selesai.
+          </p>
+        </aside>
+      )}
     </div>
   );
 }

@@ -146,6 +146,8 @@ export function AccessibilityMapExplorer({
     "clusters"
   );
   const [mapTruncated, setMapTruncated] = useState(false);
+  const [nearestAutoFitKey, setNearestAutoFitKey] = useState<string | null>(null);
+  const skipNextFetchRef = useRef(false);
   const [viewport, setViewport] = useState<{
     bbox: string;
     zoom: number;
@@ -259,6 +261,135 @@ export function AccessibilityMapExplorer({
     name: string;
   } | null>(null);
 
+function haversineMeters(
+  lat1: number,
+  lon1: number,
+  lat2: number,
+  lon2: number
+): number {
+  const R = 6371000;
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) *
+      Math.cos(toRad(lat2)) *
+      Math.sin(dLon / 2) *
+      Math.sin(dLon / 2);
+  return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function formatDistanceId(meters: number): string {
+  if (meters < 1000) return `${Math.max(10, Math.round(meters / 10) * 10)} meter`;
+  return `${(meters / 1000).toFixed(1).replace(".", ",")} kilometer`;
+}
+
+function bboxAround(lat: number, lng: number, radiusDeg = 0.045): string {
+  const minLng = lng - radiusDeg;
+  const minLat = lat - radiusDeg;
+  const maxLng = lng + radiusDeg;
+  const maxLat = lat + radiusDeg;
+  return `${minLng.toFixed(5)},${minLat.toFixed(5)},${maxLng.toFixed(5)},${maxLat.toFixed(5)}`;
+}
+
+  const runNearestVoiceSearch = useCallback(
+    async (
+      cmd: ParsedVoiceCommand,
+      origin: { lat: number; lng: number; label: string }
+    ) => {
+      const targetProfile = cmd.profile ?? profileRef.current;
+      const targetCategory = cmd.category ?? "";
+      const targetNameQuery =
+        cmd.targetPhrase && !targetCategory ? cmd.targetPhrase : "";
+
+      const params = new URLSearchParams({
+        profile: targetProfile,
+        bbox: bboxAround(origin.lat, origin.lng, 0.055),
+        zoom: "15",
+        pageSize: "40",
+      });
+      if (targetCategory) params.set("category", targetCategory);
+      if (targetNameQuery) params.set("q", targetNameQuery);
+
+      try {
+        const res = await fetch(`/api/places?${params.toString()}`);
+        if (!res.ok) throw new Error("fetch_failed");
+        const json = (await res.json()) as {
+          data?: MapItem[];
+          list?: MapPlaceMarker[];
+        };
+        const candidates = (json.list ?? []).filter(
+          (item): item is MapPlaceMarker => !isMapCluster(item)
+        );
+        if (candidates.length === 0) {
+          speak(
+            `Belum ditemukan fasilitas yang cocok di sekitar ${origin.label}. Coba perlebar area atau sebutkan kategori lain.`,
+            { force: true }
+          );
+          return;
+        }
+
+        const withDistance = candidates
+          .map((place) => ({
+            place,
+            distance: haversineMeters(
+              origin.lat,
+              origin.lng,
+              place.lat,
+              place.lng
+            ),
+          }))
+          .sort((a, b) => {
+            if (cmd.preferAccessible) {
+              const scoreDiff = (b.place.score ?? -1) - (a.place.score ?? -1);
+              if (Math.abs(scoreDiff) >= 10) return scoreDiff;
+            }
+            return a.distance - b.distance;
+          });
+
+        const best = withDistance[0];
+        const filterWillChange =
+          (cmd.profile !== undefined && cmd.profile !== profileRef.current) ||
+          targetCategory !== category ||
+          debouncedQuery !== "";
+        if (filterWillChange) {
+          skipNextFetchRef.current = true;
+        }
+        if (cmd.profile) setProfile(cmd.profile);
+        setCategory(targetCategory);
+        setQuery("");
+        setDebouncedQuery("");
+        setMapItems(withDistance.map((item) => item.place));
+        setListPlaces(withDistance.map((item) => item.place));
+        setTotal(withDistance.length);
+        setHasMore(false);
+        setMapMode("search");
+        setNearestAutoFitKey(
+          `nearest:${origin.lat.toFixed(4)},${origin.lng.toFixed(4)}|${targetCategory}|${targetNameQuery}|${Date.now()}`
+        );
+        setSelectedId(best.place.id);
+        setError(null);
+        setLoading(false);
+
+        const scoreText =
+          best.place.score === null
+            ? "skor belum tersedia"
+            : `skor ${Math.round(best.place.score)} dari 100, ${best.place.label}`;
+        speak(
+          `Ditemukan ${withDistance.length} lokasi di sekitar ${origin.label}. Terdekat: ${best.place.name}, jarak sekitar ${formatDistanceId(best.distance)}, ${scoreText}.`,
+          { force: true }
+        );
+      } catch {
+        speak(
+          `Gagal mencari fasilitas di sekitar ${origin.label}. Periksa koneksi lalu coba lagi.`,
+          { force: true }
+        );
+      }
+    },
+    [category, debouncedQuery, speak]
+  );
+
   const handleVoiceCommand = useCallback(
     (cmd: ParsedVoiceCommand) => {
       if (cmd.action === "confirm_suggestion") {
@@ -354,6 +485,76 @@ export function AccessibilityMapExplorer({
         return;
       }
 
+      // 1. Jika pengguna meminta "[tempat] terdekat dari lokasi saya / sini"
+      if (cmd.nearUserLocation) {
+        if (typeof navigator === "undefined" || !navigator.geolocation) {
+          speak(
+            "Perangkat ini tidak mendukung GPS. Sebutkan nama kota atau tempat acuan, misalnya cari rumah sakit terdekat dari Stasiun Cilegon.",
+            { force: true }
+          );
+          return;
+        }
+        speak(cmd.summaryText, { force: true });
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            void runNearestVoiceSearch(cmd, {
+              lat: pos.coords.latitude,
+              lng: pos.coords.longitude,
+              label: "lokasi Anda",
+            });
+          },
+          () => {
+            speak(
+              "Akses GPS belum diizinkan. Izinkan lokasi di browser, atau sebutkan nama kota atau tempat acuan.",
+              { force: true }
+            );
+          },
+          { enableHighAccuracy: false, timeout: 8000, maximumAge: 60000 }
+        );
+        return;
+      }
+
+      // 2. Jika pengguna meminta "[tempat] terdekat dari [lokasi acuan]" (mis. "dari Stasiun Cilegon")
+      if (cmd.locationQuery && (cmd.category || cmd.targetPhrase)) {
+        const anchorQuery = cmd.locationQuery;
+        const targetCategory = cmd.category;
+        void (async () => {
+          try {
+            const anchorRes = await fetch(
+              `/api/places?q=${encodeURIComponent(anchorQuery)}&pageSize=3`
+            );
+            if (anchorRes.ok) {
+              const anchorJson = (await anchorRes.json()) as {
+                list?: MapPlaceMarker[];
+              };
+              const anchor = (anchorJson.list ?? []).find(
+                (item) =>
+                  !targetCategory || item.category.slug !== targetCategory
+              );
+              if (anchor) {
+                await runNearestVoiceSearch(cmd, {
+                  lat: anchor.lat,
+                  lng: anchor.lng,
+                  label: anchor.name,
+                });
+                return;
+              }
+            }
+          } catch {
+            // Fallback ke pencarian biasa di bawah
+          }
+
+          pendingVoiceCommandRef.current = cmd;
+          if (cmd.profile) setProfile(cmd.profile);
+          if (cmd.category !== undefined) setCategory(cmd.category);
+          setQuery(cmd.query);
+          setDebouncedQuery(cmd.query);
+          setPage(1);
+          setReloadTick((t) => t + 1);
+        })();
+        return;
+      }
+
       pendingVoiceCommandRef.current = cmd;
       if (cmd.profile) {
         setProfile(cmd.profile);
@@ -366,7 +567,7 @@ export function AccessibilityMapExplorer({
       setPage(1);
       setReloadTick((t) => t + 1);
     },
-    [router, speak, stop, toggleEnabled]
+    [router, runNearestVoiceSearch, speak, stop, toggleEnabled]
   );
 
   // Dengarkan perintah suara wake-word "Halo AksesKu" saat berada di /map
@@ -445,6 +646,10 @@ export function AccessibilityMapExplorer({
   // Muat lokasi nyata dari GET /api/places. Peta memakai bbox viewport + zoom
   // (cluster di zoom rendah), daftar dipaginasi, dan pencarian `q` nasional.
   useEffect(() => {
+    if (skipNextFetchRef.current) {
+      skipNextFetchRef.current = false;
+      return;
+    }
     const controller = new AbortController();
     const isLoadMore = page > 1;
 
@@ -618,16 +823,17 @@ export function AccessibilityMapExplorer({
   }, [selectedPlace, visiblePlaces, profile]);
 
   const autoFit = useMemo<MapAutoFit | null>(() => {
-    if (!debouncedQuery || mapMode !== "search") return null;
+    if (mapMode !== "search") return null;
+    if (!debouncedQuery && !nearestAutoFitKey) return null;
     const placesForFit = mapItems.filter(
       (item): item is MapPlaceMarker => !isMapCluster(item)
     );
     if (placesForFit.length === 0) return null;
     return {
-      key: `search:${debouncedQuery}|${category}|${profile}|${total}`,
+      key: nearestAutoFitKey ?? `search:${debouncedQuery}|${category}|${profile}|${total}`,
       places: placesForFit,
     };
-  }, [debouncedQuery, mapMode, mapItems, category, profile, total]);
+  }, [debouncedQuery, nearestAutoFitKey, mapMode, mapItems, category, profile, total]);
 
   const remainingCount = Math.max(total - visiblePlaces.length, 0);
 

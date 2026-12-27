@@ -47,11 +47,27 @@ export type ParsedVoiceCommand = {
   profile?: ProfileApiCode;
   category?: string;
   query: string;
+  targetPhrase?: string;
+  locationQuery?: string;
+  nearUserLocation?: boolean;
+  keywords?: string[];
   preferAccessible: boolean;
   targetPath?: string;
   scrollDirection?: "down" | "up" | "top";
   pageAction?: VoicePageActionType;
   summaryText: string;
+};
+
+export type ExtractedVoiceEntities = {
+  profile?: ProfileApiCode;
+  category?: string;
+  categoryLabel?: string;
+  targetPhrase: string;
+  locationQuery?: string;
+  nearUserLocation: boolean;
+  preferAccessible: boolean;
+  query: string;
+  keywords: string[];
 };
 
 const PROFILE_PATTERNS: Array<{ code: ProfileApiCode; regex: RegExp }> = [
@@ -119,14 +135,212 @@ const CATEGORY_PATTERNS: Array<{ slug: string; label: string; regex: RegExp }> =
 const ACCESSIBLE_PREF_REGEX =
   /\b(ramah|aksesibel|terbaik|tertinggi|aman|toilet\s*aksesibel|ada\s*toilet|ada\s*ramp|ada\s*lift)\b/i;
 
+const SELF_LOCATION_REGEX =
+  /^(?:sini|disini|saya|aku|gue|gw|kami|kita|sekarang|lokasi\s*(?:saya|aku|gue|gw|ini|sekarang)|posisi\s*(?:saya|aku|gue|gw|ini|sekarang)|tempat\s*(?:saya|aku|gue|gw|ini|tinggal)|titik\s*(?:saya|ini|awal)|rumah\s*(?:saya|aku|gue|gw)|gps|lokasi\s*gps)$/i;
+
+const SPATIAL_SPLIT_REGEX =
+  /\b(?:yang\s+)?(?:paling\s+dekat|terdekat|deket|dekat)\s+(?:dari|dengan|sama|sm|di|ke)\s+|\bdi\s+sekitar(?:an)?\s+|\bsekitar(?:an)?\s+(?:dari\s+)?|\bdari\s+(?!sini\b|rumah\b|atas\b|bawah\b)?|\bdeket\s+|\bdekat\s+|\bdi\s+(?!(?:mana|dalam|luar|atas|bawah|sini\b))/i;
+
 const FILLER_PHRASES = [
-  /\b(tolong|coba|mohon|bisa|carikan|cariin|cari|tampilkan|tunjukkan|lihat|cek|temukan|tambahkan|tambahin|tambah|masukkan|masukin|pilih|tujuan)\b/gi,
-  /\b(rute|jalur|jalan|menuju|arah|arahkan|ke|dari|sampai|hingga|dong|yah|ya|saja|aja)\b/gi,
-  /\b(fasilitas\s*publik|tempat|lokasi|fasilitas|terdekat|dekat\s*sini|yang|punya|memiliki|dengan|untuk|buat|bagi|area|wilayah|kota|kabupaten|di)\b/gi,
+  /\b(tolong|coba|mohon|bisa|bantu|bantuin|minta|kasih|rekomendasiin|rekomendasi|carikan|cariin|cari|tampilkan|tunjukkan|lihat|cek|temukan|tambahkan|tambahin|tambah|masukkan|masukin|pilih|tujuan|pengen|ingin|mau|butuh)\b/gi,
+  /\b(rute|jalur|jalan|menuju|arah|arahkan|ke|dari|sampai|hingga|dong|nih|plis|please|yah|ya|saja|aja|banget|bgt)\b/gi,
+  /\b(fasilitas\s*publik|tempat|lokasi|posisi|fasilitas|paling\s*dekat|terdekat|deket|dekat|sekitaran|sekitar|sini|disini|saya|aku|gue|gw|sekarang|yang|yg|punya|memiliki|dengan|dgn|untuk|buat|bagi|area|wilayah|kota|kabupaten|di|ada)\b/gi,
   /\b(toilet\s*aksesibel|toilet\s*disabilitas|toilet|aksesibel|ramah\s*disabilitas|ramah|aman|terbaik|tertinggi|paling|ada\s*ramp|ada\s*lift)\b/gi,
-  /\b(kursi\s*roda|kursiroda|tunanetra|tuna\s*netra|tunarungu|tuna\s*rungu|tuli|lansia|manula|orang\s*tua|lanjut\s*usia|disabilitas|fisik)\b/gi,
-  /\b(rumah\s*sakit|puskesmas|klinik|stasiun|terminal|halte|kampus|sekolah|universitas|kantor\s*layanan|kantor|perpustakaan|taman\s*baca|taman|pasar|pusat\s*belanja|mal|mall|kafe|cafe|restoran|tempat\s*ibadah|masjid|gereja)\b/gi,
+  /\b(kursi\s*roda|kursiroda|wheelchair|tunanetra|tuna\s*netra|buta|netra|blind|tunarungu|tuna\s*rungu|tuli|deaf|lansia|manula|orang\s*tua|lanjut\s*usia|elderly|kakek|nenek|disabilitas|fisik)\b/gi,
+  /\b(rumah\s*sakit|rsud|rs|puskesmas|klinik|apotek|kesehatan|stasiun|terminal|halte|pelabuhan|bandara|transportasi|kampus|sekolah|universitas|politeknik|kantor\s*layanan|kantor|polres|polsek|kecamatan|kelurahan|dinas|pemda|bank|perpustakaan|taman\s*baca|ruang\s*baca|perpus|taman|pasar|pusat\s*belanja|mal|mall|plaza|ramayana|supermarket|minimarket|kafe|cafe|restoran|tempat\s*ibadah|masjid|mushola|gereja|pura|vihara|ibadah)\b/gi,
 ];
+
+function stripNoiseWords(text: string): string {
+  let out = text
+    .replace(/\brumahsakit\b/gi, "rumah sakit")
+    .replace(/\byang\b|\byg\b/gi, " ")
+    .replace(
+      /\b(tolong|coba|mohon|bisa|bantu|bantuin|minta|kasih|rekomendasiin|rekomendasi|carikan|cariin|cari|tampilkan|tunjukkan|lihat|cek|temukan|tambahkan|tambahin|tambah|masukkan|masukin|pilih|tujuan|pengen|ingin|mau|butuh|dong|nih|plis|please|yah|ya|saja|aja)\b/gi,
+      " "
+    )
+    .replace(
+      /\b(toilet\s*aksesibel|toilet\s*disabilitas|ada\s*toilet|ada\s*ramp|ada\s*lift|ramah\s*disabilitas|ramah|aksesibel|terbaik|tertinggi|aman|paling\s*dekat|terdekat|sekitaran|sekitar|rute|menuju|arah|arahkan)\b/gi,
+      " "
+    )
+    .replace(
+      /\b(untuk|buat|bagi|dengan|dgn|punya|memiliki|yang|ada|di|ke|dari|fasilitas\s*publik|tempat|lokasi|area|wilayah)\b/gi,
+      " "
+    );
+  for (const p of PROFILE_PATTERNS) {
+    out = out.replace(p.regex, " ");
+  }
+  return out.replace(/\s+/g, " ").trim();
+}
+
+function stripCategoryWords(text: string): string {
+  let out = text;
+  for (const c of CATEGORY_PATTERNS) {
+    out = out.replace(c.regex, " ");
+  }
+  return out.replace(/\s+/g, " ").trim();
+}
+
+/**
+ * Tahap pra-filter kata kunci bahasa natural Bahasa Indonesia sebelum diproses:
+ * memisahkan frasa target tempat, kategori, profil disabilitas, dan lokasi acuan
+ * (termasuk deteksi "terdekat dari sini / lokasi saya").
+ */
+export function extractVoiceSearchEntities(
+  rawTranscript: string
+): ExtractedVoiceEntities {
+  const normalized = rawTranscript
+    .replace(/[.,?!;:"']/g, " ")
+    .replace(/\brumahsakit\b/gi, "rumah sakit")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  // 1. Deteksi profil disabilitas di seluruh kalimat
+  let profile: ProfileApiCode | undefined;
+  for (const p of PROFILE_PATTERNS) {
+    if (p.regex.test(normalized)) {
+      profile = p.code;
+      break;
+    }
+  }
+
+  const preferAccessible = ACCESSIBLE_PREF_REGEX.test(normalized);
+
+  // 2. Buang frasa profil & preferensi agar tidak mengganggu pemisahan lokasi
+  let working = normalized
+    .replace(
+      /\b(untuk|buat|bagi|yang\s+punya|yang\s+ada|yang\s+ramah|dengan)\s+(?:toilet\s*aksesibel|ramp|lift|kursi\s*roda|kursiroda|wheelchair|tunanetra|tuna\s*netra|buta|netra|blind|tuli|tunarungu|tuna\s*rungu|deaf|lansia|orang\s*tua|manula|elderly|lanjut\s*usia|disabilitas(?:\s*fisik)?)\b/gi,
+      " "
+    )
+    .replace(
+      /\b(toilet\s*aksesibel|toilet\s*disabilitas|ada\s*toilet|ada\s*ramp|ada\s*lift|ramah\s*disabilitas|ramah|aksesibel|terbaik|tertinggi|aman)\b/gi,
+      " "
+    );
+  for (const p of PROFILE_PATTERNS) {
+    working = working.replace(p.regex, " ");
+  }
+  working = working.replace(/\s+/g, " ").trim();
+
+  // 3. Pisahkan klausa target ("[tempat]") vs klausa lokasi acuan ("[lokasi]")
+  let rawTarget = working;
+  let rawLocation = "";
+
+  const explicitNearestMatch =
+    /^(.*?)\b(?:paling\s+dekat|terdekat|deket|dekat)\s+(?:dari|dengan|sama|sm|di|ke)\s+(.+)$/i.exec(
+      working
+    ) ??
+    /^(.*?)\b(?:di\s+sekitar(?:an)?|sekitar(?:an)?\s+(?:dari\s+)?)\s*(.+)$/i.exec(
+      working
+    ) ??
+    /^(.*?)\bdari\s+(.+)$/i.exec(working) ??
+    /^(.*?)\b(?:deket|dekat)\s+(.+)$/i.exec(working) ??
+    /^(.*?)\bdi\s+(.+)$/i.exec(working);
+
+  if (explicitNearestMatch) {
+    const left = (explicitNearestMatch[1] ?? "").trim();
+    const right = (explicitNearestMatch[2] ?? "").trim();
+    if (right.length >= 2) {
+      rawTarget = left;
+      rawLocation = right;
+    }
+  } else if (SPATIAL_SPLIT_REGEX.test(working)) {
+    const idx = working.search(SPATIAL_SPLIT_REGEX);
+    if (idx > 0) {
+      rawTarget = working.slice(0, idx).trim();
+      rawLocation = working
+        .slice(idx)
+        .replace(SPATIAL_SPLIT_REGEX, "")
+        .trim();
+    }
+  }
+
+  // Bersihkan kata pengisi dari target & lokasi
+  const cleanedTarget = stripNoiseWords(rawTarget);
+  const cleanedLocationRaw = rawLocation
+    .replace(
+      /\b(tolong|coba|mohon|dong|nih|plis|please|yah|ya|saja|aja|terdekat|paling\s*dekat|sekitar(?:an)?|area|wilayah|kota|kabupaten|yang|yg|punya|memiliki|ada|dengan|dgn)\b/gi,
+      " "
+    )
+    .replace(/\s+/g, " ")
+    .trim();
+
+  const nearUserLocation =
+    SELF_LOCATION_REGEX.test(cleanedLocationRaw) ||
+    (!cleanedLocationRaw &&
+      /\b(terdekat|paling\s*dekat|dekat\s*sini|sekitar\s*sini|di\s*sekitar|dari\s*sini|dari\s*saya|lokasi\s*saya|posisi\s*saya)\b/i.test(
+        normalized
+      ));
+
+  const locationQuery =
+    !nearUserLocation && cleanedLocationRaw.length >= 2
+      ? cleanedLocationRaw.slice(0, 80)
+      : undefined;
+
+  // 4. Deteksi kategori pada target terlebih dahulu (agar "indomaret terdekat dari kampus"
+  //    tidak salah mengklasifikasikan target sebagai kategori "kampus").
+  let category: string | undefined;
+  let categoryLabel: string | undefined;
+  const categoryScanTarget = cleanedTarget || (!locationQuery ? normalized : "");
+  for (const c of CATEGORY_PATTERNS) {
+    if (c.regex.test(categoryScanTarget)) {
+      category = c.slug;
+      categoryLabel = c.label;
+      break;
+    }
+  }
+
+  // 5. Bangun query pencarian yang bersih (bebas kata pengisi seperti "tolong", "cariin", "sini", "saya")
+  const nonCategoryTarget = stripCategoryWords(cleanedTarget)
+    .replace(/\b(sini|disini|saya|aku|gue|gw|sekarang|posisi|lokasi)\b/gi, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  let query = "";
+  if (locationQuery && !nonCategoryTarget) {
+    // Contoh: "cari rumah sakit di Cilegon" / "cari rumah sakit terdekat dari Stasiun Cilegon"
+    query = locationQuery;
+  } else if (nonCategoryTarget && !locationQuery) {
+    // Contoh: "tolong tambahkan alun alun" / "cariin indomaret terdekat dari sini"
+    query = nonCategoryTarget;
+  } else if (nonCategoryTarget && locationQuery) {
+    // Contoh: "cariin indomaret terdekat dari kampus" -> simpan target spesifik "indomaret"
+    query = nonCategoryTarget;
+  } else {
+    let remainder = normalized;
+    for (const pattern of FILLER_PHRASES) {
+      remainder = remainder.replace(pattern, " ");
+    }
+    query = remainder.replace(/\s+/g, " ").trim();
+  }
+
+  query = query.slice(0, 80);
+
+  const keywords: string[] = [];
+  if (cleanedTarget) keywords.push(cleanedTarget);
+  if (locationQuery && locationQuery.toLowerCase() !== cleanedTarget.toLowerCase()) {
+    keywords.push(locationQuery);
+  } else if (nearUserLocation) {
+    keywords.push("lokasi saya");
+  }
+  if (profile) {
+    const profName = PROFILES.find((p) => p.apiCode === profile)?.name ?? profile;
+    keywords.push(profName);
+  }
+  if (preferAccessible) {
+    keywords.push("skor aksesibel");
+  }
+
+  return {
+    profile,
+    category,
+    categoryLabel,
+    targetPhrase: cleanedTarget,
+    locationQuery,
+    nearUserLocation,
+    preferAccessible,
+    query,
+    keywords,
+  };
+}
 
 const WAKE_WORD_REGEX =
   /\b(?:halo|hallo|hello|hai|hey|hei|oke|ok|okay)\s+(?:akses\s*ku|aksesku|akses\s*ke|ekses\s*ku|eksesku|aksi\s*ku|aksiku|akses)\b[,\s.:!?-]*(.*)$/i;
@@ -242,7 +456,20 @@ export function parseVoiceConciergeCommand(
     };
   }
 
-  if (/\b(lokasi\s*saya|posisi\s*saya|aktifkan\s*gps|cari\s*dekat\s*sini|di\s*mana\s*saya)\b/i.test(normalized)) {
+  // Hanya anggap perintah GPS murni ("locate_me") bila pengguna TIDAK menyebut tempat/kategori lain.
+  // Contoh: "Lokasi saya" -> locate_me, tetapi "Tolong cariin rumah sakit terdekat dari lokasi saya" -> search!
+  const hasSearchTarget =
+    CATEGORY_PATTERNS.some((c) => c.regex.test(normalized)) ||
+    /\b(cari|cariin|carikan|temukan|tampilkan|rekomendasi|rekomendasiin)\b/i.test(
+      normalized
+    ) && !/^(?:cari|cariin|carikan)\s+(?:di\s+)?(?:dekat\s*sini|sekitar\s*sini|lokasi\s*saya|posisi\s*saya)$/i.test(normalized);
+
+  if (
+    !hasSearchTarget &&
+    /\b(lokasi\s*saya|posisi\s*saya|aktifkan\s*gps|cari\s*dekat\s*sini|di\s*mana\s*saya)\b/i.test(
+      normalized
+    )
+  ) {
     return {
       raw,
       action: "page_action",
@@ -662,36 +889,27 @@ export function parseVoiceConciergeCommand(
     }
   }
 
-  let profile: ProfileApiCode | undefined;
-  for (const p of PROFILE_PATTERNS) {
-    if (p.regex.test(normalized)) {
-      profile = p.code;
-      break;
-    }
-  }
-
-  let category: string | undefined;
-  let categoryLabel: string | undefined;
-  for (const c of CATEGORY_PATTERNS) {
-    if (c.regex.test(normalized)) {
-      category = c.slug;
-      categoryLabel = c.label;
-      break;
-    }
-  }
-
-  const preferAccessible = ACCESSIBLE_PREF_REGEX.test(normalized);
-
-  // Ekstrak kata kunci lokasi (mis. "Cilegon", "Kurnia", "Seruni") setelah membuang frasa pengisi
-  let remainder = normalized;
-  for (const pattern of FILLER_PHRASES) {
-    remainder = remainder.replace(pattern, " ");
-  }
-  const query = remainder.replace(/\s+/g, " ").trim().slice(0, 80);
+  const extracted = extractVoiceSearchEntities(normalized);
+  const {
+    profile,
+    category,
+    categoryLabel,
+    targetPhrase,
+    locationQuery,
+    nearUserLocation,
+    preferAccessible,
+    query,
+    keywords,
+  } = extracted;
 
   const parts: string[] = [];
   if (categoryLabel) parts.push(categoryLabel);
-  if (query) parts.push(`kata kunci "${query}"`);
+  else if (targetPhrase) parts.push(`"${targetPhrase}"`);
+  if (nearUserLocation) parts.push("terdekat dari lokasi Anda");
+  else if (locationQuery) parts.push(`dekat "${locationQuery}"`);
+  else if (query && query.toLowerCase() !== targetPhrase.toLowerCase()) {
+    parts.push(`kata kunci "${query}"`);
+  }
   if (profile) {
     const profName = PROFILES.find((p) => p.apiCode === profile)?.name ?? profile;
     parts.push(`profil ${profName}`);
@@ -706,6 +924,10 @@ export function parseVoiceConciergeCommand(
     profile,
     category,
     query,
+    targetPhrase: targetPhrase || undefined,
+    locationQuery,
+    nearUserLocation,
+    keywords,
     preferAccessible,
     summaryText:
       parts.length > 0
