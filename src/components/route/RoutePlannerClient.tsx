@@ -76,6 +76,7 @@ export function RoutePlannerClient({
   const [searching, setSearching] = useState(false);
 
   const [routeData, setRouteData] = useState<RouteMapData | null>(null);
+  const [selectedRouteId, setSelectedRouteId] = useState<string>("primary");
   const [calculating, setCalculating] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -484,6 +485,7 @@ export function RoutePlannerClient({
         }
         if (!controller.signal.aborted) {
           setRouteData(json.data);
+          setSelectedRouteId(json.data.routeOptions?.[0]?.id ?? "primary");
         }
       } catch {
         if (!controller.signal.aborted) {
@@ -541,6 +543,23 @@ export function RoutePlannerClient({
     displayedResultsRef.current = displayedSearchResults;
   }, [displayedSearchResults]);
   const activeRouteData = stops.length >= 2 ? routeData : null;
+  const routeOptions = activeRouteData?.routeOptions ?? [];
+  const selectedRouteOption =
+    routeOptions.find((opt) => opt.id === selectedRouteId) ??
+    routeOptions[0] ??
+    null;
+  const displayDistanceMeters =
+    selectedRouteOption?.totalDistanceMeters ??
+    activeRouteData?.totalDistanceMeters ??
+    0;
+  const displayWalkMinutes =
+    selectedRouteOption?.totalWalkMinutes ??
+    activeRouteData?.totalWalkMinutes ??
+    0;
+  const displayRoutingMode =
+    selectedRouteOption?.routingMode ?? activeRouteData?.routingMode ?? "osrm";
+  const displaySegments =
+    selectedRouteOption?.segments ?? activeRouteData?.segments ?? [];
 
   const activeProfileName =
     PROFILES.find((p) => p.apiCode === profile)?.name ?? "Kursi roda";
@@ -617,9 +636,9 @@ export function RoutePlannerClient({
       />
 
       {/* Layout 2 kolom */}
-      <div className="grid gap-6 lg:grid-cols-[360px_1fr] lg:items-start">
+      <div className="grid min-w-0 gap-6 lg:grid-cols-[360px_1fr] lg:items-start">
         {/* KOLOM KIRI: Pemilih profil, daftar titik, pencarian */}
-        <aside className="space-y-5">
+        <aside className="min-w-0 space-y-5">
           <section className="rounded-card border border-line bg-surface p-4">
             <ProfileSwitcher value={profile} onChange={setProfile} />
           </section>
@@ -797,7 +816,7 @@ export function RoutePlannerClient({
         </aside>
 
         {/* KOLOM KANAN: Hasil Chain-of-Barriers + Peta Rute */}
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           {errorMsg && (
             <ToastAlert
               tone="error"
@@ -841,11 +860,11 @@ export function RoutePlannerClient({
                       </p>
                       <p className="text-sm text-ink-muted tabular-nums">
                         Total jarak sekitar{" "}
-                        {activeRouteData.totalDistanceMeters >= 1000
-                          ? `${(activeRouteData.totalDistanceMeters / 1000).toFixed(2)} km`
-                          : `${activeRouteData.totalDistanceMeters} m`}{" "}
-                        (±{activeRouteData.totalWalkMinutes} menit jalan kaki ·{" "}
-                        {activeRouteData.routingMode === "osrm"
+                        {displayDistanceMeters >= 1000
+                          ? `${(displayDistanceMeters / 1000).toFixed(2)} km`
+                          : `${displayDistanceMeters} m`}{" "}
+                        (±{displayWalkMinutes} menit jalan kaki ·{" "}
+                        {displayRoutingMode === "osrm"
                           ? "jalur pejalan kaki"
                           : "garis langsung"}
                         )
@@ -916,22 +935,92 @@ export function RoutePlannerClient({
             ) : null}
           </section>
 
+          {/* Pemilih Rute Utama vs Rute Alternatif */}
+          {activeRouteData && routeOptions.length > 0 && (
+            <section
+              aria-labelledby="heading-route-options"
+              className="space-y-3 rounded-card border border-line bg-surface p-4"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2
+                  id="heading-route-options"
+                  className="font-display text-base font-bold text-ink"
+                >
+                  Pilih jalur rute sesuai kondisi jalan
+                </h2>
+                {routeOptions.length === 1 && (
+                  <span className="text-xs text-ink-muted">
+                    Hanya 1 jalur jalan kaki utama tersedia di OSM
+                  </span>
+                )}
+              </div>
+              <div
+                role="radiogroup"
+                aria-label="Pilihan jalur rute"
+                className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3"
+              >
+                {routeOptions.map((opt) => {
+                  const active = opt.id === selectedRouteOption?.id;
+                  const condBadge =
+                    opt.condition === "barrier"
+                      ? "bg-score-hard-tint text-ink border-score-hard"
+                      : opt.condition === "caution"
+                        ? "bg-score-limited-tint text-ink border-score-limited"
+                        : "bg-score-very-tint text-ink border-score-very";
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      onClick={() => setSelectedRouteId(opt.id)}
+                      className={`aksesku-press flex min-h-14 flex-col items-start gap-1 rounded-card border p-3 text-left transition-colors ${
+                        active
+                          ? "border-2 border-primary bg-primary-tint/70 shadow-xs"
+                          : "border-line bg-canvas hover:border-line-strong hover:bg-surface"
+                      }`}
+                    >
+                      <span className="flex w-full items-center justify-between gap-2">
+                        <span className="text-sm font-bold text-ink">
+                          {opt.label}
+                        </span>
+                        <span
+                          className={`inline-flex shrink-0 rounded-pill border px-2 py-0.5 text-[11px] font-bold ${condBadge}`}
+                        >
+                          {opt.conditionLabel}
+                        </span>
+                      </span>
+                      <span className="text-xs text-ink-muted tabular-nums">
+                        {opt.totalDistanceMeters >= 1000
+                          ? `${(opt.totalDistanceMeters / 1000).toFixed(2)} km`
+                          : `${opt.totalDistanceMeters} m`}{" "}
+                        · ±{opt.totalWalkMinutes} menit
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
           {/* Peta rute */}
-          <div className="h-[380px] overflow-hidden rounded-card border border-line bg-surface sm:h-[440px]">
+          <div className="h-[340px] w-full overflow-hidden rounded-card border border-line bg-surface sm:h-[420px]">
             <RoutePlannerMap
               routeData={activeRouteData}
+              selectedRouteId={selectedRouteOption?.id}
+              onSelectRoute={setSelectedRouteId}
               fallbackStops={stops}
             />
           </div>
 
           {/* Rincian per segmen */}
-          {activeRouteData && activeRouteData.segments.length > 0 && (
+          {activeRouteData && displaySegments.length > 0 && (
             <section className="space-y-3 rounded-card border border-line bg-surface p-5">
               <h2 className="font-display text-lg font-bold text-ink">
-                Rincian segmen dan titik kunjungan
+                Rincian segmen dan titik kunjungan ({selectedRouteOption?.label ?? "Rute Utama"})
               </h2>
               <ol className="space-y-3">
-                {activeRouteData.segments.map((seg) => (
+                {displaySegments.map((seg) => (
                   <li
                     key={seg.index}
                     className="rounded-card border border-line bg-canvas p-4"

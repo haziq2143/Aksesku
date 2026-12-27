@@ -113,6 +113,7 @@ body {
     Roboto, sans-serif;
   line-height: 1.5;
   text-align: left;
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
 }
 

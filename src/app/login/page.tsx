@@ -7,6 +7,8 @@ import { MobileAuthHeader } from "@/components/auth/MobileAuthHeader";
 import { AksesKuLogo } from "@/components/brand/AksesKuLogo";
 import { BackLink } from "@/components/layout/PageShell";
 
+export const dynamic = "force-dynamic";
+
 type LoginPageProps = {
   searchParams: Promise<{ callbackUrl?: string; registered?: string }>;
 };
@@ -28,11 +30,13 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   const demoEmail =
     process.env.ADMIN_EMAIL?.trim() ||
     process.env.SEED_ADMIN_EMAIL?.trim() ||
-    "";
+    process.env.DEMO_ADMIN_EMAIL?.trim() ||
+    "admin12@gmail.com";
   const demoPassword =
     process.env.ADMIN_PASSWORD?.trim() ||
     process.env.SEED_ADMIN_PASSWORD?.trim() ||
-    "";
+    process.env.DEMO_ADMIN_PASSWORD?.trim() ||
+    "aksesku#1";
   const demoAdmin =
     !hideDemoLogin && demoEmail && demoPassword
       ? { email: demoEmail, password: demoPassword }

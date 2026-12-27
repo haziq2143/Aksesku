@@ -28,21 +28,50 @@ const requestSchema = z.object({
     .default(DEFAULT_PROFILE_API),
 });
 
-type OsrmRouteResult = {
+type RouteGeometryOption = {
+  id: string;
+  label: string;
+  kind: "primary" | "alternative";
   coordinates: Array<[number, number]>; // [lat, lng]
   segmentDistancesMeters?: number[];
+  totalDistanceMeters: number;
+  estimatedWalkMinutes: number;
   routingMode: "osrm" | "direct";
 };
 
-async function fetchOsrmFootGeometry(
+function approxRouteDistanceMeters(coords: ReadonlyArray<[number, number]>): number {
+  let total = 0;
+  for (let i = 1; i < coords.length; i += 1) {
+    const [lat1, lng1] = coords[i - 1];
+    const [lat2, lng2] = coords[i];
+    const meanLatRad = (((lat1 + lat2) / 2) * Math.PI) / 180;
+    const dx = (lng2 - lng1) * 111_320 * Math.cos(meanLatRad);
+    const dy = (lat2 - lat1) * 111_132;
+    total += Math.hypot(dx, dy);
+  }
+  return Math.round(total);
+}
+
+async function fetchOsrmFootOptions(
   stops: ReadonlyArray<{ lat: number; lng: number }>
-): Promise<OsrmRouteResult> {
+): Promise<RouteGeometryOption[]> {
   const directCoords: Array<[number, number]> = stops.map((s) => [s.lat, s.lng]);
+  const directDistance = approxRouteDistanceMeters(directCoords);
+  const directOption: RouteGeometryOption = {
+    id: "primary",
+    label: "Rute Utama",
+    kind: "primary",
+    coordinates: directCoords,
+    totalDistanceMeters: directDistance,
+    estimatedWalkMinutes: Math.max(1, Math.round(directDistance / 60)),
+    routingMode: "direct",
+  };
+
   const coordsParam = stops.map((s) => `${s.lng},${s.lat}`).join(";");
-  const url = `https://router.project-osrm.org/route/v1/foot/${coordsParam}?overview=full&geometries=geojson`;
+  const url = `https://router.project-osrm.org/route/v1/foot/${coordsParam}?overview=full&geometries=geojson&alternatives=true&steps=false`;
 
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 4500);
+  const timeoutId = setTimeout(() => controller.abort(), 5000);
 
   try {
     const res = await fetch(url, {
@@ -52,33 +81,54 @@ async function fetchOsrmFootGeometry(
     });
     clearTimeout(timeoutId);
     if (!res.ok) {
-      return { coordinates: directCoords, routingMode: "direct" };
+      return [directOption];
     }
 
     const json = (await res.json()) as {
       code?: string;
       routes?: Array<{
+        distance?: number;
         geometry?: { coordinates?: Array<[number, number]> };
         legs?: Array<{ distance?: number }>;
       }>;
     };
 
-    const route = json.routes?.[0];
-    const geoCoords = route?.geometry?.coordinates;
-    if (json.code !== "Ok" || !geoCoords || geoCoords.length < 2) {
-      return { coordinates: directCoords, routingMode: "direct" };
+    if (json.code !== "Ok" || !json.routes || json.routes.length === 0) {
+      return [directOption];
     }
 
-    return {
-      coordinates: geoCoords.map(([lng, lat]) => [lat, lng]),
-      segmentDistancesMeters: route?.legs?.map((leg) =>
-        Math.round(leg.distance ?? 0)
-      ),
-      routingMode: "osrm",
-    };
+    const options: RouteGeometryOption[] = [];
+    json.routes.slice(0, 3).forEach((route, idx) => {
+      const geoCoords = route.geometry?.coordinates;
+      if (!geoCoords || geoCoords.length < 2) return;
+      const latLngCoords: Array<[number, number]> = geoCoords.map(([lng, lat]) => [
+        lat,
+        lng,
+      ]);
+      const segDists = route.legs?.map((leg) => Math.round(leg.distance ?? 0));
+      const totalDist =
+        typeof route.distance === "number" && route.distance > 0
+          ? Math.round(route.distance)
+          : segDists
+            ? segDists.reduce((acc, d) => acc + d, 0)
+            : approxRouteDistanceMeters(latLngCoords);
+
+      options.push({
+        id: idx === 0 ? "primary" : `alt-${idx}`,
+        label: idx === 0 ? "Rute Utama" : `Rute Alternatif ${idx}`,
+        kind: idx === 0 ? "primary" : "alternative",
+        coordinates: latLngCoords,
+        segmentDistancesMeters: segDists,
+        totalDistanceMeters: totalDist,
+        estimatedWalkMinutes: Math.max(1, Math.round(totalDist / 60)),
+        routingMode: "osrm",
+      });
+    });
+
+    return options.length > 0 ? options : [directOption];
   } catch {
     clearTimeout(timeoutId);
-    return { coordinates: directCoords, routingMode: "direct" };
+    return [directOption];
   }
 }
 
@@ -241,20 +291,59 @@ export async function POST(request: Request) {
       }
     );
 
-    const geometry = await fetchOsrmFootGeometry(orderedStops);
+    const routeGeometries = await fetchOsrmFootOptions(orderedStops);
+    const primaryGeom = routeGeometries[0];
     const evaluation = evaluateAccessibilityChain({
       profile,
       stops: orderedStops,
       corridorCandidates,
-      segmentDistancesMeters: geometry.segmentDistancesMeters,
+      segmentDistancesMeters: primaryGeom.segmentDistancesMeters,
+    });
+
+    // Evaluasi kondisi hambatan koridor untuk masing-masing opsi rute (utama vs alternatif)
+    const routeOptions = routeGeometries.map((opt) => {
+      const optEval = evaluateAccessibilityChain({
+        profile,
+        stops: orderedStops,
+        corridorCandidates,
+        segmentDistancesMeters: opt.segmentDistancesMeters,
+      });
+      const hasBarrier = optEval.segments.some((s) => s.status === "barrier");
+      const hasCaution = optEval.segments.some((s) => s.status === "caution");
+      const condition: "clear" | "caution" | "barrier" = hasBarrier
+        ? "barrier"
+        : hasCaution
+          ? "caution"
+          : "clear";
+      const conditionLabel =
+        condition === "barrier"
+          ? "Ada hambatan"
+          : condition === "caution"
+            ? "Perlu hati-hati"
+            : "Jalur lancar";
+
+      return {
+        id: opt.id,
+        label: opt.label,
+        kind: opt.kind,
+        geometry: opt.coordinates,
+        routingMode: opt.routingMode,
+        totalDistanceMeters: opt.totalDistanceMeters,
+        totalWalkMinutes: opt.estimatedWalkMinutes,
+        condition,
+        conditionLabel,
+        alertCount: optEval.corridorAlerts.length,
+        segments: optEval.segments,
+      };
     });
 
     return NextResponse.json(
       {
         data: {
           ...evaluation,
-          geometry: geometry.coordinates,
-          routingMode: geometry.routingMode,
+          geometry: primaryGeom.coordinates,
+          routingMode: primaryGeom.routingMode,
+          routeOptions,
         },
       },
       { status: 200 }

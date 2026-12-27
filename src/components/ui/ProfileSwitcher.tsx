@@ -105,10 +105,10 @@ export function ProfileSwitcher({
               disabled={disabled}
               onClick={() => selectProfile(index, false)}
               onKeyDown={(event) => handleKeyDown(event, index)}
-              className={`aksesku-press relative flex items-center justify-center rounded-[11px] text-center font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
+              className={`aksesku-press relative flex min-w-0 items-center justify-center rounded-[11px] text-center font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
                 compact
                   ? "min-h-11 flex-row gap-1.5 px-2 py-1.5 text-xs sm:min-h-13 sm:flex-col sm:gap-1 sm:px-1.5"
-                  : "min-h-14 flex-col gap-1 px-1.5 py-2 text-sm"
+                  : "min-h-14 flex-col gap-1 px-1.5 py-2 text-xs sm:text-sm"
               } ${
                 isSelected
                   ? "bg-primary text-white shadow-sm"

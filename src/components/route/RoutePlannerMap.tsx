@@ -12,9 +12,24 @@ import {
 } from "react-leaflet";
 import type { ChainOfBarriersResult } from "@/server/route/route-planner";
 
+export type RouteOptionDto = {
+  id: string;
+  label: string;
+  kind: "primary" | "alternative";
+  geometry: Array<[number, number]>;
+  routingMode: "osrm" | "direct";
+  totalDistanceMeters: number;
+  totalWalkMinutes: number;
+  condition: "clear" | "caution" | "barrier";
+  conditionLabel: string;
+  alertCount: number;
+  segments: ChainOfBarriersResult["segments"];
+};
+
 export type RouteMapData = ChainOfBarriersResult & {
   geometry: Array<[number, number]>;
   routingMode: "osrm" | "direct";
+  routeOptions?: RouteOptionDto[];
 };
 
 function readCssToken(name: string): string {
@@ -86,9 +101,13 @@ function FitRouteBounds({
 
 export function RoutePlannerMap({
   routeData,
+  selectedRouteId,
+  onSelectRoute,
   fallbackStops,
 }: {
   routeData: RouteMapData | null;
+  selectedRouteId?: string;
+  onSelectRoute?: (routeId: string) => void;
   fallbackStops: ReadonlyArray<{
     id: string;
     name: string;
@@ -97,18 +116,26 @@ export function RoutePlannerMap({
     color?: string;
   }>;
 }) {
+  const options = routeData?.routeOptions ?? [];
+  const activeOption =
+    options.find((opt) => opt.id === selectedRouteId) ?? options[0] ?? null;
+
+  const activeGeometry: Array<[number, number]> = activeOption
+    ? activeOption.geometry
+    : routeData?.geometry ?? [];
+  const activeRoutingMode = activeOption?.routingMode ?? routeData?.routingMode ?? "osrm";
+  const activeSegments = activeOption?.segments ?? routeData?.segments ?? [];
+
   const boundsPoints: Array<[number, number]> =
-    routeData && routeData.geometry.length > 0
-      ? routeData.geometry
+    activeGeometry.length > 0
+      ? activeGeometry
       : fallbackStops.map((s) => [s.lat, s.lng]);
 
   const defaultCenter: [number, number] =
     boundsPoints[0] ?? [-6.0174, 106.0538];
 
-  const hasBarrier =
-    routeData?.segments.some((s) => s.status === "barrier") ?? false;
-  const hasCaution =
-    routeData?.segments.some((s) => s.status === "caution") ?? false;
+  const hasBarrier = activeSegments.some((s) => s.status === "barrier");
+  const hasCaution = activeSegments.some((s) => s.status === "caution");
 
   const primaryColor = readCssToken("--primary");
   const polylineColor = hasBarrier
@@ -132,14 +159,35 @@ export function RoutePlannerMap({
 
       <FitRouteBounds points={boundsPoints} />
 
-      {routeData && routeData.geometry.length >= 2 && (
+      {/* Jalur alternatif yang tidak aktif tampil tipis & dapat diklik untuk dipilih */}
+      {options
+        .filter((opt) => opt.id !== activeOption?.id && opt.geometry.length >= 2)
+        .map((opt) => (
+          <Polyline
+            key={`opt-preview-${opt.id}`}
+            positions={opt.geometry}
+            pathOptions={{
+              color: "#64748B",
+              weight: 4,
+              opacity: 0.45,
+              dashArray: "7 8",
+            }}
+            eventHandlers={{
+              click: () => onSelectRoute?.(opt.id),
+            }}
+          />
+        ))}
+
+      {/* Hanya 1 jalur rute yang sedang dipilih pengguna yang tampil tegas */}
+      {activeGeometry.length >= 2 && (
         <Polyline
-          positions={routeData.geometry}
+          key={`opt-active-${activeOption?.id ?? "primary"}`}
+          positions={activeGeometry}
           pathOptions={{
             color: polylineColor,
-            weight: 5,
-            opacity: 0.9,
-            dashArray: routeData.routingMode === "direct" ? "8 6" : undefined,
+            weight: 6,
+            opacity: 0.95,
+            dashArray: activeRoutingMode === "direct" ? "8 6" : undefined,
           }}
         />
       )}

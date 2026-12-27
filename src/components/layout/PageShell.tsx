@@ -23,7 +23,7 @@ export function PageShell({
 }) {
   return (
     <div
-      className={`mx-auto w-full ${WIDTH_CLASS[width]} space-y-6 px-4 py-6 sm:px-6 lg:py-8 ${className}`}
+      className={`mx-auto w-full min-w-0 ${WIDTH_CLASS[width]} space-y-6 overflow-x-clip px-4 py-6 sm:px-6 lg:py-8 ${className}`}
     >
       {children}
     </div>
