@@ -224,6 +224,8 @@ export function BottomNavDock({ user }: BottomNavDockProps) {
 
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
+        // Biarkan dialog konfirmasi keluar menangani Escape terlebih dahulu
+        if (document.querySelector('[data-signout-dialog="true"]')) return;
         event.preventDefault();
         setMoreOpen(false);
         moreButtonRef.current?.focus();
@@ -231,10 +233,12 @@ export function BottomNavDock({ user }: BottomNavDockProps) {
     }
 
     function onPointerDown(event: PointerEvent) {
-      const target = event.target as Node | null;
+      const target = event.target as HTMLElement | null;
       if (!target) return;
       if (popoverRef.current?.contains(target)) return;
       if (moreButtonRef.current?.contains(target)) return;
+      // Jangan tutup popover saat klik berada di dalam portal dialog keluar agar tombol "Ya, keluar" tidak ter-unmount sebelum onClick berjalan
+      if (target.closest('[data-signout-dialog="true"]')) return;
       setMoreOpen(false);
     }
 
@@ -313,7 +317,7 @@ export function BottomNavDock({ user }: BottomNavDockProps) {
           role="dialog"
           aria-modal="false"
           aria-label="Menu dan fitur AksesKu"
-          className="aksesku-glass-float aksesku-card-swap absolute bottom-[calc(104px+env(safe-area-inset-bottom))] left-3 right-3 mx-auto max-h-[calc(100dvh-176px-env(safe-area-inset-bottom))] max-w-[460px] overflow-y-auto rounded-[20px] border border-line p-4 shadow-float sm:left-auto sm:right-4 sm:w-[400px]"
+          className="aksesku-glass-float aksesku-card-swap absolute bottom-[calc(104px+env(safe-area-inset-bottom))] left-3 right-3 mx-auto max-h-[calc(100dvh-176px-env(safe-area-inset-bottom))] max-w-[460px] overflow-y-auto rounded-[24px] border p-4 shadow-float sm:left-auto sm:right-4 sm:w-[400px]"
         >
           <div className="flex items-start justify-between gap-3 border-b border-line pb-3">
             <div>
@@ -356,10 +360,10 @@ export function BottomNavDock({ user }: BottomNavDockProps) {
                 >
                   <span
                     aria-hidden="true"
-                    className={`mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-control ${
+                    className={`mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] ${
                       isActive("/scanner")
                         ? "bg-primary text-white"
-                        : "bg-canvas text-ink"
+                        : "bg-primary-tint/70 text-primary"
                     }`}
                   >
                     <ScannerNavIcon />
@@ -386,10 +390,10 @@ export function BottomNavDock({ user }: BottomNavDockProps) {
                 >
                   <span
                     aria-hidden="true"
-                    className={`mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-control ${
+                    className={`mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] ${
                       isActive("/places/new")
                         ? "bg-primary text-white"
-                        : "bg-canvas text-ink"
+                        : "bg-primary-tint/70 text-primary"
                     }`}
                   >
                     <PlusPlaceNavIcon />

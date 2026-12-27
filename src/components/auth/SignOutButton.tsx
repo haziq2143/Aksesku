@@ -119,6 +119,7 @@ export function SignOutButton({
       {open &&
         createPortal(
           <div
+            data-signout-dialog="true"
             className="fixed inset-0 z-[1000] flex items-center justify-center bg-ink/60 p-4"
             onMouseDown={(event) => {
               if (event.target === event.currentTarget) closeDialog();

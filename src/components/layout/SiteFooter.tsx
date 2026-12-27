@@ -3,7 +3,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-export function SiteFooter({ isDev }: { isDev: boolean }) {
+export function SiteFooter({
+  isDev,
+  isAdmin = false,
+}: {
+  isDev: boolean;
+  isAdmin?: boolean;
+}) {
   const pathname = usePathname();
 
   // Di halaman peta layar penuh (/map), peta mengisi viewport; footer ditampilkan di landing & halaman lain
@@ -25,7 +31,7 @@ export function SiteFooter({ isDev }: { isDev: boolean }) {
         </p>
         <div className="flex flex-wrap items-center gap-4 text-xs">
           <span>Peta oleh kontributor OpenStreetMap</span>
-          {isDev && (
+          {isDev && isAdmin && (
             <Link
               href="/dev/components"
               className="inline-flex min-h-11 items-center font-bold text-primary underline underline-offset-2"

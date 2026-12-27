@@ -76,7 +76,7 @@ export function FloatingPlaceInspector({
       >
         <div className="flex items-start gap-3">
           <div
-            className={`flex h-13 w-13 shrink-0 flex-col items-center justify-center rounded-card text-white ${SOLID_BG[token.label_key]}`}
+            className={`flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-[14px] text-white shadow-sm ${SOLID_BG[token.label_key]}`}
           >
             <ScoreShapeIcon icon={token.icon} size={18} />
             <span className="mt-0.5 font-display text-base font-bold leading-none tabular-nums">
@@ -101,10 +101,21 @@ export function FloatingPlaceInspector({
             <p className="mt-0.5 text-xs font-bold text-ink">
               {token.label} · {profileName}
             </p>
+            {rounded !== null && (
+              <div
+                aria-hidden="true"
+                className="mt-2 h-1.5 w-full overflow-hidden rounded-pill bg-canvas"
+              >
+                <div
+                  className={`h-full rounded-pill transition-[width] duration-200 ${SOLID_BG[token.label_key]}`}
+                  style={{ width: `${Math.max(4, Math.min(100, rounded))}%` }}
+                />
+              </div>
+            )}
           </div>
         </div>
 
-        <div className="mt-3 space-y-2 border-t border-line pt-3">
+        <div className="mt-3 space-y-2 border-t border-line/75 pt-3">
           <div className="flex items-center gap-2 text-xs text-ink-muted">
             <MapPinIcon size={14} className="shrink-0 text-primary" />
             <span className="tabular-nums">
@@ -127,14 +138,14 @@ export function FloatingPlaceInspector({
           <Link
             href={`/places/${place.id}?profile=${profile}`}
             data-voice-action="open_detail"
-            className="inline-flex min-h-11 items-center justify-center rounded-control bg-primary px-3 text-sm font-bold text-white hover:bg-primary-hover"
+            className="aksesku-press inline-flex min-h-11 items-center justify-center rounded-control bg-primary px-3 text-sm font-bold text-white shadow-xs hover:bg-primary-hover"
           >
             Lihat rincian
           </Link>
           <Link
             href={`/places/${place.id}/contribute`}
             data-voice-action="contribute"
-            className="inline-flex min-h-11 items-center justify-center rounded-control border-2 border-primary bg-surface px-3 text-sm font-bold text-primary hover:bg-primary-tint"
+            className="aksesku-press inline-flex min-h-11 items-center justify-center rounded-control border-[1.5px] border-primary bg-surface/90 px-3 text-sm font-bold text-primary hover:bg-primary-tint"
           >
             Nilai tempat
           </Link>

@@ -61,7 +61,10 @@ export default async function RootLayout({
           <main id="main-content" tabIndex={-1} className="flex flex-1 flex-col outline-none">
             {children}
           </main>
-          <SiteFooter isDev={process.env.NODE_ENV === "development"} />
+          <SiteFooter
+            isDev={process.env.NODE_ENV === "development"}
+            isAdmin={user?.role === "ADMIN"}
+          />
           <BottomNavDock user={user} />
           <GlobalVoiceControl />
         </VoiceGuideProvider>

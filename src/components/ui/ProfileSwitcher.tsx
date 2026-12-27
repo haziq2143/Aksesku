@@ -87,7 +87,7 @@ export function ProfileSwitcher({
         role="radiogroup"
         aria-label={showHeading ? undefined : "Tampilkan skor untuk"}
         aria-labelledby={showHeading ? headingId : undefined}
-        className="grid grid-cols-2 gap-1 rounded-card border border-line bg-canvas p-1 sm:grid-cols-4"
+        className="grid grid-cols-2 gap-1 rounded-card border border-line/80 bg-primary-tint/55 p-1 sm:grid-cols-4"
       >
         {PROFILES.map((profile, index) => {
           const isSelected = value === profile.apiCode;
@@ -105,14 +105,14 @@ export function ProfileSwitcher({
               disabled={disabled}
               onClick={() => selectProfile(index, false)}
               onKeyDown={(event) => handleKeyDown(event, index)}
-              className={`relative flex items-center justify-center rounded-control text-center font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
+              className={`aksesku-press relative flex items-center justify-center rounded-[11px] text-center font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
                 compact
                   ? "min-h-11 flex-row gap-1.5 px-2 py-1.5 text-xs sm:min-h-13 sm:flex-col sm:gap-1 sm:px-1.5"
                   : "min-h-14 flex-col gap-1 px-1.5 py-2 text-sm"
               } ${
                 isSelected
-                  ? "bg-primary text-white"
-                  : "bg-transparent text-ink hover:bg-surface"
+                  ? "bg-primary text-white shadow-sm"
+                  : "bg-transparent text-ink hover:bg-surface/90"
               }`}
             >
               <span className="flex shrink-0 items-center gap-1">

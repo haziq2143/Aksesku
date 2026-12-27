@@ -72,8 +72,8 @@ export function MapPlaceCard({
     <article
       className={`rounded-card bg-surface transition-all ${
         selected
-          ? "border-2 border-primary ring-4 ring-primary-tint"
-          : "border border-line hover:border-line-strong"
+          ? "border-2 border-primary shadow-[0_4px_14px_rgba(14,90,107,0.14)] ring-4 ring-primary-tint"
+          : "border border-line/80 shadow-[var(--shadow-card)] hover:border-line-strong hover:shadow-[0_6px_18px_rgba(16,34,43,0.08)]"
       }`}
     >
       {/* Area klik utama memilih & memusatkan peta */}
@@ -88,13 +88,13 @@ export function MapPlaceCard({
           <div className="flex min-w-0 items-start gap-2">
             <span
               aria-hidden="true"
-              className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-control border border-line/70"
+              className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px]"
               style={{
                 backgroundColor: getCategoryIconTint(place.category.slug),
                 color: getCategoryIconColor(place.category.slug),
               }}
             >
-              <CategoryIcon slug={place.category.slug} size={15} />
+              <CategoryIcon slug={place.category.slug} size={16} />
             </span>
             <h2 className="line-clamp-2 font-display text-base font-bold leading-snug text-ink">
               {place.name}
@@ -120,7 +120,7 @@ export function MapPlaceCard({
               aria-hidden="true"
               className={`h-2 w-2 shrink-0 rounded-pill ${TRACK_FILL[token.label_key]}`}
             />
-            <div className="h-2 flex-1 overflow-hidden rounded-pill bg-canvas ring-1 ring-line">
+            <div className="h-2.5 flex-1 overflow-hidden rounded-pill bg-canvas">
               <div
                 className={`h-full rounded-pill transition-[width] duration-200 ${TRACK_FILL[token.label_key]}`}
                 style={{ width: `${fillPercent}%` }}
@@ -143,7 +143,7 @@ export function MapPlaceCard({
       </button>
 
       {/* Baris bawah: Metadata kualitas data + aksi cepat */}
-      <div className="flex items-center justify-between gap-2 border-t border-line px-3.5 py-2">
+      <div className="flex items-center justify-between gap-2 border-t border-line/70 px-3.5 py-2">
         <div className="min-w-0">
           {place.score !== null && place.data_limited ? (
             <span className="inline-flex items-center rounded-pill border border-dashed border-ink-muted bg-canvas px-2 py-0.5 text-xs font-bold text-ink">
@@ -159,13 +159,13 @@ export function MapPlaceCard({
         <div className="flex items-center gap-1.5">
           <Link
             href={`/places/${place.id}/contribute`}
-            className="inline-flex min-h-11 items-center rounded-control border border-line bg-canvas px-3 text-xs font-bold text-ink hover:border-primary hover:bg-primary-tint hover:text-primary"
+            className="aksesku-press inline-flex min-h-11 items-center rounded-pill bg-canvas px-3.5 text-xs font-bold text-ink hover:bg-primary-tint hover:text-primary"
           >
             Nilai
           </Link>
           <Link
             href={`/places/${place.id}?profile=${profile}`}
-            className="inline-flex min-h-11 items-center gap-0.5 rounded-control border border-line bg-surface px-3 text-xs font-bold text-primary hover:bg-primary-tint"
+            className="aksesku-press inline-flex min-h-11 items-center gap-0.5 rounded-pill bg-primary-tint px-3.5 text-xs font-bold text-primary hover:bg-primary hover:text-white"
           >
             <span>Rincian</span>
             <ChevronRightIcon size={14} />

@@ -49,7 +49,7 @@ export function SiteHeader({ user }: SiteHeaderProps) {
 
   return (
     <header
-      className={`sticky top-0 z-50 h-[var(--header-height-mobile)] border-b border-line bg-surface lg:h-[var(--header-height-desktop)] ${
+      className={`sticky top-0 z-50 h-[var(--header-height-mobile)] border-b border-line/80 bg-surface/95 backdrop-blur-md lg:h-[var(--header-height-desktop)] ${
         isMapPage ? "lg:hidden" : ""
       }`}
     >
@@ -83,7 +83,7 @@ export function SiteHeader({ user }: SiteHeaderProps) {
                   key={item.href}
                   href={item.href}
                   aria-current={active ? "page" : undefined}
-                  className={`inline-flex min-h-11 items-center whitespace-nowrap rounded-control px-3 text-sm font-bold transition-colors ${
+                  className={`aksesku-press inline-flex min-h-11 items-center whitespace-nowrap rounded-pill px-3.5 text-sm font-bold transition-colors ${
                     active
                       ? "bg-primary-tint text-primary"
                       : "text-ink hover:bg-canvas"

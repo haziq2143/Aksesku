@@ -1118,7 +1118,7 @@ export function AccessibilityMapExplorer({
         >
           {/* Kontrol mengambang khusus ponsel (ringkas 1 baris secara default agar peta tetap lega) */}
           <div className="pointer-events-none absolute inset-x-0 top-0 z-[440] p-2 lg:hidden">
-            <div className="pointer-events-auto space-y-2 rounded-card border border-line bg-surface p-1.5 shadow-float">
+            <div className="aksesku-glass-float pointer-events-auto space-y-2 rounded-card border p-1.5">
               <div className="flex items-center gap-1.5">
                 <div className="relative min-w-0 flex-1">
                   <label htmlFor="mobile-search" className="sr-only">
@@ -1292,10 +1292,10 @@ export function AccessibilityMapExplorer({
                 type="button"
                 aria-pressed={showHeatmap}
                 onClick={handleToggleHeatmap}
-                className={`pointer-events-auto inline-flex min-h-11 items-center gap-2 rounded-card border px-3.5 text-sm font-bold shadow-float transition-colors ${
+                className={`aksesku-press pointer-events-auto inline-flex min-h-11 items-center gap-2 rounded-pill border px-4 text-sm font-bold transition-colors ${
                   showHeatmap
-                    ? "border-score-hard bg-score-hard text-white"
-                    : "border-line bg-surface text-ink hover:bg-primary-tint hover:text-primary"
+                    ? "border-score-hard bg-score-hard text-white shadow-float"
+                    : "aksesku-glass-float text-ink hover:bg-primary-tint hover:text-primary"
                 }`}
               >
                 <span
