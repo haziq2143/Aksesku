@@ -9,15 +9,111 @@ export type PdfReportInput = {
   recipientName?: string;
 };
 
+const ROMAN_MONTHS = [
+  "I",
+  "II",
+  "III",
+  "IV",
+  "V",
+  "VI",
+  "VII",
+  "VIII",
+  "IX",
+  "X",
+  "XI",
+  "XII",
+] as const;
+
+function buildLetterNumber(placeId: string, now: Date): string {
+  const shortRef = placeId.replace(/[^a-zA-Z0-9]/g, "").slice(-4).toUpperCase() || "0001";
+  const romanMonth = ROMAN_MONTHS[now.getMonth()] ?? "I";
+  return `${shortRef}/AKSESKU-REK/${romanMonth}/${now.getFullYear()}`;
+}
+
+function drawKeyValueRow(
+  doc: jsPDF,
+  params: {
+    label: string;
+    value: string;
+    labelX: number;
+    colonX: number;
+    valueX: number;
+    valueMaxWidth: number;
+    y: number;
+    lineHeight?: number;
+  }
+): number {
+  const lineHeight = params.lineHeight ?? 5.2;
+  doc.setFont("times", "normal");
+  doc.text(params.label, params.labelX, params.y);
+  doc.text(":", params.colonX, params.y);
+  const lines = doc.splitTextToSize(
+    params.value,
+    params.valueMaxWidth
+  ) as string[];
+  doc.text(lines, params.valueX, params.y);
+  return params.y + Math.max(1, lines.length) * lineHeight + 1;
+}
+
+function drawLetterhead(doc: jsPDF, marginX: number, contentWidth: number): number {
+  // Logo monogram formal di kiri kop surat
+  const logoX = marginX;
+  const logoY = 13;
+  doc.setDrawColor(14, 90, 107);
+  doc.setLineWidth(0.9);
+  doc.rect(logoX, logoY, 17, 17);
+  doc.setTextColor(14, 90, 107);
+  doc.setFont("times", "bold");
+  doc.setFontSize(22);
+  doc.text("A", logoX + 8.5, logoY + 12, { align: "center" });
+
+  // Nama lembaga / platform & alamat web
+  const textCenterX = marginX + 17 + (contentWidth - 17) / 2;
+  doc.setTextColor(15, 23, 32);
+  doc.setFont("times", "bold");
+  doc.setFontSize(17);
+  doc.text("AKSESKU", textCenterX, 18.5, { align: "center" });
+
+  doc.setFont("times", "bold");
+  doc.setFontSize(10.5);
+  doc.text(
+    "PLATFORM PETA AKSESIBILITAS FASILITAS PUBLIK INDONESIA",
+    textCenterX,
+    23.5,
+    { align: "center" }
+  );
+
+  doc.setFont("times", "italic");
+  doc.setFontSize(9);
+  doc.setTextColor(55, 65, 75);
+  doc.text(
+    "Laman Resmi: https://aksesku.vercel.app  |  Data Pemantauan Partisipatif Terverifikasi",
+    textCenterX,
+    28.5,
+    { align: "center" }
+  );
+
+  // Garis ganda kop surat (format surat resmi Indonesia)
+  doc.setDrawColor(20, 20, 20);
+  doc.setLineWidth(0.9);
+  doc.line(marginX, 33, marginX + contentWidth, 33);
+  doc.setLineWidth(0.25);
+  doc.line(marginX, 34.4, marginX + contentWidth, 34.4);
+
+  doc.setTextColor(20, 20, 20);
+  return 43;
+}
+
 /**
- * Menghasilkan PDF Laporan Audit Aksesibilitas & Draf Surat Rekomendasi
- * untuk pengelola gedung / dinas terkait (client-side, zero-server overhead).
+ * Menghasilkan PDF Surat Resmi Rekomendasi Peningkatan Aksesibilitas beserta
+ * Lampiran Rincian Hasil Pemantauan (format surat dinas Indonesia, Times serif).
  */
 export function generateAccessibilityReportPdf(input: PdfReportInput): void {
   const { data, simulatedFixedCodes } = input;
+  const now = new Date();
   const recipient =
     input.recipientName?.trim() ||
-    `Pengelola ${data.place.name} / Dinas Sosial dan Pekerjaan Umum Setempat`;
+    `Pengelola ${data.place.name}\nDinas Sosial dan Pekerjaan Umum Setempat`;
 
   const simulation = runAccessibilitySimulation({
     itemConsensus: data.item_consensus,
@@ -26,226 +122,604 @@ export function generateAccessibilityReportPdf(input: PdfReportInput): void {
     issuePenalty: data.score.issue_penalty,
   });
 
+  const activeProfileName =
+    PROFILES.find((p) => p.apiCode === data.profile)?.name ?? "Kursi roda";
+
+  const topProblems = simulation.candidates.slice(0, 8);
+  const selectedLabels = CRITERIA.filter((c) =>
+    simulatedFixedCodes.includes(c.code)
+  ).map((c) => `${c.code} (${c.label})`);
+  const priorityRecommendationText =
+    selectedLabels.length > 0
+      ? selectedLabels.join("; ")
+      : topProblems
+          .slice(0, 4)
+          .map((c) => `${c.code} (${c.label})`)
+          .join("; ") || "Pemeliharaan berkala seluruh sarana aksesibilitas yang tersedia";
+
   const doc = new jsPDF({
     orientation: "portrait",
     unit: "mm",
     format: "a4",
   });
 
-  const marginX = 16;
-  const maxWidth = 178;
-  let y = 18;
-
-  const ensureSpace = (neededMm: number) => {
-    if (y + neededMm > 276) {
-      doc.addPage();
-      y = 18;
-    }
-  };
-
-  // Header brand
-  doc.setFillColor(14, 90, 107);
-  doc.rect(0, 0, 210, 28, "F");
-  doc.setTextColor(255, 255, 255);
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(16);
-  doc.text("AKSESKU — LAPORAN AUDIT AKSESIBILITAS FASILITAS PUBLIK", marginX, 12);
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(9.5);
+  const pageWidth = 210;
+  const marginX = 22;
+  const contentWidth = pageWidth - marginX * 2; // 166 mm
+  const letterNumber = buildLetterNumber(data.place.id, now);
   const dateStr = new Intl.DateTimeFormat("id-ID", {
     day: "numeric",
     month: "long",
     year: "numeric",
-  }).format(new Date());
-  doc.text(
-    `Dihasilkan otomatis pada ${dateStr} | Data komunitas terverifikasi (bukan sertifikasi resmi)`,
-    marginX,
-    20
-  );
+  }).format(now);
 
-  y = 38;
-  doc.setTextColor(16, 34, 43);
+  // =========================================================================
+  // HALAMAN 1: SURAT RESMI REKOMENDASI (format kop surat Indonesia)
+  // =========================================================================
+  let y = drawLetterhead(doc, marginX, contentWidth);
 
-  // Informasi fasilitas
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(14);
-  const titleLines = doc.splitTextToSize(data.place.name, maxWidth) as string[];
-  doc.text(titleLines, marginX, y);
-  y += titleLines.length * 6.5;
-
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(10);
-  doc.text(
-    `Kategori: ${data.place.category.name}   |   Koordinat: ${data.place.lat.toFixed(5)}, ${data.place.lng.toFixed(5)}`,
-    marginX,
-    y
-  );
-  y += 5.5;
-
-  if (data.place.address) {
-    const addrLines = doc.splitTextToSize(
-      `Alamat: ${data.place.address}`,
-      maxWidth
-    ) as string[];
-    doc.text(addrLines, marginX, y);
-    y += addrLines.length * 5;
-  }
-
-  doc.text(
-    `Kualitas data: ${data.score.contributor_count} kontributor, kelengkapan ${Math.round(
-      data.score.completeness * 100
-    )}% (${data.score.data_limited ? "Data terbatas" : "Memadai"})`,
-    marginX,
-    y
-  );
-  y += 8;
-
-  // Ringkasan skor 4 profil (saat ini vs simulasi)
-  ensureSpace(46);
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(12);
-  doc.text("1. Ringkasan Skor 4 Profil dan Proyeksi Perbaikan", marginX, y);
+  // Tanggal rata kanan
+  doc.setFont("times", "normal");
+  doc.setFontSize(11);
+  doc.text(`Indonesia, ${dateStr}`, marginX + contentWidth, y, {
+    align: "right",
+  });
   y += 6;
 
-  doc.setFillColor(245, 248, 249);
-  doc.rect(marginX, y, maxWidth, 8, "F");
-  doc.setFontSize(9.5);
-  doc.text("Profil Kebutuhan", marginX + 3, y + 5.5);
-  doc.text("Skor Saat Ini", marginX + 68, y + 5.5);
-  doc.text("Simulasi Perbaikan", marginX + 108, y + 5.5);
-  doc.text("Kenaikan", marginX + 154, y + 5.5);
+  // Nomor, Lampiran, Hal (titik dua sejajar)
+  const metaColonX = marginX + 24;
+  const metaValueX = marginX + 28;
+  const metaValueWidth = contentWidth - 28;
+
+  y = drawKeyValueRow(doc, {
+    label: "Nomor",
+    value: letterNumber,
+    labelX: marginX,
+    colonX: metaColonX,
+    valueX: metaValueX,
+    valueMaxWidth: metaValueWidth,
+    y,
+    lineHeight: 5.2,
+  });
+  y = drawKeyValueRow(doc, {
+    label: "Lampiran",
+    value: "1 (satu) berkas rincian hasil pemantauan aksesibilitas",
+    labelX: marginX,
+    colonX: metaColonX,
+    valueX: metaValueX,
+    valueMaxWidth: metaValueWidth,
+    y,
+    lineHeight: 5.2,
+  });
+  y = drawKeyValueRow(doc, {
+    label: "Hal",
+    value: `Rekomendasi Peningkatan Aksesibilitas Fasilitas Publik\n${data.place.name}`,
+    labelX: marginX,
+    colonX: metaColonX,
+    valueX: metaValueX,
+    valueMaxWidth: metaValueWidth,
+    y,
+    lineHeight: 5.2,
+  });
+
+  y += 5;
+
+  // Blok Kepada Yth.
+  const addrLines = recipient.split(/\r?\n/).filter((l) => l.trim().length > 0);
+  doc.setFont("times", "normal");
+  doc.setFontSize(11);
+  doc.text("Kepada", marginX + 28, y);
+  y += 5.2;
+  addrLines.forEach((line, idx) => {
+    const prefix = idx === 0 ? "Yth. " : "";
+    const wrapped = doc.splitTextToSize(
+      `${prefix}${line.trim()}`,
+      contentWidth - 28
+    ) as string[];
+    doc.text(wrapped, marginX + 28, y);
+    y += wrapped.length * 5.2;
+  });
+  doc.text("Di", marginX + 28, y);
+  y += 5.2;
+  doc.text("Tempat", marginX + 28, y);
   y += 10;
 
-  doc.setFont("helvetica", "normal");
+  // Paragraf pembuka formal
+  doc.setFont("times", "normal");
+  doc.setFontSize(11);
+  const openingPara =
+    "Dengan hormat, kami dari Tim Pengelola Platform AksesKu dengan ini menyampaikan hasil pemantauan partisipatif warga serta rekomendasi peningkatan aksesibilitas terhadap fasilitas publik yang kami rangkum sebagai berikut:";
+  const openingLines = doc.splitTextToSize(openingPara, contentWidth) as string[];
+  doc.text(openingLines, marginX, y);
+  y += openingLines.length * 5.5 + 4;
+
+  // Blok rincian identitas & hasil (titik dua sejajar seperti contoh surat)
+  const detailColonX = marginX + 44;
+  const detailValueX = marginX + 48;
+  const detailValueWidth = contentWidth - 48;
+
+  const currentScoreText =
+    simulation.activeSummary.currentScore === null
+      ? "Belum tersedia (menunggu penilaian checklist)"
+      : `${simulation.activeSummary.currentScore}/100 (${data.score.label})`;
+  const projectedScoreText =
+    simulation.activeSummary.simulatedScore === null
+      ? "Belum dapat diproyeksikan"
+      : `${simulation.activeSummary.simulatedScore}/100${
+          simulation.activeSummary.delta && simulation.activeSummary.delta > 0
+            ? ` (potensi kenaikan +${simulation.activeSummary.delta} poin)`
+            : ""
+        }`;
+
+  y = drawKeyValueRow(doc, {
+    label: "Nama Fasilitas",
+    value: data.place.name,
+    labelX: marginX,
+    colonX: detailColonX,
+    valueX: detailValueX,
+    valueMaxWidth: detailValueWidth,
+    y,
+    lineHeight: 5.4,
+  });
+  y = drawKeyValueRow(doc, {
+    label: "Kategori Fasilitas",
+    value: data.place.category.name,
+    labelX: marginX,
+    colonX: detailColonX,
+    valueX: detailValueX,
+    valueMaxWidth: detailValueWidth,
+    y,
+    lineHeight: 5.4,
+  });
+  y = drawKeyValueRow(doc, {
+    label: "Alamat / Lokasi",
+    value: data.place.address || "Sesuai titik koordinat pada peta AksesKu",
+    labelX: marginX,
+    colonX: detailColonX,
+    valueX: detailValueX,
+    valueMaxWidth: detailValueWidth,
+    y,
+    lineHeight: 5.4,
+  });
+  y = drawKeyValueRow(doc, {
+    label: "Titik Koordinat",
+    value: `${data.place.lat.toFixed(5)}, ${data.place.lng.toFixed(5)}`,
+    labelX: marginX,
+    colonX: detailColonX,
+    valueX: detailValueX,
+    valueMaxWidth: detailValueWidth,
+    y,
+    lineHeight: 5.4,
+  });
+  y = drawKeyValueRow(doc, {
+    label: "Profil Evaluasi",
+    value: activeProfileName,
+    labelX: marginX,
+    colonX: detailColonX,
+    valueX: detailValueX,
+    valueMaxWidth: detailValueWidth,
+    y,
+    lineHeight: 5.4,
+  });
+  y = drawKeyValueRow(doc, {
+    label: "Skor Saat Ini",
+    value: currentScoreText,
+    labelX: marginX,
+    colonX: detailColonX,
+    valueX: detailValueX,
+    valueMaxWidth: detailValueWidth,
+    y,
+    lineHeight: 5.4,
+  });
+  y = drawKeyValueRow(doc, {
+    label: "Proyeksi Perbaikan",
+    value: projectedScoreText,
+    labelX: marginX,
+    colonX: detailColonX,
+    valueX: detailValueX,
+    valueMaxWidth: detailValueWidth,
+    y,
+    lineHeight: 5.4,
+  });
+  y = drawKeyValueRow(doc, {
+    label: "Kualitas Data",
+    value: `${data.score.contributor_count} kontributor, kelengkapan ${Math.round(
+      data.score.completeness * 100
+    )}% (${data.score.data_limited ? "Data terbatas" : "Data memadai"})`,
+    labelX: marginX,
+    colonX: detailColonX,
+    valueX: detailValueX,
+    valueMaxWidth: detailValueWidth,
+    y,
+    lineHeight: 5.4,
+  });
+  y = drawKeyValueRow(doc, {
+    label: "Prioritas Perbaikan",
+    value: `${priorityRecommendationText}.`,
+    labelX: marginX,
+    colonX: detailColonX,
+    valueX: detailValueX,
+    valueMaxWidth: detailValueWidth,
+    y,
+    lineHeight: 5.4,
+  });
+
+  if (data.active_issues.length > 0) {
+    y = drawKeyValueRow(doc, {
+      label: "Hambatan Aktif",
+      value: `${data.active_issues.length} laporan hambatan sementara terverifikasi (rincian terlampir).`,
+      labelX: marginX,
+      colonX: detailColonX,
+      valueX: detailValueX,
+      valueMaxWidth: detailValueWidth,
+      y,
+      lineHeight: 5.4,
+    });
+  }
+
+  y += 5;
+
+  // Paragraf penutup formal
+  const closingPara =
+    "Demikian surat rekomendasi ini kami sampaikan sebagai bahan masukan peningkatan layanan publik yang inklusif bagi penyandang disabilitas dan lansia. Atas perhatian dan kerja sama yang baik, kami ucapkan terima kasih.";
+  const closingLines = doc.splitTextToSize(closingPara, contentWidth) as string[];
+  doc.text(closingLines, marginX, y);
+  y += closingLines.length * 5.5 + 10;
+
+  // Pastikan blok tanda tangan tidak terpotong ke halaman 2
+  if (y + 38 > 272) {
+    doc.addPage();
+    y = 26;
+  }
+
+  doc.setFont("times", "normal");
+  doc.setFontSize(11);
+  doc.text("Hormat kami,", marginX, y);
+  y += 5.5;
+  doc.text("Tim Pengelola Platform AksesKu", marginX, y);
+
+  // Tanda penerbitan elektronik (bukan tanda tangan palsu)
+  y += 14;
+  doc.setDrawColor(14, 90, 107);
+  doc.setLineWidth(0.35);
+  doc.rect(marginX, y - 9, 44, 12);
+  doc.setFont("times", "italic");
+  doc.setFontSize(8.5);
+  doc.setTextColor(14, 90, 107);
+  doc.text("Diterbitkan secara elektronik", marginX + 22, y - 4, {
+    align: "center",
+  });
+  doc.text("AksesKu Verification System", marginX + 22, y, {
+    align: "center",
+  });
+
+  y += 9;
+  doc.setTextColor(20, 20, 20);
+  doc.setFont("times", "bold");
+  doc.setFontSize(10.5);
+  doc.text("Pengelola Data Komunitas AksesKu", marginX, y);
+  doc.setLineWidth(0.3);
+  doc.setDrawColor(20, 20, 20);
+  doc.line(marginX, y + 1, marginX + 62, y + 1);
+  y += 5.5;
+  doc.setFont("times", "normal");
+  doc.setFontSize(9.5);
+  doc.text("Inisiatif Pemetaan Aksesibilitas Publik", marginX, y);
+
+  // =========================================================================
+  // HALAMAN 2: LAMPIRAN RINCIAN SKOR, TEMUAN & HAMBATAN AKTIF
+  // =========================================================================
+  doc.addPage();
+  y = 20;
+
+  const ensureSpace = (neededMm: number) => {
+    if (y + neededMm > 272) {
+      doc.addPage();
+      y = 20;
+    }
+  };
+
+  doc.setFont("times", "bold");
+  doc.setFontSize(11);
+  doc.setTextColor(20, 20, 20);
+  doc.text("LAMPIRAN SURAT REKOMENDASI", marginX, y);
+  y += 5;
+  doc.setFont("times", "normal");
+  doc.setFontSize(9.5);
+  doc.text(`Nomor   : ${letterNumber}`, marginX, y);
+  y += 4.5;
+  doc.text(`Tanggal : ${dateStr}`, marginX, y);
+  y += 4.5;
+  doc.text(`Objek   : ${data.place.name}`, marginX, y);
+  y += 3.5;
+  doc.setDrawColor(40, 40, 40);
+  doc.setLineWidth(0.4);
+  doc.line(marginX, y, marginX + contentWidth, y);
+  y += 8;
+
+  // I. Tabel Ringkasan Skor 4 Profil
+  doc.setFont("times", "bold");
+  doc.setFontSize(11);
+  doc.text("I. Ringkasan Skor 4 Profil dan Simulasi Dampak Perbaikan", marginX, y);
+  y += 5;
+
+  const col1W = 54;
+  const col2W = 36;
+  const col3W = 40;
+  const col4W = contentWidth - col1W - col2W - col3W; // 36 mm
+  const headerH = 8;
+
+  doc.setFillColor(238, 241, 243);
+  doc.setDrawColor(60, 60, 60);
+  doc.setLineWidth(0.25);
+  doc.rect(marginX, y, contentWidth, headerH, "FD");
+  doc.line(marginX + col1W, y, marginX + col1W, y + headerH);
+  doc.line(marginX + col1W + col2W, y, marginX + col1W + col2W, y + headerH);
+  doc.line(
+    marginX + col1W + col2W + col3W,
+    y,
+    marginX + col1W + col2W + col3W,
+    y + headerH
+  );
+
+  doc.setFont("times", "bold");
+  doc.setFontSize(9.5);
+  doc.text("Profil Kebutuhan", marginX + 3, y + 5.3);
+  doc.text("Skor Saat Ini", marginX + col1W + col2W / 2, y + 5.3, {
+    align: "center",
+  });
+  doc.text("Proyeksi Perbaikan", marginX + col1W + col2W + col3W / 2, y + 5.3, {
+    align: "center",
+  });
+  doc.text("Selisih", marginX + col1W + col2W + col3W + col4W / 2, y + 5.3, {
+    align: "center",
+  });
+  y += headerH;
+
+  doc.setFont("times", "normal");
   for (const row of simulation.profiles) {
-    ensureSpace(8);
-    const curStr = row.currentScore === null ? "Belum ada" : `${row.currentScore}/100`;
+    const rowH = 7.5;
+    ensureSpace(rowH);
+    const curStr =
+      row.currentScore === null ? "Belum ada" : `${row.currentScore}/100`;
     const simStr =
       row.simulatedScore === null ? "Belum ada" : `${row.simulatedScore}/100`;
     const deltaStr =
-      row.delta !== null && row.delta > 0 ? `+${row.delta} poin` : "—";
+      row.delta !== null && row.delta > 0 ? `+${row.delta} poin` : "-";
 
-    doc.text(row.profileName, marginX + 3, y + 4);
-    doc.text(curStr, marginX + 68, y + 4);
-    doc.text(simStr, marginX + 108, y + 4);
-    doc.text(deltaStr, marginX + 154, y + 4);
-    doc.setDrawColor(220, 228, 232);
-    doc.line(marginX, y + 6.5, marginX + maxWidth, y + 6.5);
-    y += 7.5;
+    doc.rect(marginX, y, contentWidth, rowH);
+    doc.line(marginX + col1W, y, marginX + col1W, y + rowH);
+    doc.line(marginX + col1W + col2W, y, marginX + col1W + col2W, y + rowH);
+    doc.line(
+      marginX + col1W + col2W + col3W,
+      y,
+      marginX + col1W + col2W + col3W,
+      y + rowH
+    );
+
+    doc.text(row.profileName, marginX + 3, y + 5);
+    doc.text(curStr, marginX + col1W + col2W / 2, y + 5, { align: "center" });
+    doc.text(simStr, marginX + col1W + col2W + col3W / 2, y + 5, {
+      align: "center",
+    });
+    doc.text(deltaStr, marginX + col1W + col2W + col3W + col4W / 2, y + 5, {
+      align: "center",
+    });
+    y += rowH;
   }
+
+  y += 9;
+
+  // II. Tabel Kelemahan & Prioritas Perbaikan
+  ensureSpace(26);
+  doc.setFont("times", "bold");
+  doc.setFontSize(11);
+  doc.text("II. Daftar Kelemahan dan Prioritas Perbaikan", marginX, y);
   y += 5;
 
-  // Kelemahan prioritas
-  ensureSpace(35);
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(12);
-  doc.text("2. Daftar Kelemahan dan Prioritas Perbaikan", marginX, y);
-  y += 6;
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(9.5);
-
-  const topProblems = simulation.candidates.slice(0, 6);
   if (topProblems.length === 0) {
+    doc.setFont("times", "normal");
+    doc.setFontSize(10);
     doc.text(
-      "Seluruh kriteria checklist yang dinilai saat ini sudah memenuhi standar aksesibilitas.",
+      "Seluruh kriteria checklist yang telah dinilai saat ini memenuhi standar aksesibilitas.",
       marginX,
-      y
+      y + 2
     );
-    y += 7;
+    y += 10;
   } else {
-    for (const item of topProblems) {
-      ensureSpace(12);
+    const pColNo = 10;
+    const pColCode = 15;
+    const pColStatus = 31;
+    const pColGain = 26;
+    const pColLabel = contentWidth - pColNo - pColCode - pColStatus - pColGain;
+
+    doc.setFillColor(238, 241, 243);
+    doc.rect(marginX, y, contentWidth, headerH, "FD");
+    doc.line(marginX + pColNo, y, marginX + pColNo, y + headerH);
+    doc.line(marginX + pColNo + pColCode, y, marginX + pColNo + pColCode, y + headerH);
+    doc.line(
+      marginX + pColNo + pColCode + pColLabel,
+      y,
+      marginX + pColNo + pColCode + pColLabel,
+      y + headerH
+    );
+    doc.line(
+      marginX + pColNo + pColCode + pColLabel + pColStatus,
+      y,
+      marginX + pColNo + pColCode + pColLabel + pColStatus,
+      y + headerH
+    );
+
+    doc.setFont("times", "bold");
+    doc.setFontSize(9.2);
+    doc.text("No", marginX + pColNo / 2, y + 5.3, { align: "center" });
+    doc.text("Kode", marginX + pColNo + pColCode / 2, y + 5.3, {
+      align: "center",
+    });
+    doc.text("Kriteria Aksesibilitas", marginX + pColNo + pColCode + 2.5, y + 5.3);
+    doc.text(
+      "Status",
+      marginX + pColNo + pColCode + pColLabel + pColStatus / 2,
+      y + 5.3,
+      { align: "center" }
+    );
+    doc.text(
+      "Dampak",
+      marginX + pColNo + pColCode + pColLabel + pColStatus + pColGain / 2,
+      y + 5.3,
+      { align: "center" }
+    );
+    y += headerH;
+
+    doc.setFont("times", "normal");
+    doc.setFontSize(9);
+    topProblems.forEach((item, idx) => {
       const isCheckedSim = simulatedFixedCodes.includes(item.code);
-      const line = `• [${item.code}] ${item.label} — Status: ${item.currentStatusLabel} (Estimasi dampak: +${item.estimatedGainForActiveProfile} poin${
-        isCheckedSim ? " — DIPILIH DALAM SIMULASI" : ""
-      })`;
-      const wrapped = doc.splitTextToSize(line, maxWidth) as string[];
-      doc.text(wrapped, marginX, y);
-      y += wrapped.length * 4.8 + 1.5;
-    }
-  }
-  y += 3;
-
-  // Hambatan sementara aktif (bila ada)
-  if (data.active_issues.length > 0) {
-    ensureSpace(25);
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(12);
-    doc.text("3. Laporan Hambatan Sementara yang Sedang Aktif", marginX, y);
-    y += 6;
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(9.5);
-
-    for (const issue of data.active_issues) {
-      ensureSpace(14);
-      const lines = doc.splitTextToSize(
-        `• [${issue.severity_label}] ${issue.title}: ${issue.description}`,
-        maxWidth
+      const labelText = isCheckedSim ? `${item.label} (Simulasi)` : item.label;
+      const wrappedLabel = doc.splitTextToSize(labelText, pColLabel - 5) as string[];
+      const wrappedStatus = doc.splitTextToSize(
+        item.currentStatusLabel,
+        pColStatus - 3
       ) as string[];
-      doc.text(lines, marginX, y);
-      y += lines.length * 4.8 + 1.5;
-    }
-    y += 3;
+      const maxLines = Math.max(wrappedLabel.length, wrappedStatus.length);
+      const rowH = Math.max(7.5, maxLines * 4.4 + 3);
+      ensureSpace(rowH);
+
+      doc.rect(marginX, y, contentWidth, rowH);
+      doc.line(marginX + pColNo, y, marginX + pColNo, y + rowH);
+      doc.line(marginX + pColNo + pColCode, y, marginX + pColNo + pColCode, y + rowH);
+      doc.line(
+        marginX + pColNo + pColCode + pColLabel,
+        y,
+        marginX + pColNo + pColCode + pColLabel,
+        y + rowH
+      );
+      doc.line(
+        marginX + pColNo + pColCode + pColLabel + pColStatus,
+        y,
+        marginX + pColNo + pColCode + pColLabel + pColStatus,
+        y + rowH
+      );
+
+      doc.text(String(idx + 1), marginX + pColNo / 2, y + 4.8, {
+        align: "center",
+      });
+      doc.text(item.code, marginX + pColNo + pColCode / 2, y + 4.8, {
+        align: "center",
+      });
+      doc.text(wrappedLabel, marginX + pColNo + pColCode + 2.5, y + 4.8);
+      doc.text(
+        wrappedStatus,
+        marginX + pColNo + pColCode + pColLabel + pColStatus / 2,
+        y + 4.8,
+        { align: "center" }
+      );
+      doc.text(
+        `+${item.estimatedGainForActiveProfile} poin`,
+        marginX + pColNo + pColCode + pColLabel + pColStatus + pColGain / 2,
+        y + 4.8,
+        { align: "center" }
+      );
+      y += rowH;
+    });
+    y += 8;
   }
 
-  // Draf Surat Rekomendasi Advokasi
-  ensureSpace(65);
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(12);
-  const letterSectionTitle =
-    data.active_issues.length > 0
-      ? "4. Draf Surat Rekomendasi Perbaikan Fasilitas Publik"
-      : "3. Draf Surat Rekomendasi Perbaikan Fasilitas Publik";
-  doc.text(letterSectionTitle, marginX, y);
-  y += 6;
+  // III. Laporan Hambatan Sementara yang Sedang Aktif (jika ada)
+  if (data.active_issues.length > 0) {
+    ensureSpace(26);
+    doc.setFont("times", "bold");
+    doc.setFontSize(11);
+    doc.text("III. Laporan Hambatan Sementara yang Sedang Aktif", marginX, y);
+    y += 5;
 
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(9.5);
-  const activeProfileName =
-    PROFILES.find((p) => p.apiCode === data.profile)?.name ?? "Kursi roda";
+    const iColNo = 10;
+    const iColSev = 34;
+    const iColDesc = contentWidth - iColNo - iColSev;
 
-  const selectedLabels = CRITERIA.filter((c) =>
-    simulatedFixedCodes.includes(c.code)
-  ).map((c) => `${c.code} (${c.label})`);
+    doc.setFillColor(238, 241, 243);
+    doc.rect(marginX, y, contentWidth, headerH, "FD");
+    doc.line(marginX + iColNo, y, marginX + iColNo, y + headerH);
+    doc.line(marginX + iColNo + iColSev, y, marginX + iColNo + iColSev, y + headerH);
 
-  const targetActionText =
-    selectedLabels.length > 0
-      ? selectedLabels.join("; ")
-      : topProblems
-          .slice(0, 3)
-          .map((c) => `${c.code} (${c.label})`)
-          .join("; ") || "pemeliharaan rutin fasilitas aksesibilitas";
+    doc.setFont("times", "bold");
+    doc.setFontSize(9.2);
+    doc.text("No", marginX + iColNo / 2, y + 5.3, { align: "center" });
+    doc.text("Tingkat Risiko", marginX + iColNo + iColSev / 2, y + 5.3, {
+      align: "center",
+    });
+    doc.text("Uraian Hambatan", marginX + iColNo + iColSev + 2.5, y + 5.3);
+    y += headerH;
 
-  const letterParagraphs = [
-    `Kepada Yth. ${recipient}`,
-    `Perihal: Masukan Peningkatan Aksesibilitas di ${data.place.name}`,
-    `Dengan hormat, berdasarkan pemantauan partisipatif warga melalui platform AksesKu pada ${dateStr}, skor aksesibilitas ${data.place.name} untuk profil ${activeProfileName} saat ini tercatat ${
-      simulation.activeSummary.currentScore ?? "belum tersedia"
-    }/100.`,
-    `Untuk mewujudkan pelayanan publik yang inklusif bagi penyandang disabilitas dan lansia, kami merekomendasikan prioritas perbaikan berikut: ${targetActionText}.`,
-    `Berdasarkan simulasi model AksesKu, perbaikan tersebut berpotensi meningkatkan skor aksesibilitas profil ${activeProfileName} menjadi ${
-      simulation.activeSummary.simulatedScore ?? "—"
-    }/100. Atas perhatian dan komitmen terhadap layanan publik yang ramah semua kalangan, kami ucapkan terima kasih.`,
-  ];
+    doc.setFont("times", "normal");
+    doc.setFontSize(9);
+    data.active_issues.forEach((issue, idx) => {
+      const wrappedDesc = doc.splitTextToSize(
+        `${issue.title} - ${issue.description}`,
+        iColDesc - 5
+      ) as string[];
+      const wrappedSev = doc.splitTextToSize(
+        issue.severity_label,
+        iColSev - 3
+      ) as string[];
+      const rowH = Math.max(
+        7.5,
+        Math.max(wrappedDesc.length, wrappedSev.length) * 4.4 + 3
+      );
+      ensureSpace(rowH);
 
-  for (const para of letterParagraphs) {
-    ensureSpace(14);
-    const wrapped = doc.splitTextToSize(para, maxWidth) as string[];
-    doc.text(wrapped, marginX, y);
-    y += wrapped.length * 4.8 + 2.5;
+      doc.rect(marginX, y, contentWidth, rowH);
+      doc.line(marginX + iColNo, y, marginX + iColNo, y + rowH);
+      doc.line(marginX + iColNo + iColSev, y, marginX + iColNo + iColSev, y + rowH);
+
+      doc.text(String(idx + 1), marginX + iColNo / 2, y + 4.8, {
+        align: "center",
+      });
+      doc.text(wrappedSev, marginX + iColNo + iColSev / 2, y + 4.8, {
+        align: "center",
+      });
+      doc.text(wrappedDesc, marginX + iColNo + iColSev + 2.5, y + 4.8);
+      y += rowH;
+    });
+    y += 8;
   }
 
-  // Footer halaman
+  // Kotak catatan transparansi resmi
+  ensureSpace(22);
+  const disclaimerText =
+    "Catatan Transparansi: Seluruh data dan skor pada dokumen ini dihimpun dari penilaian partisipatif warga menggunakan checklist 17 kriteria (A1-F2) yang telah melalui moderasi administrator platform AksesKu. Dokumen ini bertujuan sebagai bahan masukan perbaikan layanan publik dan bukan merupakan sertifikasi resmi bangunan, audit teknis konstruksi, maupun penilaian pemerintah.";
+  const disclaimerLines = doc.splitTextToSize(
+    disclaimerText,
+    contentWidth - 8
+  ) as string[];
+  const boxH = disclaimerLines.length * 4.2 + 6;
+  doc.setDrawColor(120, 120, 120);
+  doc.setFillColor(249, 250, 251);
+  doc.setLineWidth(0.25);
+  doc.rect(marginX, y, contentWidth, boxH, "FD");
+  doc.setFont("times", "italic");
+  doc.setFontSize(8.7);
+  doc.setTextColor(55, 65, 75);
+  doc.text(disclaimerLines, marginX + 4, y + 5.2);
+
+  // Footer resmi pada setiap halaman
   const pageCount = doc.getNumberOfPages();
   for (let i = 1; i <= pageCount; i += 1) {
     doc.setPage(i);
-    doc.setFontSize(8);
-    doc.setTextColor(90, 105, 114);
+    doc.setDrawColor(160, 160, 160);
+    doc.setLineWidth(0.2);
+    doc.line(marginX, 281, marginX + contentWidth, 281);
+    doc.setFont("times", "normal");
+    doc.setFontSize(8.5);
+    doc.setTextColor(80, 80, 80);
     doc.text(
-      `AksesKu — Peta Aksesibilitas Fasilitas Publik | Halaman ${i} dari ${pageCount}`,
+      `AksesKu - Peta Aksesibilitas Fasilitas Publik (${letterNumber})`,
       marginX,
-      288
+      286
     );
+    doc.text(`Halaman ${i} dari ${pageCount}`, marginX + contentWidth, 286, {
+      align: "right",
+    });
   }
 
   const safeSlug = data.place.name
