@@ -336,64 +336,79 @@ export async function listPlaceMarkers(
   return rowsToMarkers(rows);
 }
 
+const CATEGORY_CACHE_TTL_MS = 5 * 60 * 1000;
+const categoryIdCache = new Map<string, { id: string | null; expiresAt: number }>();
+
 async function resolveClusterCategoryId(
   slug: string
 ): Promise<string | null> {
+  const now = Date.now();
+  const cached = categoryIdCache.get(slug);
+  if (cached && cached.expiresAt > now) {
+    return cached.id;
+  }
+
   const category = await prisma.placeCategory.findFirst({
     where: { slug, isActive: true },
     select: { id: true },
   });
-  return category?.id ?? null;
+  const id = category?.id ?? null;
+  categoryIdCache.set(slug, { id, expiresAt: now + CATEGORY_CACHE_TTL_MS });
+  return id;
 }
 
 async function listClusterMarkers(
   query: ParsedPlacesQuery
-): Promise<MapItem[]> {
-  if (!query.bbox || query.zoom === undefined) return [];
+): Promise<{ items: MapItem[]; total: number }> {
+  if (!query.bbox || query.zoom === undefined) return { items: [], total: 0 };
   const bbox = query.bbox;
   const step = clusterStepForZoom(query.zoom);
+  if (!Number.isFinite(step) || step <= 0) return { items: [], total: 0 };
+
   let categoryId: string | null = null;
   if (query.category) {
     const resolved = await resolveClusterCategoryId(query.category);
-    if (resolved === null) return [];
+    if (resolved === null) return { items: [], total: 0 };
     categoryId = resolved;
   }
 
   const categoryFilter = categoryId
     ? Prisma.sql`AND "categoryId" = ${categoryId}`
     : Prisma.empty;
+  // step dihitung murni dari integer zoom (0..19) via clusterStepForZoom sehingga
+  // aman di-inline agar PostgreSQL selalu memakai custom plan tanpa transaksi SET LOCAL.
+  const stepSql = Prisma.raw(String(step));
 
-  // Paksa custom plan: generic plan PostgreSQL untuk grid dinamis memilih
-  // index scan + external sort (~260ms) alih-alih seq scan + hash aggregate (~100ms).
-  const rows = await prisma.$transaction(async (tx) => {
-    await tx.$executeRawUnsafe("SET LOCAL plan_cache_mode = force_custom_plan");
-    return tx.$queryRaw<
-      Array<{
-        gx: number;
-        gy: number;
-        lat: number;
-        lng: number;
-        count: number;
-        sampleId: string;
-      }>
-    >(Prisma.sql`
-      SELECT
-        FLOOR("longitude" / ${step})::int AS gx,
-        FLOOR("latitude" / ${step})::int AS gy,
-        AVG("latitude")::float8 AS lat,
-        AVG("longitude")::float8 AS lng,
-        COUNT(*)::int AS count,
-        MIN("id") AS "sampleId"
-      FROM "Place"
-      WHERE "status" = 'APPROVED'
-        AND "latitude" BETWEEN ${bbox.minLat} AND ${bbox.maxLat}
-        AND "longitude" BETWEEN ${bbox.minLng} AND ${bbox.maxLng}
-        ${categoryFilter}
-      GROUP BY gx, gy
-      ORDER BY count DESC, gx ASC, gy ASC
-      LIMIT ${query.limit}
-    `);
-  });
+  const rows = await prisma.$queryRaw<
+    Array<{
+      gx: number;
+      gy: number;
+      lat: number;
+      lng: number;
+      count: number;
+      sampleId: string;
+      totalPlaces: number;
+    }>
+  >(Prisma.sql`
+    SELECT
+      FLOOR("longitude" / ${stepSql})::int AS gx,
+      FLOOR("latitude" / ${stepSql})::int AS gy,
+      AVG("latitude")::float8 AS lat,
+      AVG("longitude")::float8 AS lng,
+      COUNT(*)::int AS count,
+      MIN("id") AS "sampleId",
+      SUM(COUNT(*)) OVER ()::int AS "totalPlaces"
+    FROM "Place"
+    WHERE "status" = 'APPROVED'
+      AND "latitude" BETWEEN ${bbox.minLat} AND ${bbox.maxLat}
+      AND "longitude" BETWEEN ${bbox.minLng} AND ${bbox.maxLng}
+      ${categoryFilter}
+    GROUP BY gx, gy
+    ORDER BY count DESC, gx ASC, gy ASC
+    LIMIT ${query.limit}
+  `);
+
+  const total = rows.length > 0 ? Number(rows[0].totalPlaces) : 0;
 
   // Sel berisi satu tempat dikirim sebagai marker individual (bukan cluster "1"),
   // supaya area jarang tetap menampilkan pin tempat yang bisa diklik langsung.
@@ -428,7 +443,7 @@ async function listClusterMarkers(
       count: Number(row.count),
     });
   }
-  return items;
+  return { items, total };
 }
 
 /**
@@ -452,37 +467,78 @@ export async function getPlacesResponse(
     query.minScore === undefined;
 
   const listSkip = (query.page - 1) * query.pageSize;
-  const [total, [listRows, mapResult]] = await Promise.all([
-    prisma.place.count({ where }),
-    Promise.all([
+
+  let total: number;
+  let listMarkers: PlaceMarker[];
+  let mapResult: { data: MapItem[]; mode: "clusters" | "markers" | "search" };
+
+  if (canCluster) {
+    // Mode cluster: totalPlaces dihitung lewat window function di query cluster
+    // sehingga tidak perlu menjalankan prisma.place.count() 100k+ baris terpisah.
+    const [listRows, clusterResult] = await Promise.all([
       fetchMarkerRows({
         where,
         profileCode: query.profileCode,
         skip: listSkip,
         take: query.pageSize,
       }),
-      canCluster
-        ? listClusterMarkers(query).then((items) => ({
-            data: items,
-            mode: "clusters" as const,
-          }))
-        : fetchMarkerRows({
-            where,
-            profileCode: query.profileCode,
-            skip: 0,
-            take: query.limit,
-          }).then((rows) => ({
-            data: rowsToMarkers(rows) as MapItem[],
-            mode: searchMode ? ("search" as const) : ("markers" as const),
-          })),
-    ]),
-  ]);
+      listClusterMarkers(query),
+    ]);
+    total = clusterResult.total;
+    listMarkers = rowsToMarkers(listRows);
+    mapResult = {
+      data: clusterResult.items,
+      mode: "clusters",
+    };
+  } else if (listSkip === 0 && query.pageSize <= query.limit) {
+    // Mode marker/cari halaman 1: ambil sekali sebesar limit lalu potong list,
+    // hindari 2x query identik ke tabel Place.
+    const [countResult, markerRows] = await Promise.all([
+      prisma.place.count({ where }),
+      fetchMarkerRows({
+        where,
+        profileCode: query.profileCode,
+        skip: 0,
+        take: query.limit,
+      }),
+    ]);
+    const allMarkers = rowsToMarkers(markerRows);
+    total = countResult;
+    listMarkers = allMarkers.slice(0, query.pageSize);
+    mapResult = {
+      data: allMarkers,
+      mode: searchMode ? "search" : "markers",
+    };
+  } else {
+    const [countResult, listRows, markerRows] = await Promise.all([
+      prisma.place.count({ where }),
+      fetchMarkerRows({
+        where,
+        profileCode: query.profileCode,
+        skip: listSkip,
+        take: query.pageSize,
+      }),
+      fetchMarkerRows({
+        where,
+        profileCode: query.profileCode,
+        skip: 0,
+        take: query.limit,
+      }),
+    ]);
+    total = countResult;
+    listMarkers = rowsToMarkers(listRows);
+    mapResult = {
+      data: rowsToMarkers(markerRows),
+      mode: searchMode ? "search" : "markers",
+    };
+  }
+
   const suggestion =
     total === 0 && query.q ? await findDidYouMeanSuggestion(query.q) : null;
 
   return {
     data: mapResult.data,
-    list: rowsToMarkers(listRows),
+    list: listMarkers,
     meta: {
       profile: query.profile,
       count: mapResult.data.length,

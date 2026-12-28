@@ -22,7 +22,8 @@ export async function GET(request: NextRequest) {
     const result = await getPlacesResponse(parsed.data);
     return NextResponse.json(result, {
       headers: {
-        "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300",
+        "Cache-Control":
+          "public, max-age=30, s-maxage=120, stale-while-revalidate=600",
       },
     });
   } catch (error) {

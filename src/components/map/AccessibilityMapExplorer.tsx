@@ -38,7 +38,11 @@ import {
   type MapItem,
   type MapPlaceMarker,
 } from "./map-types";
-import { DEFAULT_MAP_ZOOM, INDONESIA_BBOX } from "./map-bbox";
+import {
+  DEFAULT_MAP_ZOOM,
+  INDONESIA_BBOX,
+  snapBboxForZoom,
+} from "./map-bbox";
 import { FloatingPlaceInspector } from "./FloatingPlaceInspector";
 import { MapLegend } from "./MapLegend";
 import { MapPlaceCard } from "./MapPlaceCard";
@@ -67,6 +71,8 @@ const API_PLACES_URL = "/api/places";
 const API_CATEGORIES_URL = "/api/categories";
 const PAGE_SIZE = 20;
 const MAP_MARKER_LIMIT = 120;
+const CLIENT_PLACES_CACHE_TTL_MS = 45_000;
+const CLIENT_PLACES_CACHE_MAX = 40;
 
 type PlacesApiResponse = {
   data?: MapItem[];
@@ -159,9 +165,13 @@ export function AccessibilityMapExplorer({
     bbox: string;
     zoom: number;
   } | null>(() => ({
-    bbox: INDONESIA_BBOX,
+    bbox: snapBboxForZoom(INDONESIA_BBOX, DEFAULT_MAP_ZOOM),
     zoom: DEFAULT_MAP_ZOOM,
   }));
+  const placesCacheRef = useRef<
+    Map<string, { data: PlacesApiResponse; expiresAt: number }>
+  >(new Map());
+  const lastReloadTickRef = useRef(0);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -600,11 +610,17 @@ function bboxAround(lat: number, lng: number, radiusDeg = 0.045): string {
     return () => window.clearTimeout(timer);
   }, [query]);
 
-  // Debounce perubahan viewport peta (bbox + zoom) sebelum query server.
+  // Debounce perubahan viewport peta (bbox + zoom) sebelum query server,
+  // sambil membulatkan bbox keluar agar geser kecil tetap kena cache CDN/browser.
   useEffect(() => {
     if (!viewport) return;
     const timer = window.setTimeout(() => {
-      setDebouncedViewport(viewport);
+      const snappedBbox = snapBboxForZoom(viewport.bbox, viewport.zoom);
+      setDebouncedViewport((prev) =>
+        prev && prev.bbox === snappedBbox && prev.zoom === viewport.zoom
+          ? prev
+          : { bbox: snappedBbox, zoom: viewport.zoom }
+      );
       setPage(1);
     }, 450);
     return () => window.clearTimeout(timer);
@@ -676,16 +692,43 @@ function bboxAround(lat: number, lng: number, radiusDeg = 0.045): string {
           params.set("zoom", String(debouncedViewport.zoom));
         }
 
-        // Biarkan browser/CDN memakai Cache-Control dari API; data peta publik
-        // dan jarang berubah, jadi tidak perlu memaksa no-store di setiap fetch.
-        const res = await fetch(`${API_PLACES_URL}?${params.toString()}`, {
-          signal: controller.signal,
-        });
-        if (!res.ok) {
-          throw new Error("Gagal memuat data lokasi.");
+        const cacheKey = params.toString();
+        const isManualRetry = reloadTick !== lastReloadTickRef.current;
+        if (isManualRetry) {
+          lastReloadTickRef.current = reloadTick;
+          placesCacheRef.current.clear();
         }
 
-        const json = (await res.json()) as PlacesApiResponse;
+        let json: PlacesApiResponse | undefined;
+        const cachedEntry = !isManualRetry
+          ? placesCacheRef.current.get(cacheKey)
+          : undefined;
+        if (cachedEntry && cachedEntry.expiresAt > Date.now()) {
+          json = cachedEntry.data;
+        } else {
+          // Biarkan browser/CDN memakai Cache-Control dari API; data peta publik
+          // dan jarang berubah, jadi tidak perlu memaksa no-store di setiap fetch.
+          const res = await fetch(`${API_PLACES_URL}?${cacheKey}`, {
+            signal: controller.signal,
+          });
+          if (!res.ok) {
+            throw new Error("Gagal memuat data lokasi.");
+          }
+          json = (await res.json()) as PlacesApiResponse;
+          if (!controller.signal.aborted) {
+            const cache = placesCacheRef.current;
+            cache.delete(cacheKey);
+            cache.set(cacheKey, {
+              data: json,
+              expiresAt: Date.now() + CLIENT_PLACES_CACHE_TTL_MS,
+            });
+            while (cache.size > CLIENT_PLACES_CACHE_MAX) {
+              const oldestKey = cache.keys().next().value;
+              if (oldestKey === undefined) break;
+              cache.delete(oldestKey);
+            }
+          }
+        }
         if (controller.signal.aborted) return;
 
         const nextMapItems = Array.isArray(json.data) ? json.data : [];

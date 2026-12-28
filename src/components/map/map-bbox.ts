@@ -67,3 +67,44 @@ export const INDONESIA_LATLNG_BOUNDS: [[number, number], [number, number]] = [
 
 /** Zoom awal peta nasional. */
 export const DEFAULT_MAP_ZOOM = 5;
+
+/**
+ * Mengembalikan langkah grid snapping (derajat) sesuai zoom untuk meningkatkan
+ * cache-hit browser/CDN tanpa memotong titik di tepi viewport.
+ */
+function snapStepForZoom(zoom: number): number {
+  if (zoom <= 6) return 1;
+  if (zoom <= 9) return 0.5;
+  if (zoom <= 11) return 0.1;
+  if (zoom <= 13) return 0.02;
+  return 0.005;
+}
+
+/**
+ * Membulatkan bbox ke luar mengikuti grid sesuai zoom sehingga geser peta
+ * beberapa piksel menghasilkan URL `GET /api/places` yang sama dan langsung
+ * kena cache Edge CDN (`sin1`) / browser.
+ */
+export function snapBboxForZoom(bbox: string, zoom: number): string {
+  const parts = bbox.split(",").map((p) => Number(p.trim()));
+  if (parts.length !== 4 || parts.some((n) => !Number.isFinite(n))) {
+    return bbox;
+  }
+
+  const [rawMinLng, rawMinLat, rawMaxLng, rawMaxLat] = parts;
+  const step = snapStepForZoom(zoom);
+  const decimals = step >= 0.1 ? 2 : step >= 0.02 ? 3 : 4;
+
+  const minLng = clamp(Math.floor(rawMinLng / step) * step, -180, 180);
+  const minLat = clamp(Math.floor(rawMinLat / step) * step, -90, 90);
+  const maxLng = clamp(Math.ceil(rawMaxLng / step) * step, -180, 180);
+  const maxLat = clamp(Math.ceil(rawMaxLat / step) * step, -90, 90);
+
+  return [minLng, minLat, maxLng, maxLat]
+    .map((v) => {
+      const normalized = v === 0 ? 0 : v;
+      const str = normalized.toFixed(decimals);
+      return str === `-0.${"0".repeat(decimals)}` ? (0).toFixed(decimals) : str;
+    })
+    .join(",");
+}
