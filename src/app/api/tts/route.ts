@@ -47,7 +47,8 @@ export async function GET(request: Request) {
       status: 200,
       headers: {
         "Content-Type": "audio/mpeg",
-        "Cache-Control": "public, max-age=86400",
+        "Cache-Control":
+          "public, max-age=86400, s-maxage=86400, stale-while-revalidate=604800",
         "X-TTS-Cache": "HIT",
       },
     });
@@ -82,7 +83,8 @@ export async function GET(request: Request) {
       status: 200,
       headers: {
         "Content-Type": "audio/mpeg",
-        "Cache-Control": "public, max-age=86400",
+        "Cache-Control":
+          "public, max-age=86400, s-maxage=86400, stale-while-revalidate=604800",
         "X-TTS-Cache": "MISS",
       },
     });

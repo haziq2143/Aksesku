@@ -17,7 +17,7 @@ flowchart TD
     B -->|"Publik / Pengunjung"| C["Pilih Profil Kebutuhan\n(Kursi Roda / Tunanetra / Tuli / Lansia)"]
     C --> D["Peta Aksesibilitas (/map)\nCari lokasi, filter skor, heatmap"]
     D --> E["Detail Lokasi (/places/id)\nSkor, kategori A–F, hambatan aktif,\nMode Suara, Simulator & PDF"]
-    D --> F["Perencana Rute (/route)\nRekomendasi jalur & alternatif"]
+    D --> F["Perencana Rute (/route)\nGPS titik awal, rekomendasi jalur & alternatif"]
     C --> G["Live AR Scanner (/scanner)\nDeteksi hambatan via kamera"]
 
     B -->|"Kontributor (Login)"| H["Masuk / Daftar (/login, /register)"]
@@ -64,10 +64,15 @@ flowchart TD
    - Pengguna dapat menekan **Bacakan (Mode Suara)** agar ringkasan lokasi dan peringatan hambatan aktif dibacakan otomatis.
    - Tersedia pula **Simulator Dampak Perbaikan** (melihat proyeksi kenaikan skor apabila kendala tertentu diperbaiki) dan fitur **Unduh Laporan PDF**.
 4. **Merencanakan Rute (`/route`)**
-   - Pengguna memasukkan titik asal dan tujuan untuk memperoleh rekomendasi rute beserta pilihan jalur alternatif dan informasi hambatan yang terdeteksi.
+   - Pengguna dapat menekan **`Gunakan lokasi saya sebagai titik awal`** untuk memakai posisi GPS perangkat sebagai titik awal (cukup memilih **1 fasilitas tujuan**, maksimal 4 tujuan bila memakai GPS; total maksimal 5 titik).
+   - Titik awal GPS ditandai khusus (`isOrigin`) sehingga tidak memicu peringatan palsu *"belum dinilai"* dan tidak merusak skor rute, namun **hambatan koridor** (radius 250 m di sepanjang jalur) tetap diperiksa.
+   - Tersedia pula **pintasan suara 1 kalimat** melalui **Halo AksesKu** dari halaman mana pun, misalnya *"Rute dari sini ke Stasiun Cilegon"* atau *"Arahkan dari lokasi saya ke RS Kurnia"*, yang otomatis membuka `/route`, mengaktifkan GPS, menambahkan tujuan, dan menghitung rute serta jalur alternatif.
+   - Pengguna juga dapat menekan **`Lokasi saya`** di halaman `/route` secara suara maupun manual untuk memperbarui titik awal GPS, lalu membuka navigasi jalan kaki langsung di Google Maps.
 5. **Memindai Hambatan Sekitar (`/scanner`)**
    - Pengguna mengaktifkan kamera perangkat untuk memindai hambatan fisik di lapangan secara langsung melalui fitur **Live AR Scanner** (dengan mode *Hambatan* dan *Menyeberang*).
    - Peringatan suara pada mode *Menyeberang* dilengkapi filter keselamatan agar tidak pernah memberikan perintah mutlak (*"jalan sekarang"*), dan sistem otomatis kembali ke deteksi radar lokal bila layanan AI sibuk atau batas pemindaian (30/menit) tercapai.
+6. **Pemasangan di Perangkat Seluler (PWA)**
+   - AksesKu menyediakan web app manifest (`/manifest.webmanifest`) sehingga pengguna maupun juri dapat menambahkan aplikasi ke layar utama (*Add to Home Screen*) pada ponsel agar terasa seperti aplikasi native saat digunakan di lapangan.
 
 ### B. Kontributor (Wajib Login)
 
@@ -120,7 +125,7 @@ flowchart TD
 | `/places/[id]` | Detail Lokasi | Skor efektif, rincian kategori A–F, hambatan aktif (+ bukti foto), Mode Suara, simulator dampak, PDF, dan form lapor hambatan berfoto |
 | `/places/[id]/contribute` | Penilaian Checklist | Formulir 17 kriteria A1–F2 dan asisten AI Auto-Audit foto |
 | `/places/new` | Ajukan Lokasi Baru | Pendaftaran fasilitas publik baru beserta penentuan titik peta |
-| `/route` | Perencana Rute | Rekomendasi rute aksesibel dan pilihan alternatif |
+| `/route` | Perencana Rute | Rute multi-titik ramah disabilitas, titik awal GPS (*Lokasi saya*), pintasan suara 1 kalimat, dan deteksi hambatan koridor |
 | `/scanner` | Live AR Scanner | Deteksi hambatan lingkungan melalui kamera perangkat |
 | `/me/submissions` | Kontribusi Saya | Pelacakan status moderasi, thumbnail foto, alasan penolakan, dan progres `trustLevel` |
 | `/admin` | Panel Moderasi Admin | Tinjauan data/foto, persetujuan/penolakan dengan alasan, dan penyelesaian hambatan |
