@@ -133,9 +133,20 @@ Tidak ada kredensial yang di-commit ke repositori. Akun admin awal dibuat oleh `
 
 ---
 
+## Fitur Utama
+- **Peta Aksesibilitas & Smart Route Planner:** Jelajahi fasilitas publik berdasarkan 4 profil disabilitas (kursi roda, tunanetra, tuli/kurang dengar, lansia), lengkap dengan *blind spot heatmap* dan pilihan rute alternatif.
+- **Checklist Terstandar & Moderasi Transparan:** 17 kriteria A1–F2, antrean moderasi admin dengan **alasan penolakan (`reviewNote`)**, dan kenaikan otomatis **Level Kepercayaan Kontributor** (`trustLevel` → Level 2 setelah 5 kontribusi disetujui).
+- **Laporan Hambatan Sementara (24–72 jam):** Pelapor dapat langsung memantau laporan `PENDING` miliknya sendiri di halaman lokasi dan di `/me/submissions`; penalti skor dan tampilan publik aktif setelah diverifikasi admin.
+- **AI Auto-Audit (Gemini Vision):** Analisis foto fasilitas untuk saran pengisian checklist dengan rate limit **15 permintaan/jam per pengguna** di `/api/ai/audit-photo`.
+- **Halo AksesKu Voice Concierge & Live AR Scanner:** Navigasi suara universal lintas halaman dan pemindai hambatan AR berbasis browser.
+- **Impact Simulator & Laporan PDF:** Simulasi kenaikan skor jika hambatan diperbaiki dan ekspor laporan PDF.
+
+---
+
 ## Deployment
 
 Lihat panduan lengkap di [docs/DEPLOY.md](docs/DEPLOY.md).
 
-- **URL Aplikasi:** belum ada — belum di-deploy
-- **Status:** implementasi P0, perbaikan H7/H8, dan impor OSM nasional (38 provinsi) tersedia di lokal; verifikasi lokal (17 file/122 test, typecheck, lint, `next build`, PostgreSQL lokal + 3 migrasi, HTTP API/build produksi) lulus dan database lokal berisi 175.489 `Place` unik `APPROVED` bersumber `OSM` tanpa skor/submission. Uji browser/SR/axe/zoom/320px, verifikasi visual data OSM, dan deploy produksi **belum dilakukan**; database produksi belum disentuh, perubahan P1 belum di-commit/di-push, dan branch belum di-merge ke `main`.
+- **URL Aplikasi:** isi URL produksi Vercel setelah deployment dikonfirmasi aktif.
+- **Database:** PostgreSQL terkelola (Neon / lokal) dengan `DATABASE_URL` (pooled) dan `DIRECT_URL` (unpooled untuk `prisma migrate deploy`).
+- **Status:** fitur inti P0/P1, impor OSM nasional (38 provinsi), AI Vision (rate-limited), Voice Concierge, AR Scanner, Smart Route, catatan penolakan moderasi, dan progres `trustLevel` kontributor sudah tersedia di repo (27 file / 179+ test Vitest).

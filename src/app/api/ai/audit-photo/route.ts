@@ -5,12 +5,30 @@ import {
   analyzeAccessibilityPhotoWithGemini,
   detectSafeImageMime,
 } from "@/server/ai/gemini-vision";
+import { checkAiAuditRateLimit } from "@/server/submissions/rate-limit";
 
 const MAX_IMAGE_BYTES = 4 * 1024 * 1024; // 4 MB
 
 export async function POST(request: Request) {
   try {
-    await requireUser();
+    const user = await requireUser();
+
+    const rate = checkAiAuditRateLimit(user.id);
+    if (!rate.allowed) {
+      return NextResponse.json(
+        {
+          error: {
+            code: "RATE_LIMITED",
+            message:
+              "Batas analisis foto AI tercapai (maksimal 15 kali per jam). Silakan lanjutkan pengisian checklist secara manual atau coba lagi nanti.",
+          },
+        },
+        {
+          status: 429,
+          headers: { "Retry-After": String(rate.retryAfterSeconds) },
+        }
+      );
+    }
 
     const apiKey = process.env.GEMINI_API_KEY?.trim();
     if (!apiKey) {

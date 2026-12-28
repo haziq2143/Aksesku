@@ -13,12 +13,21 @@ import {
 import type { SessionUser } from "@/server/auth-guards";
 import { lockPlaceRow } from "@/server/place-lock";
 import { recalculatePlace } from "@/server/score/recalculatePlace";
+import { maybePromoteContributorTrustLevel } from "@/server/moderation/trust";
+
+const reviewNoteField = z
+  .string()
+  .trim()
+  .max(400, "Alasan penolakan maksimal 400 karakter.")
+  .optional()
+  .transform((val) => (val && val.length > 0 ? val : null));
 
 const submissionIdSchema = z.object({
   submissionId: z
     .string({ message: "ID kontribusi wajib diisi." })
     .trim()
     .min(1, "ID kontribusi tidak valid."),
+  reviewNote: reviewNoteField,
 });
 
 const placeIdSchema = z.object({
@@ -26,10 +35,11 @@ const placeIdSchema = z.object({
     .string({ message: "ID lokasi wajib diisi." })
     .trim()
     .min(1, "ID lokasi tidak valid."),
+  reviewNote: reviewNoteField,
 });
 
-export type SubmissionModerationInput = z.infer<typeof submissionIdSchema>;
-export type PlaceModerationInput = z.infer<typeof placeIdSchema>;
+export type SubmissionModerationInput = z.input<typeof submissionIdSchema>;
+export type PlaceModerationInput = z.input<typeof placeIdSchema>;
 
 export type ApproveSubmissionOutcome =
   | { status: "approved"; placeId: string; alreadyApproved: boolean }
@@ -52,10 +62,12 @@ export type ModerationRepo = {
   }): Promise<ApproveSubmissionOutcome>;
   rejectSubmissionAndMaybeRecalculate(params: {
     submissionId: string;
+    reviewNote?: string | null;
   }): Promise<RejectSubmissionOutcome>;
   updatePlaceStatus(
     placeId: string,
-    status: PlaceStatus
+    status: PlaceStatus,
+    reviewNote?: string | null
   ): Promise<UpdatePlaceStatusOutcome>;
 };
 
@@ -109,9 +121,10 @@ export function createPrismaModerationRepo(db: PrismaClient): ModerationRepo {
 
         await tx.submission.update({
           where: { id: submissionId },
-          data: { status: SubmissionStatus.APPROVED },
+          data: { status: SubmissionStatus.APPROVED, reviewNote: null },
         });
 
+        await maybePromoteContributorTrustLevel(tx, current.userId);
         await recalculatePlace(current.placeId, tx);
 
         return {
@@ -121,7 +134,7 @@ export function createPrismaModerationRepo(db: PrismaClient): ModerationRepo {
         };
       }),
 
-    rejectSubmissionAndMaybeRecalculate: async ({ submissionId }) =>
+    rejectSubmissionAndMaybeRecalculate: async ({ submissionId, reviewNote }) =>
       db.$transaction(async (tx): Promise<RejectSubmissionOutcome> => {
         const initial = await tx.submission.findUnique({
           where: { id: submissionId },
@@ -149,7 +162,10 @@ export function createPrismaModerationRepo(db: PrismaClient): ModerationRepo {
 
         await tx.submission.update({
           where: { id: submissionId },
-          data: { status: SubmissionStatus.REJECTED },
+          data: {
+            status: SubmissionStatus.REJECTED,
+            reviewNote: reviewNote ?? null,
+          },
         });
 
         if (current.status === SubmissionStatus.APPROVED) {
@@ -163,13 +179,25 @@ export function createPrismaModerationRepo(db: PrismaClient): ModerationRepo {
         };
       }),
 
-    updatePlaceStatus: async (placeId, status) =>
+    updatePlaceStatus: async (placeId, status, reviewNote) =>
       db.$transaction(async (tx): Promise<UpdatePlaceStatusOutcome> => {
         const updated = await tx.place.updateMany({
           where: { id: placeId, status: { not: status } },
-          data: { status },
+          data: {
+            status,
+            reviewNote: status === PlaceStatus.REJECTED ? (reviewNote ?? null) : null,
+          },
         });
         if (updated.count > 0) {
+          if (status === PlaceStatus.APPROVED) {
+            const place = await tx.place.findUnique({
+              where: { id: placeId },
+              select: { createdById: true },
+            });
+            if (place?.createdById) {
+              await maybePromoteContributorTrustLevel(tx, place.createdById);
+            }
+          }
           return { found: true, transitioned: true };
         }
 
@@ -269,6 +297,7 @@ export async function rejectSubmissionService(
 
   const outcome = await repo.rejectSubmissionAndMaybeRecalculate({
     submissionId: parsed.data.submissionId,
+    reviewNote: parsed.data.reviewNote ?? null,
   });
 
   if (outcome.status === "not_found") {
@@ -346,7 +375,8 @@ export async function rejectPlaceService(
 
   const outcome = await repo.updatePlaceStatus(
     parsed.data.placeId,
-    PlaceStatus.REJECTED
+    PlaceStatus.REJECTED,
+    parsed.data.reviewNote ?? null
   );
   if (!outcome.found) {
     return actionErr("NOT_FOUND", "Lokasi tidak ditemukan.");

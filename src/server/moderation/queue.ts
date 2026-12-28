@@ -74,6 +74,7 @@ export type ModerationIssueItem = {
   is_temporary: boolean;
   duration_hours: number | null;
   expires_at: string | null;
+  photo_url: string | null;
   created_at: string;
   place: {
     id: string;
@@ -213,6 +214,7 @@ export async function getModerationQueue(): Promise<ModerationQueueData> {
         isTemporary: true,
         durationHours: true,
         expiresAt: true,
+        photoDataUrl: true,
         createdAt: true,
         place: {
           select: {
@@ -245,6 +247,7 @@ export async function getModerationQueue(): Promise<ModerationQueueData> {
         isTemporary: true,
         durationHours: true,
         expiresAt: true,
+        photoDataUrl: true,
         createdAt: true,
         place: {
           select: {
@@ -354,6 +357,7 @@ export async function getModerationQueue(): Promise<ModerationQueueData> {
       is_temporary: item.isTemporary,
       duration_hours: item.durationHours,
       expires_at: item.expiresAt ? item.expiresAt.toISOString() : null,
+      photo_url: item.photoDataUrl,
       created_at: item.createdAt.toISOString(),
       place: {
         id: item.place.id,

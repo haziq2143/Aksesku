@@ -24,6 +24,66 @@ export type {
  * Mengembalikan null bila lokasi tidak ada atau berstatus non-APPROVED
  * bagi pengunjung selain pembuat lokasi / ADMIN.
  */
+import {
+  ISSUE_CATEGORY_BY_CODE,
+  ISSUE_SEVERITY_BY_CODE,
+} from "@/config/issues";
+
+export type MyPendingIssueDto = {
+  id: string;
+  category_label: string;
+  severity_label: string;
+  title: string;
+  description: string;
+  duration_hours: number | null;
+  photo_url: string | null;
+  created_at: string;
+};
+
+/**
+ * Mengambil laporan hambatan sementara milik pengguna yang sedang login
+ * yang masih berstatus PENDING pada lokasi tertentu (tidak memengaruhi skor
+ * resmi dan hanya ditampilkan ke pelapor sendiri).
+ */
+export async function getMyPendingIssuesForPlace(
+  placeId: string,
+  userId: string
+): Promise<MyPendingIssueDto[]> {
+  if (!placeId.trim() || !userId.trim()) {
+    return [];
+  }
+
+  const rows = await prisma.issueReport.findMany({
+    where: {
+      placeId,
+      userId,
+      status: IssueStatus.PENDING,
+    },
+    orderBy: { createdAt: "desc" },
+    select: {
+      id: true,
+      category: true,
+      severity: true,
+      title: true,
+      description: true,
+      durationHours: true,
+      photoDataUrl: true,
+      createdAt: true,
+    },
+  });
+
+  return rows.map((issue) => ({
+    id: issue.id,
+    category_label: ISSUE_CATEGORY_BY_CODE[issue.category].label,
+    severity_label: ISSUE_SEVERITY_BY_CODE[issue.severity].label,
+    title: issue.title,
+    description: issue.description,
+    duration_hours: issue.durationHours,
+    photo_url: issue.photoDataUrl,
+    created_at: issue.createdAt.toISOString(),
+  }));
+}
+
 export async function getPlaceDetail(
   placeId: string,
   rawProfile?: string | null
@@ -94,6 +154,7 @@ export async function getPlaceDetail(
             isTemporary: true,
             durationHours: true,
             expiresAt: true,
+            photoDataUrl: true,
             createdAt: true,
           },
         },
@@ -149,6 +210,7 @@ export async function getPlaceDetail(
       isTemporary: issue.isTemporary,
       durationHours: issue.durationHours,
       expiresAt: issue.expiresAt,
+      photoDataUrl: issue.photoDataUrl,
       createdAt: issue.createdAt,
     })
   );

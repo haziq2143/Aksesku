@@ -226,6 +226,7 @@ function MapBehaviorController({
   const map = useMap();
   const initialFitDoneRef = useRef(false);
   const lastAutoFitKeyRef = useRef<string | null>(null);
+  const lastCenteredPlaceIdRef = useRef<string | null>(null);
 
   // Fit seluruh Indonesia sekali saat peta siap + laporkan viewport awal.
   useEffect(() => {
@@ -241,7 +242,13 @@ function MapBehaviorController({
   }, [map, onBoundsChange, onZoomChange]);
 
   useEffect(() => {
-    if (!selectedPlace) return;
+    if (!selectedPlace) {
+      lastCenteredPlaceIdRef.current = null;
+      return;
+    }
+    // Hanya pusatkan peta saat ID tempat berubah agar user tetap bebas zoom out / geser peta.
+    if (lastCenteredPlaceIdRef.current === selectedPlace.id) return;
+    lastCenteredPlaceIdRef.current = selectedPlace.id;
     const reduced = prefersReducedMotion();
     map.setView(
       [selectedPlace.lat, selectedPlace.lng],

@@ -26,6 +26,7 @@ function createFakeDb(options: {
       updateMany: vi.fn().mockResolvedValue({ count: 1 }),
       update: vi.fn().mockResolvedValue({}),
       findMany: vi.fn().mockResolvedValue([]),
+      count: vi.fn().mockResolvedValue(0),
     },
     profile: {
       findMany: vi.fn().mockResolvedValue([
@@ -37,6 +38,16 @@ function createFakeDb(options: {
     },
     placeScore: {
       upsert: vi.fn().mockResolvedValue({}),
+    },
+    user: {
+      findUnique: vi.fn().mockResolvedValue({ trustLevel: 1 }),
+      update: vi.fn().mockResolvedValue({}),
+    },
+    place: {
+      count: vi.fn().mockResolvedValue(0),
+    },
+    issueReport: {
+      count: vi.fn().mockResolvedValue(0),
     },
   };
 
@@ -83,7 +94,7 @@ describe("createPrismaModerationRepo (transaksi moderasi)", () => {
     );
     expect(tx.submission.update).toHaveBeenCalledWith({
       where: { id: "sub-1" },
-      data: { status: SubmissionStatus.APPROVED },
+      data: { status: SubmissionStatus.APPROVED, reviewNote: null },
     });
     expect(tx.placeScore.upsert).toHaveBeenCalledTimes(4);
   });
@@ -153,7 +164,7 @@ describe("createPrismaModerationRepo (transaksi moderasi)", () => {
     });
     expect(pending.tx.submission.update).toHaveBeenCalledWith({
       where: { id: "sub-1" },
-      data: { status: SubmissionStatus.REJECTED },
+      data: { status: SubmissionStatus.REJECTED, reviewNote: null },
     });
     expect(pending.tx.submission.findMany).not.toHaveBeenCalled();
     expect(pending.tx.placeScore.upsert).not.toHaveBeenCalled();
@@ -216,7 +227,11 @@ describe("createPrismaModerationRepo (transaksi moderasi)", () => {
           .fn()
           .mockResolvedValueOnce({ count: 1 })
           .mockResolvedValue({ count: 0 }),
-        findUnique: vi.fn().mockResolvedValueOnce({ id: "place-1" }).mockResolvedValueOnce(null),
+        findUnique: vi
+          .fn()
+          .mockResolvedValueOnce({ createdById: null })
+          .mockResolvedValueOnce({ id: "place-1" })
+          .mockResolvedValueOnce(null),
       },
     };
     const db = {
@@ -240,7 +255,7 @@ describe("createPrismaModerationRepo (transaksi moderasi)", () => {
     });
     expect(tx.place.updateMany).toHaveBeenNthCalledWith(1, {
       where: { id: "place-1", status: { not: "APPROVED" } },
-      data: { status: "APPROVED" },
+      data: { status: "APPROVED", reviewNote: null },
     });
   });
 });

@@ -127,6 +127,7 @@ model Place {
   sourceUrl     String?
   verifiedBy    String?
   verifiedAt    DateTime?
+  reviewNote    String?
 
   submissions  Submission[]
   scores       PlaceScore[]
@@ -209,6 +210,7 @@ model Submission {
   user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   status          SubmissionStatus @default(PENDING)
   notes           String?
+  reviewNote      String?
   // Metadata opsional hasil AI Auto-Audit (Gemini Vision) untuk moderasi lapis pertama
   aiAuditSummary  String?
   aiPhotoQuality  String?
@@ -268,8 +270,10 @@ model IssueReport {
   isTemporary   Boolean       @default(true)
   durationHours Int?          @default(48)
   expiresAt     DateTime?
+  photoDataUrl  String?
   reviewedById  String?
   reviewedBy    User?         @relation("IssueReviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
+  reviewNote    String?
   resolvedAt    DateTime?
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt

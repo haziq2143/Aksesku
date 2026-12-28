@@ -29,6 +29,7 @@ import {
   StatusPill,
   ToastAlert,
 } from "@/components/ui";
+import { RejectConfirmBox } from "./RejectConfirmBox";
 
 type TabKey = "submissions" | "places" | "issues";
 
@@ -108,6 +109,7 @@ export function ModerationQueueClient({
   );
 
   const [confirmRejectKey, setConfirmRejectKey] = useState<string | null>(null);
+  const [rejectNote, setRejectNote] = useState("");
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{
     tone: "success" | "error";
@@ -133,7 +135,7 @@ export function ModerationQueueClient({
       const result =
         action === "approve"
           ? await approveSubmission({ submissionId })
-          : await rejectSubmission({ submissionId });
+          : await rejectSubmission({ submissionId, reviewNote: rejectNote });
 
       if (!result.ok) {
         setFeedback({ tone: "error", text: result.error.message });
@@ -144,6 +146,7 @@ export function ModerationQueueClient({
       setSubmissions(nextList);
       setSelectedSubId(nextList[0]?.id ?? null);
       setConfirmRejectKey(null);
+      setRejectNote("");
       setFeedback({ tone: "success", text: result.message });
     } catch {
       setFeedback({
@@ -167,7 +170,7 @@ export function ModerationQueueClient({
       const result =
         action === "approve"
           ? await approvePlace({ placeId })
-          : await rejectPlace({ placeId });
+          : await rejectPlace({ placeId, reviewNote: rejectNote });
 
       if (!result.ok) {
         setFeedback({ tone: "error", text: result.error.message });
@@ -181,6 +184,7 @@ export function ModerationQueueClient({
         setApprovedPlaceCount((c) => c + 1);
       }
       setConfirmRejectKey(null);
+      setRejectNote("");
       setFeedback({ tone: "success", text: result.message });
     } catch {
       setFeedback({
@@ -205,7 +209,7 @@ export function ModerationQueueClient({
         action === "approve"
           ? await approveIssueReport({ issueId: issue.id })
           : action === "reject"
-            ? await rejectIssueReport({ issueId: issue.id })
+            ? await rejectIssueReport({ issueId: issue.id, reviewNote: rejectNote })
             : await resolveIssueReport({ issueId: issue.id });
 
       if (!result.ok) {
@@ -225,6 +229,7 @@ export function ModerationQueueClient({
       }
 
       setConfirmRejectKey(null);
+      setRejectNote("");
       setFeedback({ tone: "success", text: result.message });
     } catch {
       setFeedback({
@@ -650,32 +655,37 @@ export function ModerationQueueClient({
                     </p>
                   </div>
 
-                  {confirmRejectKey === `issue:${activeIssue.id}` ? (
-                    <div className="space-y-3 rounded-card border-2 border-score-limited bg-score-limited-tint p-4">
-                      <p className="font-bold text-ink">
-                        Tolak laporan hambatan ini? Peringatan tidak akan
-                        ditampilkan ke publik.
+                  {activeIssue.photo_url && (
+                    <div className="space-y-2 rounded-card border border-line bg-canvas p-4">
+                      <p className="text-xs font-bold text-ink-muted">
+                        Bukti foto dari pelapor
                       </p>
-                      <div className="flex flex-wrap gap-2.5">
-                        <Button
-                          variant="danger-outline"
-                          loading={busyKey === `issue:${activeIssue.id}:reject`}
-                          loadingLabel="Menolak..."
-                          onClick={() =>
-                            handleIssueAction(activeIssue, "reject")
-                          }
-                        >
-                          Ya, tolak laporan
-                        </Button>
-                        <Button
-                          variant="secondary"
-                          disabled={busyKey !== null}
-                          onClick={() => setConfirmRejectKey(null)}
-                        >
-                          Batal
-                        </Button>
+                      <div className="overflow-hidden rounded-control border border-line bg-surface">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={activeIssue.photo_url}
+                          alt={`Bukti foto: ${activeIssue.title}`}
+                          className="max-h-80 w-full object-contain"
+                        />
                       </div>
                     </div>
+                  )}
+
+                  {confirmRejectKey === `issue:${activeIssue.id}` ? (
+                    <RejectConfirmBox
+                      id={`reject-note-issue-${activeIssue.id}`}
+                      title="Tolak laporan hambatan ini? Peringatan tidak akan ditampilkan ke publik."
+                      confirmLabel="Ya, tolak laporan"
+                      reviewNote={rejectNote}
+                      loading={busyKey === `issue:${activeIssue.id}:reject`}
+                      disabled={busyKey !== null}
+                      onChangeNote={setRejectNote}
+                      onConfirm={() => handleIssueAction(activeIssue, "reject")}
+                      onCancel={() => {
+                        setConfirmRejectKey(null);
+                        setRejectNote("");
+                      }}
+                    />
                   ) : (
                     <div className="flex flex-wrap items-center justify-end gap-3 border-t border-line pt-4">
                       <Button
@@ -866,31 +876,22 @@ export function ModerationQueueClient({
 
                 {/* Konfirmasi tolak atau tombol Setujui / Tolak */}
                 {confirmRejectKey === `sub:${activeSubmission.id}` ? (
-                  <div className="space-y-3 rounded-card border-2 border-score-limited bg-score-limited-tint p-4">
-                    <p className="font-bold text-ink">
-                      Tolak penilaian ini? Penilaian tidak akan dihitung dalam
-                      skor.
-                    </p>
-                    <div className="flex flex-wrap gap-2.5">
-                      <Button
-                        variant="danger-outline"
-                        loading={busyKey === `sub:${activeSubmission.id}:reject`}
-                        loadingLabel="Menolak..."
-                        onClick={() =>
-                          handleSubmissionAction(activeSubmission.id, "reject")
-                        }
-                      >
-                        Ya, tolak penilaian
-                      </Button>
-                      <Button
-                        variant="secondary"
-                        disabled={busyKey !== null}
-                        onClick={() => setConfirmRejectKey(null)}
-                      >
-                        Batal
-                      </Button>
-                    </div>
-                  </div>
+                  <RejectConfirmBox
+                    id={`reject-note-sub-${activeSubmission.id}`}
+                    title="Tolak penilaian ini? Penilaian tidak akan dihitung dalam skor."
+                    confirmLabel="Ya, tolak penilaian"
+                    reviewNote={rejectNote}
+                    loading={busyKey === `sub:${activeSubmission.id}:reject`}
+                    disabled={busyKey !== null}
+                    onChangeNote={setRejectNote}
+                    onConfirm={() =>
+                      handleSubmissionAction(activeSubmission.id, "reject")
+                    }
+                    onCancel={() => {
+                      setConfirmRejectKey(null);
+                      setRejectNote("");
+                    }}
+                  />
                 ) : (
                   <div className="flex flex-wrap items-center justify-end gap-3 border-t border-line pt-4">
                     <Button
@@ -991,31 +992,20 @@ export function ModerationQueueClient({
               </p>
 
               {confirmRejectKey === `place:${activePlace.id}` ? (
-                <div className="space-y-3 rounded-card border-2 border-score-limited bg-score-limited-tint p-4">
-                  <p className="font-bold text-ink">
-                    Tolak pengajuan lokasi ini? Lokasi tidak akan tampil di peta
-                    publik.
-                  </p>
-                  <div className="flex flex-wrap gap-2.5">
-                    <Button
-                      variant="danger-outline"
-                      loading={busyKey === `place:${activePlace.id}:reject`}
-                      loadingLabel="Menolak..."
-                      onClick={() =>
-                        handlePlaceAction(activePlace.id, "reject")
-                      }
-                    >
-                      Ya, tolak lokasi
-                    </Button>
-                    <Button
-                      variant="secondary"
-                      disabled={busyKey !== null}
-                      onClick={() => setConfirmRejectKey(null)}
-                    >
-                      Batal
-                    </Button>
-                  </div>
-                </div>
+                <RejectConfirmBox
+                  id={`reject-note-place-${activePlace.id}`}
+                  title="Tolak pengajuan lokasi ini? Lokasi tidak akan tampil di peta publik."
+                  confirmLabel="Ya, tolak lokasi"
+                  reviewNote={rejectNote}
+                  loading={busyKey === `place:${activePlace.id}:reject`}
+                  disabled={busyKey !== null}
+                  onChangeNote={setRejectNote}
+                  onConfirm={() => handlePlaceAction(activePlace.id, "reject")}
+                  onCancel={() => {
+                    setConfirmRejectKey(null);
+                    setRejectNote("");
+                  }}
+                />
               ) : (
                 <div className="flex flex-wrap items-center justify-end gap-3 border-t border-line pt-4">
                   <Button

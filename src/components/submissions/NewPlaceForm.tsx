@@ -105,6 +105,30 @@ export function NewPlaceForm() {
     event.preventDefault();
     setFormError(null);
     setFieldErrors({});
+
+    const nextFieldErrors: Record<string, string[]> = {};
+    if (validLat === null) {
+      nextFieldErrors.lat = [
+        "Koordinat lintang (lat) wajib diisi antara -90 dan 90.",
+      ];
+    }
+    if (validLng === null) {
+      nextFieldErrors.lng = [
+        "Koordinat bujur (lng) wajib diisi antara -180 dan 180.",
+      ];
+    }
+    if (validLat === 0 && validLng === 0) {
+      const msg =
+        "Koordinat tidak boleh (0, 0). Pilih titik lokasi langsung di peta atau isi koordinat yang valid.";
+      nextFieldErrors.lat = [msg];
+      nextFieldErrors.lng = [msg];
+    }
+    if (Object.keys(nextFieldErrors).length > 0) {
+      setFieldErrors(nextFieldErrors);
+      setFormError("Periksa kembali titik koordinat lokasi di peta.");
+      return;
+    }
+
     setSubmitting(true);
 
     try {
@@ -112,8 +136,8 @@ export function NewPlaceForm() {
         name,
         categoryId,
         address: address.trim() || undefined,
-        lat: Number(latText),
-        lng: Number(lngText),
+        lat: validLat as number,
+        lng: validLng as number,
       });
 
       if (!result.ok) {

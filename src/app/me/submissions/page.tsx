@@ -29,13 +29,18 @@ export default async function MySubmissionsPage() {
     redirect("/login?callbackUrl=%2Fme%2Fsubmissions");
   }
 
-  const { submissions, proposedPlaces, issueReports } = await getMySubmissions();
+  const { submissions, proposedPlaces, issueReports, trust } =
+    await getMySubmissions();
+  const progressPct = Math.min(
+    100,
+    Math.round((trust.approvedCount / Math.max(1, trust.threshold)) * 100)
+  );
 
   return (
     <PageShell width="list">
       <PageHeader
         title="Kontribusi saya"
-        description="Pantau status moderasi penilaian checklist dan pengajuan lokasi yang pernah kamu kirim."
+        description="Pantau status moderasi penilaian checklist, pengajuan lokasi, dan laporan hambatan yang pernah kamu kirim."
         actions={
           <>
             <LinkButton href="/places/new" variant="secondary">
@@ -45,6 +50,48 @@ export default async function MySubmissionsPage() {
           </>
         }
       />
+
+      {/* Ringkasan Level Kepercayaan Kontributor */}
+      <section className="rounded-card border border-line bg-surface p-4 sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span
+                className={`inline-flex items-center rounded-pill px-2.5 py-0.5 text-xs font-bold ${
+                  trust.isTrusted
+                    ? "bg-score-very-tint text-score-very border border-score-very"
+                    : "bg-canvas text-ink border border-line-strong"
+                }`}
+              >
+                {trust.isTrusted
+                  ? `Kontributor Tepercaya · Level ${trust.trustLevel}`
+                  : `Kontributor · Level ${trust.trustLevel}`}
+              </span>
+              <span className="text-sm font-bold text-ink">
+                {trust.approvedCount} kontribusi disetujui
+              </span>
+            </div>
+            <p className="text-xs text-ink-muted">
+              {trust.isTrusted
+                ? "Terima kasih! Riwayat kontribusi kamu sudah memenuhi standar Kontributor Tepercaya."
+                : `${Math.max(0, trust.threshold - trust.approvedCount)} kontribusi disetujui lagi untuk naik ke Level 2 (Kontributor Tepercaya).`}
+            </p>
+          </div>
+          {!trust.isTrusted && (
+            <div className="w-full sm:w-44">
+              <div className="h-2.5 w-full overflow-hidden rounded-full bg-canvas border border-line">
+                <div
+                  className="h-full rounded-full bg-primary transition-all"
+                  style={{ width: `${progressPct}%` }}
+                />
+              </div>
+              <p className="mt-1 text-right text-xs font-bold text-ink-muted tabular-nums">
+                {trust.approvedCount}/{trust.threshold}
+              </p>
+            </div>
+          )}
+        </div>
+      </section>
 
       {/* Bagian 1: Penilaian checklist */}
       <section className="space-y-4">
@@ -87,6 +134,14 @@ export default async function MySubmissionsPage() {
                     {sub.notes && (
                       <p className="mt-2 max-w-prose rounded-control bg-canvas px-3 py-2 text-sm text-ink">
                         “{sub.notes}”
+                      </p>
+                    )}
+                    {sub.status === "rejected" && sub.review_note && (
+                      <p className="mt-2 max-w-prose rounded-control border border-score-limited bg-score-limited-tint px-3 py-2 text-sm text-ink">
+                        <strong className="text-score-limited">
+                          Alasan penolakan:
+                        </strong>{" "}
+                        {sub.review_note}
                       </p>
                     )}
                   </div>
@@ -164,6 +219,14 @@ export default async function MySubmissionsPage() {
                     {place.address && (
                       <p className="text-sm text-ink-muted">{place.address}</p>
                     )}
+                    {place.status === "rejected" && place.review_note && (
+                      <p className="mt-2 max-w-prose rounded-control border border-score-limited bg-score-limited-tint px-3 py-2 text-sm text-ink">
+                        <strong className="text-score-limited">
+                          Alasan penolakan:
+                        </strong>{" "}
+                        {place.review_note}
+                      </p>
+                    )}
                   </div>
                   <div className="flex shrink-0 flex-wrap items-center gap-2 sm:flex-col sm:items-end">
                     <StatusPill status={place.status} />
@@ -219,10 +282,36 @@ export default async function MySubmissionsPage() {
                       {issue.place.name} · {issue.category_label} ·{" "}
                       {issue.severity_label} · {formatDateTime(issue.created_at)}
                     </p>
-                    {issue.expires_at && (
+                    {issue.expires_at ? (
                       <p className="text-xs text-ink-muted">
                         Berlaku s.d. {formatDateTime(issue.expires_at)}
                       </p>
+                    ) : (
+                      issue.status === "pending" &&
+                      issue.duration_hours !== null && (
+                        <p className="text-xs text-ink-muted">
+                          Aktif {issue.duration_hours} jam (mulai dihitung
+                          setelah disetujui admin)
+                        </p>
+                      )
+                    )}
+                    {issue.status === "rejected" && issue.review_note && (
+                      <p className="mt-2 max-w-prose rounded-control border border-score-limited bg-score-limited-tint px-3 py-2 text-sm text-ink">
+                        <strong className="text-score-limited">
+                          Alasan penolakan:
+                        </strong>{" "}
+                        {issue.review_note}
+                      </p>
+                    )}
+                    {issue.photo_url && (
+                      <div className="mt-2 inline-block overflow-hidden rounded-control border border-line bg-canvas">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={issue.photo_url}
+                          alt={`Bukti foto: ${issue.title}`}
+                          className="h-24 w-auto object-cover"
+                        />
+                      </div>
                     )}
                   </div>
                   <div className="shrink-0">

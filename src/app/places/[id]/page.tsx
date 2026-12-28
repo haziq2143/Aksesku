@@ -1,6 +1,9 @@
 import { notFound } from "next/navigation";
 import { getCurrentUser } from "@/server/auth";
-import { getPlaceDetail } from "@/server/places/detail";
+import {
+  getMyPendingIssuesForPlace,
+  getPlaceDetail,
+} from "@/server/places/detail";
 import { PlaceDetailClient } from "@/components/places/PlaceDetailClient";
 
 type PageProps = {
@@ -23,5 +26,15 @@ export default async function PlaceDetailPage({
     notFound();
   }
 
-  return <PlaceDetailClient data={detail} isSignedIn={Boolean(viewer)} />;
+  const myPendingIssues = viewer
+    ? await getMyPendingIssuesForPlace(detail.place.id, viewer.id)
+    : [];
+
+  return (
+    <PlaceDetailClient
+      data={detail}
+      isSignedIn={Boolean(viewer)}
+      myPendingIssues={myPendingIssues}
+    />
+  );
 }

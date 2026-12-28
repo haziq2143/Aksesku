@@ -41,3 +41,54 @@ export function isPlaceProposalRateLimited(recentProposalCount: number): boolean
 export function isIssueReportRateLimited(recentIssueCount: number): boolean {
   return recentIssueCount >= RATE_LIMITS.maxIssueReportsPerDay;
 }
+
+const aiAuditBuckets = new Map<string, number[]>();
+const MAX_AI_AUDIT_BUCKETS = 2000;
+
+export type AiAuditRateLimitResult = {
+  allowed: boolean;
+  retryAfterSeconds: number;
+  remaining: number;
+};
+
+/**
+ * Sliding-window rate limiter per user untuk /api/ai/audit-photo
+ * (maks. 15 permintaan/jam per instance agar kuota Gemini tidak habis di-spam).
+ */
+export function checkAiAuditRateLimit(
+  userId: string,
+  nowMs: number = Date.now()
+): AiAuditRateLimitResult {
+  const windowStart = nowMs - RATE_LIMITS.aiAuditWindowMs;
+  const recent = (aiAuditBuckets.get(userId) ?? []).filter((ts) => ts > windowStart);
+
+  if (recent.length >= RATE_LIMITS.maxAiAuditsPerHour) {
+    const oldest = recent[0] ?? nowMs;
+    const retryAfterSeconds = Math.max(
+      1,
+      Math.ceil((oldest + RATE_LIMITS.aiAuditWindowMs - nowMs) / 1000)
+    );
+    aiAuditBuckets.set(userId, recent);
+    return { allowed: false, retryAfterSeconds, remaining: 0 };
+  }
+
+  recent.push(nowMs);
+  aiAuditBuckets.set(userId, recent);
+
+  if (aiAuditBuckets.size > MAX_AI_AUDIT_BUCKETS) {
+    for (const [key, timestamps] of aiAuditBuckets) {
+      const pruned = timestamps.filter((ts) => ts > windowStart);
+      if (pruned.length === 0) {
+        aiAuditBuckets.delete(key);
+      } else {
+        aiAuditBuckets.set(key, pruned);
+      }
+    }
+  }
+
+  return {
+    allowed: true,
+    retryAfterSeconds: 0,
+    remaining: Math.max(0, RATE_LIMITS.maxAiAuditsPerHour - recent.length),
+  };
+}

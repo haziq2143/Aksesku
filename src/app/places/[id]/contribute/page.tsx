@@ -1,4 +1,5 @@
-import { redirect } from "next/navigation";
+import { PlaceStatus } from "@prisma/client";
+import { notFound, redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/server/auth";
 import { BackLink, PageHeader, PageShell } from "@/components/layout/PageShell";
@@ -18,19 +19,23 @@ export default async function ContributePage({ params }: PageProps) {
 
   const place = await prisma.place.findUnique({
     where: { id },
-    select: { name: true },
+    select: { name: true, status: true },
   });
+
+  if (!place || place.status !== PlaceStatus.APPROVED) {
+    notFound();
+  }
 
   return (
     <PageShell width="reading">
       <BackLink href={`/places/${id}`}>Kembali ke detail tempat</BackLink>
 
       <PageHeader
-        title={`Nilai aksesibilitas${place?.name ? `: ${place.name}` : " fasilitas"}`}
+        title={`Nilai aksesibilitas: ${place.name}`}
         description="Unggah foto fasilitas untuk isi otomatis dengan AI, atau isi checklist langsung berdasarkan pengamatan di lokasi."
       />
 
-      <ChecklistForm placeId={id} placeName={place?.name ?? "Fasilitas Publik"} />
+      <ChecklistForm placeId={id} placeName={place.name} />
     </PageShell>
   );
 }

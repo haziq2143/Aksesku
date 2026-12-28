@@ -109,33 +109,77 @@ export const submitChecklistSchema = z
 export type SubmitChecklistInput = z.input<typeof submitChecklistSchema>;
 export type ParsedSubmitChecklist = z.output<typeof submitChecklistSchema>;
 
-export const proposePlaceSchema = z.object({
-  name: z
-    .string({ message: "Nama tempat wajib diisi." })
-    .trim()
-    .min(1, "Nama tempat wajib diisi.")
-    .max(150, "Nama tempat maksimal 150 karakter."),
-  categoryId: z
-    .string({ message: "Kategori wajib dipilih." })
-    .trim()
-    .min(1, "Kategori wajib dipilih."),
-  address: z
-    .string()
-    .trim()
-    .max(255, "Alamat maksimal 255 karakter.")
-    .optional()
-    .transform((val) => (val && val.length > 0 ? val : null)),
-  lat: z.coerce
-    .number({ message: "Koordinat lintang (lat) tidak valid." })
-    .refine((v) => Number.isFinite(v) && v >= -90 && v <= 90, {
-      message: "Lintang (lat) harus di antara -90 dan 90.",
+function requiredCoordinateSchema(opts: {
+  label: string;
+  min: number;
+  max: number;
+}) {
+  return z.preprocess(
+    (raw) => {
+      if (raw === null || raw === undefined) return NaN;
+      if (typeof raw === "string") {
+        const trimmed = raw.trim();
+        if (trimmed === "") return NaN;
+        return Number(trimmed);
+      }
+      return raw;
+    },
+    z
+      .number({ message: `Koordinat ${opts.label} wajib diisi.` })
+      .refine((v) => Number.isFinite(v), {
+        message: `Koordinat ${opts.label} wajib diisi dengan angka yang valid.`,
+      })
+      .refine((v) => v >= opts.min && v <= opts.max, {
+        message: `${opts.label} harus di antara ${opts.min} dan ${opts.max}.`,
+      })
+  );
+}
+
+export const proposePlaceSchema = z
+  .object({
+    name: z
+      .string({ message: "Nama tempat wajib diisi." })
+      .trim()
+      .min(1, "Nama tempat wajib diisi.")
+      .max(150, "Nama tempat maksimal 150 karakter."),
+    categoryId: z
+      .string({ message: "Kategori wajib dipilih." })
+      .trim()
+      .min(1, "Kategori wajib dipilih."),
+    address: z
+      .string()
+      .trim()
+      .max(255, "Alamat maksimal 255 karakter.")
+      .optional()
+      .transform((val) => (val && val.length > 0 ? val : null)),
+    lat: requiredCoordinateSchema({
+      label: "lintang (lat)",
+      min: -90,
+      max: 90,
     }),
-  lng: z.coerce
-    .number({ message: "Koordinat bujur (lng) tidak valid." })
-    .refine((v) => Number.isFinite(v) && v >= -180 && v <= 180, {
-      message: "Bujur (lng) harus di antara -180 dan 180.",
+    lng: requiredCoordinateSchema({
+      label: "bujur (lng)",
+      min: -180,
+      max: 180,
     }),
-});
+  })
+  .superRefine((data, ctx) => {
+    // Tolak Null Island (0, 0) yang biasanya berasal dari input koordinat kosong.
+    if (data.lat === 0 && data.lng === 0) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["lat"],
+        message:
+          "Koordinat tidak boleh (0, 0). Pilih titik lokasi langsung di peta atau isi koordinat yang valid.",
+      });
+      ctx.addIssue({
+        code: "custom",
+        path: ["lng"],
+        message:
+          "Koordinat tidak boleh (0, 0). Pilih titik lokasi langsung di peta atau isi koordinat yang valid.",
+      });
+    }
+  });
 
 export type ProposePlaceInput = z.input<typeof proposePlaceSchema>;
 export type ParsedProposePlace = z.output<typeof proposePlaceSchema>;

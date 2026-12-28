@@ -99,6 +99,7 @@ export type ActiveIssueDto = {
   is_temporary: boolean;
   duration_hours: number | null;
   expires_at: string | null;
+  photo_url: string | null;
   created_at: string;
 };
 
@@ -111,6 +112,7 @@ export type ApprovedIssueRecord = {
   isTemporary?: boolean;
   durationHours?: number | null;
   expiresAt?: Date | string | null;
+  photoDataUrl?: string | null;
   createdAt: Date | string;
 };
 
@@ -321,6 +323,7 @@ export function buildPlaceDetailData(
         expires_at: issue.expiresAt
           ? new Date(issue.expiresAt).toISOString()
           : null,
+        photo_url: issue.photoDataUrl ?? null,
         created_at:
           issue.createdAt instanceof Date
             ? issue.createdAt.toISOString()

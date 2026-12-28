@@ -9,6 +9,7 @@ import {
   type ScoreLabelKey,
 } from "@/config/scoring";
 import type { PlaceDetailData } from "@/server/places/detail-mapper";
+import type { MyPendingIssueDto } from "@/server/places/detail";
 import {
   CategoryBar,
   DataQualityNote,
@@ -53,9 +54,11 @@ const PLACE_SOURCE_LABEL: Record<PlaceDetailData["place"]["source"], string> = {
 export function PlaceDetailClient({
   data,
   isSignedIn = false,
+  myPendingIssues = [],
 }: {
   data: PlaceDetailData;
   isSignedIn?: boolean;
+  myPendingIssues?: MyPendingIssueDto[];
 }) {
   const [profile, setProfile] = useState<ProfileApiCode>(data.profile);
 
@@ -364,6 +367,16 @@ export function PlaceDetailClient({
                       <p className="mt-1 max-w-prose text-sm leading-relaxed text-ink">
                         {issue.description}
                       </p>
+                      {issue.photo_url && (
+                        <div className="mt-3 overflow-hidden rounded-control border border-line bg-surface">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={issue.photo_url}
+                            alt={`Bukti foto: ${issue.title}`}
+                            className="max-h-64 w-full object-contain"
+                          />
+                        </div>
+                      )}
                       <p className="mt-2 text-xs text-ink-muted">
                         Dilaporkan{" "}
                         {new Intl.DateTimeFormat("id-ID", {
@@ -383,6 +396,56 @@ export function PlaceDetailClient({
                   );
                 })}
               </ul>
+            )}
+
+            {myPendingIssues.length > 0 && (
+              <div className="space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-sm font-bold text-ink">
+                    Laporan kamu yang menunggu verifikasi ({myPendingIssues.length})
+                  </p>
+                  <LinkButton href="/me/submissions" variant="secondary">
+                    Lihat di Kontribusi saya
+                  </LinkButton>
+                </div>
+                <ul className="space-y-2.5">
+                  {myPendingIssues.map((issue) => (
+                    <li
+                      key={issue.id}
+                      className="rounded-card border border-dashed border-line-strong bg-canvas p-4"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <StatusPill status="pending" />
+                        <span className="text-xs font-bold text-ink-muted">
+                          {issue.category_label} · {issue.severity_label}
+                        </span>
+                      </div>
+                      <h3 className="mt-2 font-display text-base font-bold text-ink">
+                        {issue.title}
+                      </h3>
+                      <p className="mt-1 max-w-prose text-sm text-ink-muted">
+                        {issue.description}
+                      </p>
+                      {issue.photo_url && (
+                        <div className="mt-3 overflow-hidden rounded-control border border-line bg-surface">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={issue.photo_url}
+                            alt={`Bukti foto laporan: ${issue.title}`}
+                            className="max-h-56 w-full object-contain"
+                          />
+                        </div>
+                      )}
+                      <p className="mt-2 text-xs text-ink-muted">
+                        Hanya terlihat oleh kamu sampai diverifikasi admin —
+                        belum memotong skor resmi.
+                        {issue.duration_hours !== null &&
+                          ` Aktif ${issue.duration_hours} jam setelah disetujui.`}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             )}
 
             {data.place.status === "approved" && (

@@ -27,6 +27,9 @@ const SEVERITY_MAP: Record<string, IssueSeverityCode> = {
   MODERATE: "MODERATE",
 };
 
+export const MAX_ISSUE_PHOTO_DATA_URL_LENGTH = 450_000;
+const SAFE_IMAGE_DATA_URL_RE = /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
+
 export const createIssueReportSchema = z.object({
   placeId: z
     .string({ message: "Lokasi wajib dipilih." })
@@ -65,6 +68,19 @@ export const createIssueReportSchema = z.object({
     .optional()
     .default(48)
     .transform((val): IssueDurationHours => val),
+  photoDataUrl: z
+    .string()
+    .trim()
+    .nullable()
+    .optional()
+    .transform((val) => (val && val.length > 0 ? val : null))
+    .refine(
+      (val) =>
+        val === null ||
+        (val.length <= MAX_ISSUE_PHOTO_DATA_URL_LENGTH &&
+          SAFE_IMAGE_DATA_URL_RE.test(val)),
+      "Lampiran foto harus berupa gambar JPEG, PNG, atau WEBP dengan ukuran terkompresi maksimal ~300 KB."
+    ),
 });
 
 export const issueIdSchema = z.object({
@@ -72,7 +88,13 @@ export const issueIdSchema = z.object({
     .string({ message: "ID laporan hambatan wajib diisi." })
     .trim()
     .min(1, "ID laporan hambatan tidak valid."),
+  reviewNote: z
+    .string()
+    .trim()
+    .max(400, "Alasan penolakan maksimal 400 karakter.")
+    .optional()
+    .transform((val) => (val && val.length > 0 ? val : null)),
 });
 
 export type CreateIssueReportInput = z.input<typeof createIssueReportSchema>;
-export type IssueModerationInput = z.infer<typeof issueIdSchema>;
+export type IssueModerationInput = z.input<typeof issueIdSchema>;

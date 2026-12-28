@@ -16,6 +16,7 @@ import {
   getIssueReportWindowStart,
   isIssueReportRateLimited,
 } from "@/server/submissions/rate-limit";
+import { maybePromoteContributorTrustLevel } from "@/server/moderation/trust";
 import { createIssueReportSchema, issueIdSchema } from "./schemas";
 
 export type IssueReportRepo = {
@@ -30,6 +31,7 @@ export type IssueReportRepo = {
     description: string;
     isTemporary: boolean;
     durationHours: number | null;
+    photoDataUrl?: string | null;
   }): Promise<{ id: string }>;
   findIssueById(issueId: string): Promise<{
     id: string;
@@ -44,6 +46,7 @@ export type IssueReportRepo = {
     reviewedById: string;
     expiresAt?: Date | null;
     resolvedAt?: Date | null;
+    reviewNote?: string | null;
   }): Promise<void>;
 };
 
@@ -72,6 +75,7 @@ export function createPrismaIssueReportRepo(db: PrismaClient): IssueReportRepo {
       description,
       isTemporary,
       durationHours,
+      photoDataUrl,
     }) =>
       db.issueReport.create({
         data: {
@@ -83,6 +87,7 @@ export function createPrismaIssueReportRepo(db: PrismaClient): IssueReportRepo {
           description,
           isTemporary,
           durationHours,
+          photoDataUrl: photoDataUrl ?? null,
           status: IssueStatus.PENDING,
         },
         select: { id: true },
@@ -106,15 +111,23 @@ export function createPrismaIssueReportRepo(db: PrismaClient): IssueReportRepo {
       reviewedById,
       expiresAt,
       resolvedAt,
+      reviewNote,
     }) => {
-      await db.issueReport.update({
-        where: { id: issueId },
-        data: {
-          status,
-          reviewedById,
-          ...(expiresAt !== undefined ? { expiresAt } : {}),
-          ...(resolvedAt !== undefined ? { resolvedAt } : {}),
-        },
+      await db.$transaction(async (tx) => {
+        const updated = await tx.issueReport.update({
+          where: { id: issueId },
+          data: {
+            status,
+            reviewedById,
+            ...(expiresAt !== undefined ? { expiresAt } : {}),
+            ...(resolvedAt !== undefined ? { resolvedAt } : {}),
+            ...(reviewNote !== undefined ? { reviewNote } : {}),
+          },
+          select: { userId: true },
+        });
+        if (status === IssueStatus.APPROVED) {
+          await maybePromoteContributorTrustLevel(tx, updated.userId);
+        }
       });
     },
   };
@@ -192,6 +205,7 @@ export async function createIssueReportService(
     description: parsed.data.description,
     isTemporary: parsed.data.isTemporary,
     durationHours: parsed.data.isTemporary ? parsed.data.durationHours : null,
+    photoDataUrl: parsed.data.photoDataUrl ?? null,
   });
 
   return actionOk(
@@ -262,6 +276,7 @@ export async function approveIssueReportService(
     reviewedById: user.id,
     expiresAt: expiresAtDate,
     resolvedAt: null,
+    reviewNote: null,
   });
 
   return actionOk(
@@ -317,6 +332,7 @@ export async function rejectIssueReportService(
     issueId: issue.id,
     status: IssueStatus.REJECTED,
     reviewedById: user.id,
+    reviewNote: parsed.data.reviewNote ?? null,
   });
 
   return actionOk(

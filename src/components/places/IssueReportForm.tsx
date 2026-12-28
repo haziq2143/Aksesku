@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
 import { createIssueReport } from "@/actions/issues";
 import {
   ISSUE_CATEGORIES,
@@ -14,6 +15,7 @@ import {
   Button,
   LinkButton,
   SelectField,
+  StatusPill,
   TextField,
   TextareaField,
   ToastAlert,
@@ -28,6 +30,8 @@ export function IssueReportForm({
   placeName: string;
   isSignedIn: boolean;
 }) {
+  const router = useRouter();
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [open, setOpen] = useState(false);
   const [category, setCategory] =
     useState<IssueCategoryApiCode>("guiding_block");
@@ -35,9 +39,16 @@ export function IssueReportForm({
   const [durationHours, setDurationHours] = useState<IssueDurationHours>(48);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
+  const [photoDataUrl, setPhotoDataUrl] = useState<string | null>(null);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const [compressingPhoto, setCompressingPhoto] = useState(false);
 
   const [submitting, setSubmitting] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
+  const [submittedInfo, setSubmittedInfo] = useState<{
+    message: string;
+    durationHours: IssueDurationHours;
+  } | null>(null);
   const [feedback, setFeedback] = useState<{
     tone: "success" | "error";
     text: string;
@@ -46,6 +57,79 @@ export function IssueReportForm({
   const selectedCategoryMeta = ISSUE_CATEGORIES.find(
     (c) => c.apiCode === category
   );
+
+  async function compressIssuePhoto(file: File): Promise<string> {
+    const objectUrl = URL.createObjectURL(file);
+    try {
+      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = () => reject(new Error("Gagal membaca gambar."));
+        el.src = objectUrl;
+      });
+
+      const maxDim = 960;
+      const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+      const width = Math.max(1, Math.round(img.width * scale));
+      const height = Math.max(1, Math.round(img.height * scale));
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("Browser tidak mendukung kompresi gambar.");
+      ctx.drawImage(img, 0, 0, width, height);
+
+      let dataUrl = canvas.toDataURL("image/jpeg", 0.78);
+      if (dataUrl.length > 420_000) {
+        dataUrl = canvas.toDataURL("image/jpeg", 0.62);
+      }
+      if (dataUrl.length > 450_000) {
+        throw new Error(
+          "Ukuran foto masih terlalu besar setelah dikompresi. Coba ambil foto dengan resolusi lebih kecil."
+        );
+      }
+      return dataUrl;
+    } finally {
+      URL.revokeObjectURL(objectUrl);
+    }
+  }
+
+  async function handlePhotoChange(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    setPhotoError(null);
+    if (!file) return;
+
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      setPhotoError("Format foto harus JPEG, PNG, atau WEBP.");
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      return;
+    }
+    if (file.size > 6 * 1024 * 1024) {
+      setPhotoError("Ukuran file foto maksimal 6 MB.");
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      return;
+    }
+
+    setCompressingPhoto(true);
+    try {
+      const compressed = await compressIssuePhoto(file);
+      setPhotoDataUrl(compressed);
+    } catch (err) {
+      setPhotoDataUrl(null);
+      setPhotoError(
+        err instanceof Error ? err.message : "Gagal memproses foto."
+      );
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    } finally {
+      setCompressingPhoto(false);
+    }
+  }
+
+  function handleRemovePhoto() {
+    setPhotoDataUrl(null);
+    setPhotoError(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  }
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -62,6 +146,7 @@ export function IssueReportForm({
         durationHours,
         title,
         description,
+        photoDataUrl,
       });
 
       if (!result.ok) {
@@ -72,8 +157,13 @@ export function IssueReportForm({
 
       setTitle("");
       setDescription("");
+      handleRemovePhoto();
       setOpen(false);
-      setFeedback({ tone: "success", text: result.message });
+      setSubmittedInfo({
+        message: result.message,
+        durationHours,
+      });
+      router.refresh();
     } catch {
       setFeedback({
         tone: "error",
@@ -100,6 +190,43 @@ export function IssueReportForm({
         </ToastAlert>
       )}
 
+      {submittedInfo && (
+        <div
+          role="status"
+          className="space-y-3 rounded-card border-2 border-score-very bg-surface p-4 sm:p-5"
+        >
+          <StatusPill status="pending" />
+          <div className="space-y-1">
+            <h3 className="font-display text-lg font-bold text-ink">
+              Laporan hambatan terkirim
+            </h3>
+            <p className="max-w-prose text-sm text-ink-muted">
+              {submittedInfo.message} Peringatan akan tampil ke publik dan
+              aktif selama{" "}
+              <strong className="text-ink">
+                {submittedInfo.durationHours} jam
+              </strong>{" "}
+              setelah diverifikasi admin.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2.5 pt-1">
+            <LinkButton href="/me/submissions" variant="primary">
+              Lihat di Kontribusi saya
+            </LinkButton>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => {
+                setSubmittedInfo(null);
+                setOpen(true);
+              }}
+            >
+              Lapor hambatan lain
+            </Button>
+          </div>
+        </div>
+      )}
+
       {!isSignedIn ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-line bg-canvas p-4">
           <p className="max-w-prose text-sm text-ink-muted">
@@ -119,8 +246,9 @@ export function IssueReportForm({
           <p className="max-w-prose text-sm text-ink-muted">
             Ada gangguan hari ini (mis. lift mati, ramp terhalang, atau trotoar
             dibongkar)? Kirim{" "}
-            <strong className="text-ink">peringatan sementara</strong> dengan
-            batas waktu 24–72 jam.
+            <strong className="text-ink">peringatan sementara</strong> (24–72
+            jam). Laporan akan diperiksa admin dulu sebelum tampil ke publik dan
+            memengaruhi skor.
           </p>
           <Button
             type="button"
@@ -129,6 +257,7 @@ export function IssueReportForm({
             onClick={() => {
               setOpen(true);
               setFeedback(null);
+              setSubmittedInfo(null);
             }}
           >
             Laporkan hambatan sementara
@@ -245,11 +374,63 @@ export function IssueReportForm({
             error={fieldErrors.description?.[0]}
           />
 
+          <div className="space-y-2 rounded-card border border-line bg-surface p-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label
+                htmlFor="issue-photo"
+                className="text-sm font-bold text-ink"
+              >
+                Bukti foto lapangan (opsional)
+              </label>
+              {photoDataUrl && (
+                <button
+                  type="button"
+                  onClick={handleRemovePhoto}
+                  className="text-xs font-bold text-score-limited hover:underline"
+                >
+                  Hapus foto
+                </button>
+              )}
+            </div>
+            <p className="text-xs text-ink-muted">
+              Format JPEG, PNG, atau WEBP (otomatis dikompresi). Foto membantu
+              admin memverifikasi laporan lebih cepat.
+            </p>
+            <input
+              ref={fileInputRef}
+              id="issue-photo"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={handlePhotoChange}
+              className="block w-full text-sm text-ink file:mr-3 file:rounded-control file:border file:border-line-strong file:bg-canvas file:px-3 file:py-2 file:text-xs file:font-bold file:text-ink hover:file:bg-primary-tint"
+            />
+            {compressingPhoto && (
+              <p className="text-xs font-medium text-ink-muted">
+                Mengompresi foto...
+              </p>
+            )}
+            {(photoError || fieldErrors.photoDataUrl?.[0]) && (
+              <p className="text-xs font-bold text-score-hard" role="alert">
+                {photoError ?? fieldErrors.photoDataUrl?.[0]}
+              </p>
+            )}
+            {photoDataUrl && (
+              <div className="overflow-hidden rounded-control border border-line bg-canvas">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={photoDataUrl}
+                  alt="Pratinjau bukti foto hambatan"
+                  className="max-h-56 w-full object-contain"
+                />
+              </div>
+            )}
+          </div>
+
           <div className="flex flex-wrap items-center justify-end gap-2.5 pt-1">
             <Button
               type="button"
               variant="secondary"
-              disabled={submitting}
+              disabled={submitting || compressingPhoto}
               onClick={() => setOpen(false)}
             >
               Batal
@@ -257,6 +438,7 @@ export function IssueReportForm({
             <Button
               type="submit"
               variant="primary"
+              disabled={compressingPhoto}
               loading={submitting}
               loadingLabel="Mengirim laporan..."
             >
