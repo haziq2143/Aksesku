@@ -124,4 +124,63 @@ describe("Smart Accessibility Route & Chain-of-Barriers", () => {
     expect(result.routeLabel.label_key).toBe("unavailable");
     expect(result.bottlenecks).toHaveLength(2);
   });
+
+  it("memperlakukan titik awal GPS sebagai origin tanpa memicu bottleneck STOP_UNVERIFIED", () => {
+    const result = evaluateAccessibilityChain({
+      profile: "wheelchair",
+      stops: [
+        {
+          id: "__user_origin__",
+          name: "Lokasi saya (GPS)",
+          categoryName: "Titik awal GPS",
+          address: null,
+          lat: -6.02,
+          lng: 106.053,
+          baseScore: null,
+          completeness: 0,
+          contributorCount: 0,
+          isOrigin: true,
+          activeIssues: [],
+        },
+        {
+          id: "dest_1",
+          name: "RS Kurnia Cilegon",
+          categoryName: "Rumah sakit",
+          address: "Jl. Jombang",
+          lat: -6.0175,
+          lng: 106.0521,
+          baseScore: 86,
+          completeness: 0.9,
+          contributorCount: 3,
+          activeIssues: [],
+        },
+      ],
+      corridorCandidates: [
+        {
+          id: "iss_mid",
+          placeId: "p_mid",
+          placeName: "Penyeberangan Jombang",
+          category: "crossing_or_path",
+          categoryLabel: "Penyeberangan / jalur pejalan kaki berbahaya",
+          severity: "moderate",
+          severityLabel: "Perlu hati-hati",
+          title: "Guiding block terputus",
+          description: "Perbaikan trotoar.",
+          lat: -6.0188,
+          lng: 106.0525,
+        },
+      ],
+    });
+
+    expect(result.stops[0]?.isOrigin).toBe(true);
+    expect(result.weakestStopScore).toBe(86);
+    expect(result.weakestStopName).toBe("RS Kurnia Cilegon");
+    expect(
+      result.bottlenecks.some((b) => b.code === "STOP_UNVERIFIED")
+    ).toBe(false);
+    expect(
+      result.bottlenecks.some((b) => b.code === "CORRIDOR_BARRIER")
+    ).toBe(true);
+    expect(result.routeScore).toBe(79);
+  });
 });

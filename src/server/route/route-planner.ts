@@ -31,6 +31,7 @@ export type RouteStopInput = {
   baseScore: number | null;
   completeness: number;
   contributorCount: number;
+  isOrigin?: boolean;
   activeIssues: Array<{
     id: string;
     category: IssueCategoryApiCode;
@@ -81,6 +82,7 @@ export type EvaluatedRouteStop = {
   labelToken: ScoreLabelToken;
   activeIssuesCount: number;
   problemItemLabels: string[];
+  isOrigin?: boolean;
 };
 
 export type ChainOfBarriersResult = {
@@ -165,6 +167,8 @@ export function evaluateAccessibilityChain(input: {
           stop.activeIssues.length
         } hambatan sementara aktif: ${stop.activeIssues[0].title}.`,
       });
+    } else if (stop.isOrigin) {
+      // Titik awal GPS pengguna bukan fasilitas publik yang perlu diaudit skornya.
     } else if (effectiveScore === null) {
       bottlenecks.push({
         code: "STOP_UNVERIFIED",
@@ -195,6 +199,7 @@ export function evaluateAccessibilityChain(input: {
       labelToken,
       activeIssuesCount: stop.activeIssues.length,
       problemItemLabels: stop.problemItemLabels ?? [],
+      ...(stop.isOrigin ? { isOrigin: true } : {}),
     };
   });
 

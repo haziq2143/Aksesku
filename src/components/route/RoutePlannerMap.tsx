@@ -199,7 +199,7 @@ export function RoutePlannerMap({
               position={[stop.lat, stop.lng]}
               icon={createNumberedStopIcon(
                 stop.order,
-                stop.labelToken.color,
+                stop.isOrigin ? "var(--map-user)" : stop.labelToken.color,
                 stop.activeIssuesCount > 0
               )}
             >
@@ -208,15 +208,21 @@ export function RoutePlannerMap({
                   <p className="font-bold">
                     Titik {stop.order}: {stop.name}
                   </p>
-                  <p>
-                    Skor efektif:{" "}
-                    <strong>
-                      {stop.effectiveScore === null
-                        ? "Belum tersedia"
-                        : `${stop.effectiveScore}/100`}
-                    </strong>{" "}
-                    ({stop.labelToken.label})
-                  </p>
+                  {stop.isOrigin ? (
+                    <p className="text-ink-muted">
+                      Titik awal perjalanan dari lokasi GPS Anda.
+                    </p>
+                  ) : (
+                    <p>
+                      Skor efektif:{" "}
+                      <strong>
+                        {stop.effectiveScore === null
+                          ? "Belum tersedia"
+                          : `${stop.effectiveScore}/100`}
+                      </strong>{" "}
+                      ({stop.labelToken.label})
+                    </p>
+                  )}
                 </div>
               </Popup>
             </Marker>

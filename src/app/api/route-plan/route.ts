@@ -17,16 +17,45 @@ import {
   type RouteStopInput,
 } from "@/server/route/route-planner";
 
-const requestSchema = z.object({
-  stopIds: z
-    .array(z.string().trim().min(1))
-    .min(2, "Pilih minimal 2 fasilitas untuk membuat rencana rute.")
-    .max(5, "Maksimal 5 titik tujuan dalam satu rute."),
-  profile: z
-    .enum(["wheelchair", "blind", "deaf", "elderly"])
-    .optional()
-    .default(DEFAULT_PROFILE_API),
-});
+const USER_ORIGIN_ID = "__user_origin__";
+
+const requestSchema = z
+  .object({
+    stopIds: z
+      .array(z.string().trim().min(1))
+      .min(1, "Pilih minimal 1 tujuan fasilitas.")
+      .max(5, "Maksimal 5 titik tujuan dalam satu rute."),
+    origin: z
+      .object({
+        lat: z.number().finite().min(-90).max(90),
+        lng: z.number().finite().min(-180).max(180),
+        label: z.string().trim().min(1).max(80).optional(),
+      })
+      .refine((o) => !(o.lat === 0 && o.lng === 0), {
+        message: "Koordinat lokasi GPS tidak valid.",
+      })
+      .optional(),
+    profile: z
+      .enum(["wheelchair", "blind", "deaf", "elderly"])
+      .optional()
+      .default(DEFAULT_PROFILE_API),
+  })
+  .superRefine((data, ctx) => {
+    if (!data.origin && data.stopIds.length < 2) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["stopIds"],
+        message: "Pilih minimal 2 fasilitas untuk membuat rencana rute.",
+      });
+    }
+    if (data.origin && data.stopIds.length > 4) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["stopIds"],
+        message: "Maksimal 4 tujuan fasilitas jika memakai titik awal GPS.",
+      });
+    }
+  });
 
 type RouteGeometryOption = {
   id: string;
@@ -150,7 +179,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const { stopIds } = parsed.data;
+    const { stopIds, origin } = parsed.data;
     const profile: ProfileApiCode = parsed.data.profile;
     const profileCode = PROFILE_API_TO_CODE[profile];
     const now = new Date();
@@ -195,6 +224,21 @@ export async function POST(request: Request) {
 
     const placeById = new Map(places.map((p) => [p.id, p]));
     const orderedStops: RouteStopInput[] = [];
+    if (origin) {
+      orderedStops.push({
+        id: USER_ORIGIN_ID,
+        name: origin.label ?? "Lokasi saya (GPS)",
+        categoryName: "Titik awal GPS",
+        address: null,
+        lat: origin.lat,
+        lng: origin.lng,
+        baseScore: null,
+        completeness: 0,
+        contributorCount: 0,
+        isOrigin: true,
+        activeIssues: [],
+      });
+    }
     for (const id of stopIds) {
       const p = placeById.get(id);
       if (!p) {

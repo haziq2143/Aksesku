@@ -34,6 +34,8 @@ const RoutePlannerMap = dynamic(
   }
 );
 
+const USER_ORIGIN_ID = "__user_origin__";
+
 export type RouteCandidatePlace = {
   id: string;
   name: string;
@@ -42,6 +44,7 @@ export type RouteCandidatePlace = {
   lng: number;
   score: number | null;
   color: string;
+  isOrigin?: boolean;
 };
 
 function distanceSq(
@@ -78,6 +81,7 @@ export function RoutePlannerClient({
   const [routeData, setRouteData] = useState<RouteMapData | null>(null);
   const [selectedRouteId, setSelectedRouteId] = useState<string>("primary");
   const [calculating, setCalculating] = useState(false);
+  const [locatingGps, setLocatingGps] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const stopsRef = useRef<RouteCandidatePlace[]>(stops);
@@ -462,11 +466,22 @@ export function RoutePlannerClient({
       setCalculating(true);
       setErrorMsg(null);
       try {
+        const originStop = stops.find((s) => s.isOrigin);
+        const placeStops = stops.filter((s) => !s.isOrigin);
         const res = await fetch("/api/route-plan", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            stopIds: stops.map((s) => s.id),
+            stopIds: placeStops.map((s) => s.id),
+            ...(originStop
+              ? {
+                  origin: {
+                    lat: originStop.lat,
+                    lng: originStop.lng,
+                    label: originStop.name,
+                  },
+                }
+              : {}),
             profile,
           }),
           signal: controller.signal,
@@ -518,6 +533,7 @@ export function RoutePlannerClient({
   function handleMoveStop(index: number, direction: -1 | 1) {
     const nextIdx = index + direction;
     if (nextIdx < 0 || nextIdx >= stops.length) return;
+    if (stops[index]?.isOrigin || stops[nextIdx]?.isOrigin) return;
     setStops((prev) => {
       const next = [...prev];
       const temp = next[index];
@@ -531,12 +547,66 @@ export function RoutePlannerClient({
     setStops((prev) => prev.filter((s) => s.id !== id));
   }
 
+  function handleUseMyLocation() {
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      setErrorMsg("Browser ini tidak mendukung akses lokasi GPS.");
+      return;
+    }
+    const existingNonOriginCount = stops.filter((s) => !s.isOrigin).length;
+    if (existingNonOriginCount >= 5) {
+      setErrorMsg(
+        "Daftar rute sudah penuh (5 tujuan). Hapus salah satu titik dulu untuk memakai lokasi saya."
+      );
+      return;
+    }
+
+    setLocatingGps(true);
+    setErrorMsg(null);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const originStop: RouteCandidatePlace = {
+          id: USER_ORIGIN_ID,
+          name: "Lokasi saya (GPS)",
+          categoryName: "Titik awal GPS",
+          lat: pos.coords.latitude,
+          lng: pos.coords.longitude,
+          score: null,
+          color: "#0B6E99",
+          isOrigin: true,
+        };
+        setStops((prev) => [
+          originStop,
+          ...prev.filter((s) => !s.isOrigin),
+        ]);
+        setLocatingGps(false);
+        speak(
+          "Lokasi GPS Anda berhasil ditambahkan sebagai titik awal. Pilih fasilitas tujuan untuk menghitung rute.",
+          { force: true }
+        );
+      },
+      (err) => {
+        setLocatingGps(false);
+        if (err.code === err.PERMISSION_DENIED) {
+          setErrorMsg(
+            "Izin lokasi ditolak. Aktifkan izin lokasi di browser untuk memakai posisi GPS Anda."
+          );
+        } else if (err.code === err.TIMEOUT) {
+          setErrorMsg("Waktu pencarian GPS habis. Coba lagi.");
+        } else {
+          setErrorMsg("Lokasi GPS tidak dapat dideteksi saat ini.");
+        }
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+    );
+  }
+
   function handleUseDemoPreset() {
     if (suggestedPlaces.length < 2) return;
     setErrorMsg(null);
     setStops(suggestedPlaces.slice(0, Math.min(3, suggestedPlaces.length)));
   }
 
+  const hasGpsOrigin = stops.some((s) => s.isOrigin);
   const displayedSearchResults =
     searchQuery.trim() || voiceResultsActive ? searchResults : suggestedPlaces;
   useEffect(() => {
@@ -666,21 +736,61 @@ export function RoutePlannerClient({
               )}
             </div>
 
+            <button
+              type="button"
+              onClick={handleUseMyLocation}
+              disabled={locatingGps}
+              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-control border border-primary bg-primary-tint/50 px-3 text-sm font-bold text-primary hover:bg-primary-tint disabled:cursor-not-allowed disabled:opacity-70"
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M12 2.5C7.9 2.5 4.5 5.9 4.5 10c0 5.1 6.1 9.9 7 10.6a.8.8 0 0 0 1 0c.9-.7 7-5.5 7-10.6 0-4.1-3.4-7.5-7.5-7.5Z"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                />
+                <circle cx="12" cy="10" r="2.6" fill="currentColor" />
+              </svg>
+              <span>
+                {locatingGps
+                  ? "Mendeteksi lokasi GPS…"
+                  : hasGpsOrigin
+                    ? "Perbarui lokasi saya (GPS)"
+                    : "Gunakan lokasi saya sebagai titik awal"}
+              </span>
+            </button>
+
             {stops.length === 0 ? (
               <p className="rounded-card border border-dashed border-line-strong bg-canvas p-4 text-sm text-ink-muted">
-                Tambahkan minimal 2 fasilitas dari daftar di bawah, misalnya
-                stasiun, rumah sakit, lalu taman.
+                Tambahkan minimal 2 fasilitas dari daftar di bawah, atau pakai{" "}
+                <strong className="text-ink">Lokasi saya (GPS)</strong> sebagai
+                titik awal lalu pilih 1 tujuan.
               </p>
             ) : (
               <ol className="space-y-2">
                 {stops.map((stop, idx) => (
                   <li
                     key={stop.id}
-                    className="flex items-center justify-between gap-2 rounded-card border border-line bg-canvas p-3"
+                    className={`flex items-center justify-between gap-2 rounded-card border p-3 ${
+                      stop.isOrigin
+                        ? "border-primary/50 bg-primary-tint/30"
+                        : "border-line bg-canvas"
+                    }`}
                   >
                     <div className="flex min-w-0 items-center gap-2.5">
-                      <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-control bg-primary text-sm font-bold text-white">
-                        {idx + 1}
+                      <span
+                        className={`inline-flex h-8 shrink-0 items-center justify-center rounded-control font-bold text-white ${
+                          stop.isOrigin
+                            ? "min-w-8 bg-map-user px-1.5 text-[11px] tracking-tight"
+                            : "w-8 bg-primary text-sm"
+                        }`}
+                      >
+                        {stop.isOrigin ? "GPS" : idx + 1}
                       </span>
                       <div className="min-w-0">
                         <p className="truncate text-sm font-bold text-ink">
@@ -693,24 +803,28 @@ export function RoutePlannerClient({
                     </div>
 
                     <div className="flex shrink-0 items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() => handleMoveStop(idx, -1)}
-                        disabled={idx === 0}
-                        aria-label={`Naikkan urutan ${stop.name}`}
-                        className="inline-flex h-11 w-11 items-center justify-center rounded-control border border-line bg-surface text-base font-bold text-ink hover:bg-primary-tint disabled:opacity-40"
-                      >
-                        ↑
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleMoveStop(idx, 1)}
-                        disabled={idx === stops.length - 1}
-                        aria-label={`Turunkan urutan ${stop.name}`}
-                        className="inline-flex h-11 w-11 items-center justify-center rounded-control border border-line bg-surface text-base font-bold text-ink hover:bg-primary-tint disabled:opacity-40"
-                      >
-                        ↓
-                      </button>
+                      {!stop.isOrigin && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => handleMoveStop(idx, -1)}
+                            disabled={idx === 0 || Boolean(stops[idx - 1]?.isOrigin)}
+                            aria-label={`Naikkan urutan ${stop.name}`}
+                            className="inline-flex h-11 w-11 items-center justify-center rounded-control border border-line bg-surface text-base font-bold text-ink hover:bg-primary-tint disabled:opacity-40"
+                          >
+                            ↑
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleMoveStop(idx, 1)}
+                            disabled={idx === stops.length - 1}
+                            aria-label={`Turunkan urutan ${stop.name}`}
+                            className="inline-flex h-11 w-11 items-center justify-center rounded-control border border-line bg-surface text-base font-bold text-ink hover:bg-primary-tint disabled:opacity-40"
+                          >
+                            ↓
+                          </button>
+                        </>
+                      )}
                       <button
                         type="button"
                         onClick={() => handleRemoveStop(stop.id)}
