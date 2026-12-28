@@ -37,6 +37,9 @@ type SpeechRecognitionCtor = new () => BrowserSpeechRecognition;
 
 const STANDBY_STORAGE_KEY = "aksesku_voice_standby_enabled";
 
+const INCOMPLETE_COMMAND_PREFIX_REGEX =
+  /^(?:tolong|coba|mohon|bisa|mau|ingin|pengen|buka|bukain|bukakan|lihat|cek|tampilkan|tunjukkan|cari|carikan|cariin|temukan|tambah|tambahkan|tambahin|masukkan|masukin|pilih|ganti|ubah|pindah|aktifkan|nyalakan|matikan|hentikan|tutup|rute|pergi|arahkan|ke|dari|menuju|ke arah|buka tempat|ganti profil)$/i;
+
 function getSpeechRecognitionCtor(): SpeechRecognitionCtor | null {
   if (typeof window === "undefined") return null;
   const win = window as unknown as {
@@ -366,6 +369,7 @@ export function GlobalVoiceControl() {
     armedTimerRef.current = window.setTimeout(() => {
       armedTimerRef.current = null;
       if (Date.now() >= armedUntilRef.current) {
+        pendingUtteranceRef.current = "";
         setIsArmed(false);
         setInterimText(null);
       }
@@ -681,6 +685,18 @@ export function GlobalVoiceControl() {
       setInterimText(null);
       const wake = extractWakeWordCommand(fullText);
       if (wake.matched) {
+        if (
+          wake.commandText.length > 0 &&
+          INCOMPLETE_COMMAND_PREFIX_REGEX.test(wake.commandText.trim())
+        ) {
+          // Jangan eksekusi kata kerja tunggal seperti "Halo AksesKu, buka" — tunggu kata lanjutannya (mis. "kamera").
+          pendingUtteranceRef.current = fullText;
+          wakeGraceUntilRef.current = Date.now() + 150;
+          setArmedWindow(10_000);
+          setInterimText(`${fullText} …`);
+          setStatusText('Lanjutkan perintahmu… (mis. "kamera", "peta", atau "rute")');
+          return;
+        }
         lastHandledFinalRef.current = { text: normFinal, at: Date.now() };
         stopRef.current();
         if (wake.commandText.length > 0) {
@@ -706,6 +722,14 @@ export function GlobalVoiceControl() {
       }
 
       if (Date.now() <= armedUntilRef.current) {
+        // Jangan pernah mencari kata kerja menggantung seperti "buka", "cari", "tolong" sendirian!
+        if (INCOMPLETE_COMMAND_PREFIX_REGEX.test(fullText)) {
+          pendingUtteranceRef.current = fullText;
+          setArmedWindow(10_000);
+          setInterimText(`${fullText} …`);
+          setStatusText('Lanjutkan perintahmu… (mis. "kamera", "peta", atau "rumah sakit")');
+          return;
+        }
         lastHandledFinalRef.current = { text: normFinal, at: Date.now() };
         stopRef.current();
         playVoiceChime("confirm");
@@ -723,11 +747,20 @@ export function GlobalVoiceControl() {
       if (pendingCommitTimerRef.current !== null) {
         window.clearTimeout(pendingCommitTimerRef.current);
       }
-      // Di Android Chrome, kalimat sering dipecah per kata jadi isFinal terpisah (mis. "buka" lalu "kamera").
-      // Tunggu jeda 700ms (HP) / 350ms (desktop) agar kalimat utuh terkumpul tanpa terasa lambat.
+      // Jika teks saat ini masih berupa kata kerja tunggal ("buka", "cari", dst.), beri jeda lebih panjang
+      // agar Android Chrome sempat mengirim kata objek berikutnya ("kamera", "peta", dll.).
+      const trimmedMerged = merged.trim();
+      const wakeForWait = extractWakeWordCommand(trimmedMerged);
+      const effectiveWaitText = wakeForWait.matched
+        ? wakeForWait.commandText.trim()
+        : trimmedMerged;
+      const isIncomplete =
+        effectiveWaitText.length === 0 ||
+        INCOMPLETE_COMMAND_PREFIX_REGEX.test(effectiveWaitText);
+      const waitMs = isIncomplete ? (mobile ? 2000 : 1200) : mobile ? 950 : 350;
       pendingCommitTimerRef.current = window.setTimeout(
         flushPendingUtterance,
-        mobile ? 700 : 350
+        waitMs
       );
     };
 
@@ -801,10 +834,12 @@ export function GlobalVoiceControl() {
                 setArmedWindow(10_000);
                 setStatusText("Mendengarkan perintahmu…");
               }
-              setInterimText(transcript);
-              if (!isFinal) {
-                return;
+              if (isFinal) {
+                scheduleUtteranceCommit(transcript);
+                continue;
               }
+              setInterimText(transcript);
+              return;
             } else {
               continue;
             }
@@ -891,8 +926,13 @@ export function GlobalVoiceControl() {
         }
       };
 
+      // Saat OS menutup mic (onend), hanya flush jika buffer sudah berisi perintah lengkap
+      // (bukan potongan kata kerja menggantung seperti "buka").
       rec.onend = () => {
-        if (pendingUtteranceRef.current.trim()) {
+        const pendingNow = pendingUtteranceRef.current.trim();
+        const wakeNow = extractWakeWordCommand(pendingNow);
+        const effNow = wakeNow.matched ? wakeNow.commandText.trim() : pendingNow;
+        if (pendingNow && effNow && !INCOMPLETE_COMMAND_PREFIX_REGEX.test(effNow)) {
           flushPendingUtterance();
         }
         clearTimers();
