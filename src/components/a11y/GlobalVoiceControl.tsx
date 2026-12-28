@@ -757,18 +757,18 @@ export function GlobalVoiceControl() {
       const isDanglingVerb =
         effectiveWaitText.length > 0 &&
         INCOMPLETE_COMMAND_PREFIX_REGEX.test(effectiveWaitText);
-      // Wake-word saja ("Oke AksesKu") harus cepat masuk mode mendengarkan (550ms HP / 300ms desktop)
-      // supaya langsung memberi respon "Ya?", sedangkan kata kerja tunggal ("buka") tetap ditahan 2000ms.
+      // Wake-word saja ("Oke AksesKu") harus cepat masuk mode mendengarkan (350ms HP / 250ms desktop)
+      // supaya langsung merespon chime + "Ya?", sedangkan kata kerja tunggal ("buka") tetap ditahan 2000ms.
       const waitMs = isDanglingVerb
         ? mobile
           ? 2000
           : 1200
         : isWakeOnly
           ? mobile
-            ? 550
-            : 300
+            ? 350
+            : 250
           : mobile
-            ? 950
+            ? 900
             : 350;
       pendingCommitTimerRef.current = window.setTimeout(
         flushPendingUtterance,
@@ -876,13 +876,19 @@ export function GlobalVoiceControl() {
               pendingUtteranceRef.current ||
               Date.now() <= armedUntilRef.current
             ) {
+              const prevPendingLower = pendingUtteranceRef.current.toLowerCase();
+              const hasNewText = preview.toLowerCase() !== prevPendingLower;
               setInterimText(preview);
-              // Jika ada kata interim lanjutan saat buffer masih menunggu, perpanjang jeda commit agar kalimat tidak kepotong.
-              if (pendingUtteranceRef.current && pendingCommitTimerRef.current !== null) {
+              // Hanya perpanjang jeda commit jika benar-benar ada kata baru (hindari timer "oke aksesku" ketahan selamanya!).
+              if (
+                hasNewText &&
+                pendingUtteranceRef.current &&
+                pendingCommitTimerRef.current !== null
+              ) {
                 window.clearTimeout(pendingCommitTimerRef.current);
                 pendingCommitTimerRef.current = window.setTimeout(
                   flushPendingUtterance,
-                  mobile ? 700 : 350
+                  mobile ? 900 : 350
                 );
               }
             } else if (interimWake.matched && interimWake.commandText.length > 0) {
