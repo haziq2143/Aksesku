@@ -244,32 +244,35 @@ export async function POST(request: Request) {
     const minLng = Math.min(...lngs) - pad;
     const maxLng = Math.max(...lngs) + pad;
 
-    const corridorDbIssues = await prisma.issueReport.findMany({
-      where: {
-        status: IssueStatus.APPROVED,
-        OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
-        place: {
-          status: PlaceStatus.APPROVED,
-          latitude: { gte: minLat, lte: maxLat },
-          longitude: { gte: minLng, lte: maxLng },
-        },
-      },
-      select: {
-        id: true,
-        category: true,
-        severity: true,
-        title: true,
-        description: true,
-        place: {
-          select: {
-            id: true,
-            name: true,
-            latitude: true,
-            longitude: true,
+    const [corridorDbIssues, routeGeometries] = await Promise.all([
+      prisma.issueReport.findMany({
+        where: {
+          status: IssueStatus.APPROVED,
+          OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+          place: {
+            status: PlaceStatus.APPROVED,
+            latitude: { gte: minLat, lte: maxLat },
+            longitude: { gte: minLng, lte: maxLng },
           },
         },
-      },
-    });
+        select: {
+          id: true,
+          category: true,
+          severity: true,
+          title: true,
+          description: true,
+          place: {
+            select: {
+              id: true,
+              name: true,
+              latitude: true,
+              longitude: true,
+            },
+          },
+        },
+      }),
+      fetchOsrmFootOptions(orderedStops),
+    ]);
 
     const corridorCandidates: RouteIssueNotice[] = corridorDbIssues.map(
       (iss) => {
@@ -291,7 +294,6 @@ export async function POST(request: Request) {
       }
     );
 
-    const routeGeometries = await fetchOsrmFootOptions(orderedStops);
     const primaryGeom = routeGeometries[0];
     const evaluation = evaluateAccessibilityChain({
       profile,

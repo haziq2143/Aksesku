@@ -186,7 +186,7 @@ async function findDidYouMeanSuggestion(
 
 function buildPlaceWhere(
   query: ParsedPlacesQuery,
-  options: { applyBbox: boolean }
+  options: { applyBbox: boolean; includeAddress?: boolean }
 ): Prisma.PlaceWhereInput {
   const where: Prisma.PlaceWhereInput = {
     status: PlaceStatus.APPROVED,
@@ -195,22 +195,31 @@ function buildPlaceWhere(
   if (query.q) {
     const tokens = tokenizePlaceSearchQuery(query.q);
     if (tokens.length > 0) {
-      where.AND = tokens.map((token) => ({
-        OR: [
-          {
-            name: {
-              contains: token,
-              mode: "insensitive",
-            },
-          },
-          {
-            address: {
-              contains: token,
-              mode: "insensitive",
-            },
-          },
-        ],
-      }));
+      where.AND = tokens.map((token) =>
+        options.includeAddress
+          ? {
+              OR: [
+                {
+                  name: {
+                    contains: token,
+                    mode: "insensitive",
+                  },
+                },
+                {
+                  address: {
+                    contains: token,
+                    mode: "insensitive",
+                  },
+                },
+              ],
+            }
+          : {
+              name: {
+                contains: token,
+                mode: "insensitive",
+              },
+            }
+      );
     }
   }
 
@@ -458,7 +467,12 @@ export async function getPlacesResponse(
 ): Promise<PlacesResponse> {
   const searchMode = Boolean(query.q);
   const applyBbox = !searchMode && query.bbox !== undefined;
-  const where = buildPlaceWhere(query, { applyBbox });
+  // Pencarian awal hanya memindai kolom `name` agar memakai index GIN trigram;
+  // fallback ke `name OR address` hanya dijalankan bila hasil nama kosong (0).
+  let where = buildPlaceWhere(query, {
+    applyBbox,
+    includeAddress: false,
+  });
   const canCluster =
     !searchMode &&
     query.bbox !== undefined &&
@@ -467,6 +481,55 @@ export async function getPlacesResponse(
     query.minScore === undefined;
 
   const listSkip = (query.page - 1) * query.pageSize;
+
+  const executeNonClusterQuery = async (
+    targetWhere: Prisma.PlaceWhereInput
+  ): Promise<{
+    total: number;
+    listMarkers: PlaceMarker[];
+    mapItems: MapItem[];
+  }> => {
+    if (listSkip === 0 && query.pageSize <= query.limit) {
+      // Mode marker/cari halaman 1: ambil sekali sebesar limit lalu potong list,
+      // hindari 2x query identik ke tabel Place.
+      const [countResult, markerRows] = await Promise.all([
+        prisma.place.count({ where: targetWhere }),
+        fetchMarkerRows({
+          where: targetWhere,
+          profileCode: query.profileCode,
+          skip: 0,
+          take: query.limit,
+        }),
+      ]);
+      const allMarkers = rowsToMarkers(markerRows);
+      return {
+        total: countResult,
+        listMarkers: allMarkers.slice(0, query.pageSize),
+        mapItems: allMarkers,
+      };
+    }
+
+    const [countResult, listRows, markerRows] = await Promise.all([
+      prisma.place.count({ where: targetWhere }),
+      fetchMarkerRows({
+        where: targetWhere,
+        profileCode: query.profileCode,
+        skip: listSkip,
+        take: query.pageSize,
+      }),
+      fetchMarkerRows({
+        where: targetWhere,
+        profileCode: query.profileCode,
+        skip: 0,
+        take: query.limit,
+      }),
+    ]);
+    return {
+      total: countResult,
+      listMarkers: rowsToMarkers(listRows),
+      mapItems: rowsToMarkers(markerRows),
+    };
+  };
 
   let total: number;
   let listMarkers: PlaceMarker[];
@@ -490,45 +553,16 @@ export async function getPlacesResponse(
       data: clusterResult.items,
       mode: "clusters",
     };
-  } else if (listSkip === 0 && query.pageSize <= query.limit) {
-    // Mode marker/cari halaman 1: ambil sekali sebesar limit lalu potong list,
-    // hindari 2x query identik ke tabel Place.
-    const [countResult, markerRows] = await Promise.all([
-      prisma.place.count({ where }),
-      fetchMarkerRows({
-        where,
-        profileCode: query.profileCode,
-        skip: 0,
-        take: query.limit,
-      }),
-    ]);
-    const allMarkers = rowsToMarkers(markerRows);
-    total = countResult;
-    listMarkers = allMarkers.slice(0, query.pageSize);
-    mapResult = {
-      data: allMarkers,
-      mode: searchMode ? "search" : "markers",
-    };
   } else {
-    const [countResult, listRows, markerRows] = await Promise.all([
-      prisma.place.count({ where }),
-      fetchMarkerRows({
-        where,
-        profileCode: query.profileCode,
-        skip: listSkip,
-        take: query.pageSize,
-      }),
-      fetchMarkerRows({
-        where,
-        profileCode: query.profileCode,
-        skip: 0,
-        take: query.limit,
-      }),
-    ]);
-    total = countResult;
-    listMarkers = rowsToMarkers(listRows);
+    let result = await executeNonClusterQuery(where);
+    if (searchMode && result.total === 0) {
+      where = buildPlaceWhere(query, { applyBbox, includeAddress: true });
+      result = await executeNonClusterQuery(where);
+    }
+    total = result.total;
+    listMarkers = result.listMarkers;
     mapResult = {
-      data: rowsToMarkers(markerRows),
+      data: result.mapItems,
       mode: searchMode ? "search" : "markers",
     };
   }

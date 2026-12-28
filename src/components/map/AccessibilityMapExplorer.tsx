@@ -685,7 +685,7 @@ function bboxAround(lat: number, lng: number, radiusDeg = 0.045): string {
           pageSize: String(PAGE_SIZE),
           limit: String(MAP_MARKER_LIMIT),
         });
-        if (debouncedQuery) params.set("q", debouncedQuery);
+        if (debouncedQuery) params.set("q", debouncedQuery.toLowerCase());
         if (category) params.set("category", category);
         if (!debouncedQuery && debouncedViewport) {
           params.set("bbox", debouncedViewport.bbox);

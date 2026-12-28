@@ -53,38 +53,36 @@ export async function getMyPendingIssuesForPlace(
     return [];
   }
 
-  const rows = await prisma.issueReport.findMany({
-    where: {
-      placeId,
-      userId,
-      status: IssueStatus.PENDING,
-    },
-    orderBy: { createdAt: "desc" },
-    select: {
-      id: true,
-      category: true,
-      severity: true,
-      title: true,
-      description: true,
-      durationHours: true,
-      createdAt: true,
-    },
-  });
+  const [rows, photoIdRows] = await Promise.all([
+    prisma.issueReport.findMany({
+      where: {
+        placeId,
+        userId,
+        status: IssueStatus.PENDING,
+      },
+      orderBy: { createdAt: "desc" },
+      select: {
+        id: true,
+        category: true,
+        severity: true,
+        title: true,
+        description: true,
+        durationHours: true,
+        createdAt: true,
+      },
+    }),
+    prisma.issueReport.findMany({
+      where: {
+        placeId,
+        userId,
+        status: IssueStatus.PENDING,
+        photoDataUrl: { not: null },
+      },
+      select: { id: true },
+    }),
+  ]);
 
-  const photoIds =
-    rows.length > 0
-      ? new Set(
-          (
-            await prisma.issueReport.findMany({
-              where: {
-                id: { in: rows.map((r) => r.id) },
-                photoDataUrl: { not: null },
-              },
-              select: { id: true },
-            })
-          ).map((r) => r.id)
-        )
-      : new Set<string>();
+  const photoIds = new Set(photoIdRows.map((r) => r.id));
 
   return rows.map((issue) => ({
     id: issue.id,
@@ -107,7 +105,7 @@ export async function getPlaceDetail(
   }
 
   const now = new Date();
-  const [place, viewer] = await Promise.all([
+  const [place, viewer, approvedPhotoIdRows] = await Promise.all([
     prisma.place.findUnique({
       where: { id: placeId },
       select: {
@@ -187,6 +185,15 @@ export async function getPlaceDetail(
       },
     }),
     getCurrentUser().catch(() => null),
+    prisma.issueReport.findMany({
+      where: {
+        placeId,
+        status: IssueStatus.APPROVED,
+        OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+        photoDataUrl: { not: null },
+      },
+      select: { id: true },
+    }),
   ]);
 
   if (!place) {
@@ -213,20 +220,7 @@ export async function getPlaceDetail(
     })
   );
 
-  const approvedPhotoIds =
-    place.issueReports.length > 0
-      ? new Set(
-          (
-            await prisma.issueReport.findMany({
-              where: {
-                id: { in: place.issueReports.map((i) => i.id) },
-                photoDataUrl: { not: null },
-              },
-              select: { id: true },
-            })
-          ).map((r) => r.id)
-        )
-      : new Set<string>();
+  const approvedPhotoIds = new Set(approvedPhotoIdRows.map((r) => r.id));
 
   const approvedIssues: ApprovedIssueRecord[] = place.issueReports.map(
     (issue) => ({
