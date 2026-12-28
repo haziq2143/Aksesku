@@ -724,10 +724,10 @@ export function GlobalVoiceControl() {
         window.clearTimeout(pendingCommitTimerRef.current);
       }
       // Di Android Chrome, kalimat sering dipecah per kata jadi isFinal terpisah (mis. "buka" lalu "kamera").
-      // Tunggu jeda 950ms (HP) / 350ms (desktop) agar seluruh kalimat terkumpul utuh sebelum dieksekusi.
+      // Tunggu jeda 700ms (HP) / 350ms (desktop) agar kalimat utuh terkumpul tanpa terasa lambat.
       pendingCommitTimerRef.current = window.setTimeout(
         flushPendingUtterance,
-        mobile ? 950 : 350
+        mobile ? 700 : 350
       );
     };
 
@@ -782,18 +782,26 @@ export function GlobalVoiceControl() {
 
           const isFinal = item.isFinal !== false;
 
-          // Cegah gema suara aplikasi sendiri (TTS) di HP maupun desktop
+          // Cegah gema suara aplikasi sendiri (TTS), tetapi tetap izinkan interupsi perintah / wake-word nyata
           if (speakingRef.current) {
             if (isLikelyTtsEcho(transcript, lastSpokenTextRef.current)) {
               continue;
             }
-            if (!mobile) {
+            const wakeDuringTts = extractWakeWordCommand(transcript);
+            const isExplicitInterrupt =
+              wakeDuringTts.matched ||
+              /^(?:stop|diam|berhenti|tunggu|bentar|buka|cari|lokasi)\b/i.test(
+                transcript
+              );
+            if (!mobile || isExplicitInterrupt) {
               stopRef.current();
               speakingRef.current = false;
-              playVoiceChime("wake");
-              setArmedWindow(8000);
+              if (!wakeDuringTts.matched) {
+                playVoiceChime("wake");
+                setArmedWindow(10_000);
+                setStatusText("Mendengarkan perintahmu…");
+              }
               setInterimText(transcript);
-              setStatusText("Interupsi terdeteksi, mendengarkan perintahmu…");
               if (!isFinal) {
                 return;
               }
@@ -827,7 +835,7 @@ export function GlobalVoiceControl() {
                 window.clearTimeout(pendingCommitTimerRef.current);
                 pendingCommitTimerRef.current = window.setTimeout(
                   flushPendingUtterance,
-                  mobile ? 950 : 350
+                  mobile ? 700 : 350
                 );
               }
             } else if (interimWake.matched && interimWake.commandText.length > 0) {
@@ -843,7 +851,7 @@ export function GlobalVoiceControl() {
             ? mergeTranscriptChunk(pendingUtteranceRef.current, transcript)
             : transcript;
           const wakeCheck = extractWakeWordCommand(candidateFull);
-          const looksLikeWakeStart = /^(?:halo|hallo|hello|oke|ok|hey|hai)\b/i.test(
+          const looksLikeWakeStart = /^(?:halo|hallo|hello|helo|alo|allo|oke|ok|okay|okey|hey|hei|hai|hay)\b/i.test(
             transcript
           );
 

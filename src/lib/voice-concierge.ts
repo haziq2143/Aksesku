@@ -343,7 +343,7 @@ export function extractVoiceSearchEntities(
 }
 
 const WAKE_WORD_REGEX =
-  /\b(?:halo|hallo|hello|hai|hey|hei|oke|ok|okay)\s+(?:akses\s*ku|aksesku|akses\s*ke|ekses\s*ku|eksesku|aksi\s*ku|aksiku|akses)\b[,\s.:!?-]*(.*)$/i;
+  /\b(?:halo|hallo|hello|helo|alo|allo|hai|hay|hey|hei|oke|ok|okay|okey)\s*(?:akses\s*ku|aksesku|akses\s*ke|akses\s*q|akses\s*ko|access\s*ku|accessku|access|aksis\s*ku|aksisku|axis\s*ku|axisku|asis\s*ku|asisku|ekses\s*ku|eksesku|eksis\s*ku|eksisku|aksi\s*ku|aksiku|aksas\s*ku|aksasku|aksa\s*ku|aksaku|akses|aksek)\b[,\s.:!?-]*(.*)$/i;
 
 /**
  * Mendeteksi kata panggil ("Halo AksesKu" / "Oke AksesKu" / "Hai AksesKu")

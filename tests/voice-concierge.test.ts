@@ -172,6 +172,26 @@ describe("Voice-First Concierge NLP parser", () => {
       nearUserLocation: true,
       query: "RS Kurnia",
     });
+  });
+
+  it("tetap mengenali variasi salah dengar STT wake-word pada HP Android", async () => {
+    const { extractWakeWordCommand } = await import("@/lib/voice-concierge");
+    expect(extractWakeWordCommand("allo accessku buka kamera")).toEqual({
+      matched: true,
+      commandText: "buka kamera",
+    });
+    expect(extractWakeWordCommand("helo asisku buka peta")).toEqual({
+      matched: true,
+      commandText: "buka peta",
+    });
+    expect(extractWakeWordCommand("haloaksesku lokasi saya")).toEqual({
+      matched: true,
+      commandText: "lokasi saya",
+    });
+    expect(extractWakeWordCommand("oke aksek cari rumah sakit")).toEqual({
+      matched: true,
+      commandText: "cari rumah sakit",
+    });
     expect(parseVoiceConciergeCommand("Tambah ke rencana rute")).toMatchObject({
       action: "page_action",
       pageAction: "add_to_route",
