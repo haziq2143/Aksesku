@@ -340,6 +340,8 @@ export function GlobalVoiceControl() {
     text: "",
     at: 0,
   });
+  const pendingUtteranceRef = useRef("");
+  const pendingCommitTimerRef = useRef<number | null>(null);
   const handleParsedCommandRef = useRef<((cmd: ParsedVoiceCommand) => void) | null>(null);
   const speakRef = useRef(speak);
   const stopRef = useRef(stop);
@@ -640,6 +642,93 @@ export function GlobalVoiceControl() {
         window.clearTimeout(watchdogTimer);
         watchdogTimer = null;
       }
+      if (pendingCommitTimerRef.current !== null) {
+        window.clearTimeout(pendingCommitTimerRef.current);
+        pendingCommitTimerRef.current = null;
+      }
+    };
+
+    // Menggabungkan potongan kalimat khas Chrome Android (kata demi kata / kumulatif / duplikat)
+    const mergeTranscriptChunk = (prev: string, incoming: string): string => {
+      const a = prev.trim();
+      const b = incoming.trim();
+      if (!a) return b;
+      if (!b) return a;
+      const al = a.toLowerCase();
+      const bl = b.toLowerCase();
+      if (bl === al || al.endsWith(bl)) return a;
+      if (bl.startsWith(al)) return b;
+      return `${a} ${b}`;
+    };
+
+    const flushPendingUtterance = () => {
+      if (pendingCommitTimerRef.current !== null) {
+        window.clearTimeout(pendingCommitTimerRef.current);
+        pendingCommitTimerRef.current = null;
+      }
+      const fullText = pendingUtteranceRef.current.trim();
+      pendingUtteranceRef.current = "";
+      if (!fullText) return;
+
+      const normFinal = fullText.toLowerCase();
+      if (
+        lastHandledFinalRef.current.text === normFinal &&
+        Date.now() - lastHandledFinalRef.current.at < 2000
+      ) {
+        return;
+      }
+
+      setInterimText(null);
+      const wake = extractWakeWordCommand(fullText);
+      if (wake.matched) {
+        lastHandledFinalRef.current = { text: normFinal, at: Date.now() };
+        stopRef.current();
+        if (wake.commandText.length > 0) {
+          playVoiceChime("confirm");
+          setArmedWindow(0);
+          const parsed = parseVoiceConciergeCommand(wake.commandText);
+          setStatusText(`“${fullText}”. ${parsed.summaryText}`);
+          handleParsedCommandRef.current?.(parsed);
+        } else {
+          if (Date.now() - lastWakeInterimAt > 1800) {
+            playVoiceChime("wake");
+          }
+          wakeGraceUntilRef.current = Date.now() + 350;
+          setArmedWindow(10_000);
+          setStatusText('Mendengarkan perintahmu… (mis. "Buka kamera")');
+          if (!mobile) {
+            window.setTimeout(() => {
+              speakRef.current("Ya?", { force: true });
+            }, 200);
+          }
+        }
+        return;
+      }
+
+      if (Date.now() <= armedUntilRef.current) {
+        lastHandledFinalRef.current = { text: normFinal, at: Date.now() };
+        stopRef.current();
+        playVoiceChime("confirm");
+        setArmedWindow(0);
+        const parsed = parseVoiceConciergeCommand(fullText);
+        setStatusText(`“${fullText}”. ${parsed.summaryText}`);
+        handleParsedCommandRef.current?.(parsed);
+      }
+    };
+
+    const scheduleUtteranceCommit = (chunk: string) => {
+      const merged = mergeTranscriptChunk(pendingUtteranceRef.current, chunk);
+      pendingUtteranceRef.current = merged;
+      setInterimText(merged);
+      if (pendingCommitTimerRef.current !== null) {
+        window.clearTimeout(pendingCommitTimerRef.current);
+      }
+      // Di Android Chrome, kalimat sering dipecah per kata jadi isFinal terpisah (mis. "buka" lalu "kamera").
+      // Tunggu jeda 950ms (HP) / 350ms (desktop) agar seluruh kalimat terkumpul utuh sebelum dieksekusi.
+      pendingCommitTimerRef.current = window.setTimeout(
+        flushPendingUtterance,
+        mobile ? 950 : 350
+      );
     };
 
     const startLoop = () => {
@@ -714,7 +803,10 @@ export function GlobalVoiceControl() {
           }
 
           if (!isFinal) {
-            const interimWake = extractWakeWordCommand(transcript);
+            const preview = pendingUtteranceRef.current
+              ? mergeTranscriptChunk(pendingUtteranceRef.current, transcript)
+              : transcript;
+            const interimWake = extractWakeWordCommand(preview);
             if (
               interimWake.matched &&
               interimWake.commandText.length === 0 &&
@@ -723,61 +815,40 @@ export function GlobalVoiceControl() {
             ) {
               lastWakeInterimAt = Date.now();
               playVoiceChime("wake");
-              setArmedWindow(8500);
+              setArmedWindow(10_000);
               setInterimText("Halo AksesKu…");
-            } else if (Date.now() <= armedUntilRef.current) {
-              setInterimText(transcript);
+            } else if (
+              pendingUtteranceRef.current ||
+              Date.now() <= armedUntilRef.current
+            ) {
+              setInterimText(preview);
+              // Jika ada kata interim lanjutan saat buffer masih menunggu, perpanjang jeda commit agar kalimat tidak kepotong.
+              if (pendingUtteranceRef.current && pendingCommitTimerRef.current !== null) {
+                window.clearTimeout(pendingCommitTimerRef.current);
+                pendingCommitTimerRef.current = window.setTimeout(
+                  flushPendingUtterance,
+                  mobile ? 950 : 350
+                );
+              }
             } else if (interimWake.matched && interimWake.commandText.length > 0) {
-              setInterimText(transcript);
+              setInterimText(preview);
             }
             continue;
           }
 
-          // Guard duplikasi khas Chrome Android saat continuous=true
-          const normFinal = transcript.toLowerCase();
-          if (
-            lastHandledFinalRef.current.text === normFinal &&
-            Date.now() - lastHandledFinalRef.current.at < 2000
-          ) {
-            continue;
-          }
+          // Cek apakah ini potongan lanjutan dari kalimat yang sedang dikumpulkan, wake-word, atau awalan "Halo/Oke/Hai" yang terpecah per kata.
+          const isArmedNow = Date.now() <= armedUntilRef.current;
+          const hasPending = pendingUtteranceRef.current.length > 0;
+          const candidateFull = hasPending
+            ? mergeTranscriptChunk(pendingUtteranceRef.current, transcript)
+            : transcript;
+          const wakeCheck = extractWakeWordCommand(candidateFull);
+          const looksLikeWakeStart = /^(?:halo|hallo|hello|oke|ok|hey|hai)\b/i.test(
+            transcript
+          );
 
-          setInterimText(null);
-          const wake = extractWakeWordCommand(transcript);
-          if (wake.matched) {
-            lastHandledFinalRef.current = { text: normFinal, at: Date.now() };
-            stopRef.current();
-            if (wake.commandText.length > 0) {
-              playVoiceChime("confirm");
-              setArmedWindow(0);
-              const parsed = parseVoiceConciergeCommand(wake.commandText);
-              setStatusText(`“${transcript}”. ${parsed.summaryText}`);
-              handleParsedCommandRef.current?.(parsed);
-            } else {
-              if (Date.now() - lastWakeInterimAt > 1800) {
-                playVoiceChime("wake");
-              }
-              wakeGraceUntilRef.current = Date.now() + 350;
-              setArmedWindow(8500);
-              setStatusText('Mendengarkan perintahmu… (mis. "Buka peta")');
-              if (!mobile) {
-                window.setTimeout(() => {
-                  speakRef.current("Ya?", { force: true });
-                }, 200);
-              }
-            }
-            return;
-          }
-
-          if (Date.now() <= armedUntilRef.current) {
-            lastHandledFinalRef.current = { text: normFinal, at: Date.now() };
-            stopRef.current();
-            playVoiceChime("confirm");
-            setArmedWindow(0);
-            const parsed = parseVoiceConciergeCommand(transcript);
-            setStatusText(`“${transcript}”. ${parsed.summaryText}`);
-            handleParsedCommandRef.current?.(parsed);
-            return;
+          if (hasPending || isArmedNow || wakeCheck.matched || looksLikeWakeStart) {
+            scheduleUtteranceCommit(transcript);
           }
         }
       };
@@ -813,6 +884,9 @@ export function GlobalVoiceControl() {
       };
 
       rec.onend = () => {
+        if (pendingUtteranceRef.current.trim()) {
+          flushPendingUtterance();
+        }
         clearTimers();
         if (standbyRef.current === rec) {
           standbyRef.current = null;
