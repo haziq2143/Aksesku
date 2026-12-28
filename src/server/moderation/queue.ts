@@ -126,25 +126,12 @@ export async function getModerationQueue(): Promise<ModerationQueueData> {
 
   const now = new Date();
   const [
-    approvedPlaces,
     pendingPlaces,
     pendingSubmissions,
     pendingIssues,
     activeIssues,
-    categories,
-    ratedCountsByPlace,
-    lowScorePlaceCount,
+    categoryRows,
   ] = await Promise.all([
-    prisma.place.findMany({
-      where: { status: PlaceStatus.APPROVED },
-      select: {
-        id: true,
-        name: true,
-        categoryId: true,
-        latitude: true,
-        longitude: true,
-      },
-    }),
     prisma.place.findMany({
       where: { status: PlaceStatus.PENDING },
       orderBy: { createdAt: "asc" },
@@ -264,27 +251,66 @@ export async function getModerationQueue(): Promise<ModerationQueueData> {
         },
       },
     }),
-    prisma.placeCategory.findMany({
-      where: { isActive: true },
-      select: { id: true, name: true },
-    }),
-    prisma.placeScore.findMany({
-      where: {
-        score: { not: null },
-        place: { status: PlaceStatus.APPROVED },
-      },
-      distinct: ["placeId"],
-      select: { placeId: true },
-    }),
-    prisma.placeScore.findMany({
-      where: {
-        score: { lt: 60 },
-        place: { status: PlaceStatus.APPROVED },
-      },
-      distinct: ["placeId"],
-      select: { placeId: true },
-    }),
+    prisma.$queryRaw<
+      Array<{
+        category_name: string;
+        total: bigint;
+        rated: bigint;
+        low_score: bigint;
+        blind_spot: bigint;
+      }>
+    >`
+      WITH place_flags AS (
+        SELECT
+          p."id",
+          p."categoryId",
+          BOOL_OR(ps."score" IS NOT NULL) AS is_rated,
+          BOOL_OR(ps."score" IS NOT NULL AND ps."score" < 60) AS is_low_score
+        FROM "Place" p
+        LEFT JOIN "PlaceScore" ps ON ps."placeId" = p."id"
+        WHERE p."status" = 'APPROVED'
+        GROUP BY p."id", p."categoryId"
+      )
+      SELECT
+        COALESCE(c."name", 'Lainnya') AS category_name,
+        COUNT(*)::bigint AS total,
+        COUNT(*) FILTER (WHERE pf.is_rated)::bigint AS rated,
+        COUNT(*) FILTER (WHERE pf.is_low_score)::bigint AS low_score,
+        COUNT(*) FILTER (WHERE NOT pf.is_rated OR pf.is_low_score)::bigint AS blind_spot
+      FROM place_flags pf
+      LEFT JOIN "PlaceCategory" c ON c."id" = pf."categoryId"
+      GROUP BY COALESCE(c."name", 'Lainnya')
+    `,
   ]);
+
+  // Ambil kandidat duplikat hanya di bounding box kecil sekitar pendingPlaces
+  // agar tetap cepat dan hemat memori pada ratusan ribu lokasi OSM.
+  const DUP_PAD_DEG = Math.max(0.003, DUPLICATE_PROXIMITY_METERS / 111_000 + 0.001);
+  const nearbyCandidates =
+    pendingPlaces.length > 0
+      ? await prisma.place.findMany({
+          where: {
+            status: PlaceStatus.APPROVED,
+            OR: pendingPlaces.map((place) => ({
+              latitude: {
+                gte: place.latitude - DUP_PAD_DEG,
+                lte: place.latitude + DUP_PAD_DEG,
+              },
+              longitude: {
+                gte: place.longitude - DUP_PAD_DEG,
+                lte: place.longitude + DUP_PAD_DEG,
+              },
+            })),
+          },
+          take: Math.min(500, pendingPlaces.length * 50),
+          select: {
+            id: true,
+            name: true,
+            latitude: true,
+            longitude: true,
+          },
+        })
+      : [];
 
   // Ambil kontribusi APPROVED eksisting untuk lokasi-lokasi di antrean agar admin
   // bisa membandingkan jawaban baru dengan nilai konsensus saat ini.
@@ -371,46 +397,33 @@ export async function getModerationQueue(): Promise<ModerationQueueData> {
     };
   };
 
-  const ratedPlaceIds = new Set(ratedCountsByPlace.map((r) => r.placeId));
-  const lowScorePlaceIds = new Set(lowScorePlaceCount.map((r) => r.placeId));
-  const catNameById = new Map(categories.map((c) => [c.id, c.name]));
-  const catAgg = new Map<
-    string,
-    { total: number; rated: number; blindSpot: number }
-  >();
+  let totalApproved = 0;
+  let ratedPlaces = 0;
+  let lowScorePlaces = 0;
+  const categoryGapsAll = categoryRows.map((row) => {
+    const total = Number(row.total);
+    const rated = Number(row.rated);
+    const lowScore = Number(row.low_score);
+    const blindSpot = Number(row.blind_spot);
+    totalApproved += total;
+    ratedPlaces += rated;
+    lowScorePlaces += lowScore;
+    return {
+      category_name: row.category_name,
+      total,
+      rated,
+      blind_spot_count: blindSpot,
+      blind_spot_percent: total > 0 ? Math.round((blindSpot / total) * 100) : 0,
+    };
+  });
 
-  for (const p of approvedPlaces) {
-    const name = catNameById.get(p.categoryId) ?? "Lainnya";
-    const entry = catAgg.get(name) ?? { total: 0, rated: 0, blindSpot: 0 };
-    entry.total += 1;
-    const isRated = ratedPlaceIds.has(p.id);
-    if (isRated) {
-      entry.rated += 1;
-    }
-    if (!isRated || lowScorePlaceIds.has(p.id)) {
-      entry.blindSpot += 1;
-    }
-    catAgg.set(name, entry);
-  }
-
-  const totalApproved = approvedPlaces.length;
-  const ratedPlaces = ratedPlaceIds.size;
   const unratedPlaces = Math.max(0, totalApproved - ratedPlaces);
-  const lowScorePlaces = lowScorePlaceIds.size;
   const blindSpotPercent =
     totalApproved > 0
       ? Math.round(((unratedPlaces + lowScorePlaces) / totalApproved) * 100)
       : 0;
 
-  const categoryGaps = Array.from(catAgg.entries())
-    .map(([category_name, v]) => ({
-      category_name,
-      total: v.total,
-      rated: v.rated,
-      blind_spot_count: v.blindSpot,
-      blind_spot_percent:
-        v.total > 0 ? Math.round((v.blindSpot / v.total) * 100) : 0,
-    }))
+  const categoryGaps = categoryGapsAll
     .sort((a, b) => b.blind_spot_count - a.blind_spot_count)
     .slice(0, 4);
 
@@ -472,7 +485,7 @@ export async function getModerationQueue(): Promise<ModerationQueueData> {
       };
     }),
     places: pendingPlaces.map((place) => {
-      const nearby = approvedPlaces
+      const nearby = nearbyCandidates
         .map((existing) => ({
           id: existing.id,
           name: existing.name,

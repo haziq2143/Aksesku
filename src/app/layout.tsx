@@ -23,9 +23,26 @@ const bricolage = Bricolage_Grotesque({
 });
 
 export const metadata: Metadata = {
-  title: "AksesKu — Peta Aksesibilitas Fasilitas Publik",
+  title: {
+    default: "AksesKu — Peta Aksesibilitas Fasilitas Publik",
+    template: "%s | AksesKu",
+  },
   description:
-    "Platform peta aksesibilitas fasilitas publik berbasis checklist terstandar untuk pengguna kursi roda, tunanetra, tuli, dan lansia.",
+    "Platform peta aksesibilitas fasilitas publik berbasis checklist 17 kriteria terstandar untuk pengguna kursi roda, tunanetra, tuli, dan lansia.",
+  openGraph: {
+    type: "website",
+    locale: "id_ID",
+    siteName: "AksesKu",
+    title: "AksesKu — Peta Aksesibilitas Fasilitas Publik",
+    description:
+      "Cek skor aksesibilitas fasilitas publik, peringatan hambatan sementara, rute ramah disabilitas, dan AI Scanner sebelum berkunjung.",
+  },
+  twitter: {
+    card: "summary",
+    title: "AksesKu — Peta Aksesibilitas Fasilitas Publik",
+    description:
+      "Peta aksesibilitas fasilitas publik untuk kursi roda, tunanetra, tuli, dan lansia.",
+  },
 };
 
 export default async function RootLayout({
