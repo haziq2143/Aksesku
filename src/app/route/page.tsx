@@ -67,7 +67,8 @@ export default async function RoutePlannerPage({
         longitude: { gte: 105.98, lte: 106.12 },
       },
       take: 12,
-      orderBy: [{ name: "asc" }],
+      // Jangan pakai orderBy name di DB agar PostgreSQL memakai index bbox
+      // (hasil akhir sudah diurutkan berdasarkan nama di JS).
       select: candidateSelect,
     }),
     addPlaceId

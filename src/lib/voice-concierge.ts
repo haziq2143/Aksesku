@@ -568,6 +568,28 @@ export function parseVoiceConciergeCommand(
     };
   }
 
+  // Pintasan 1 kalimat: "Rute dari sini / lokasi saya ke [nama tempat]"
+  const routeFromSelfMatch =
+    /^(?:tolong\s+|coba\s+|mohon\s+)?(?:buat(?:kan)?\s+|hitung(?:kan)?\s+|cari(?:kan)?\s+|arahkan\s+)?(?:rute|jalan|jalur)?\s*dari\s+(?:sini|disini|lokasi\s+(?:saya|ku|aku)|posisi\s+(?:saya|ku|aku)|gps(?:\s+saya)?)\s+(?:ke|menuju)\s+(.+)$/i.exec(
+      normalized
+    );
+
+  if (routeFromSelfMatch) {
+    const destName = (routeFromSelfMatch[1] ?? "")
+      .replace(/\s+(?:dong|ya|yah|sekarang|aja|saja)$/i, "")
+      .trim();
+    if (destName.length >= 2) {
+      return {
+        raw,
+        action: "add_stop_by_name",
+        nearUserLocation: true,
+        query: destName.slice(0, 80),
+        preferAccessible: false,
+        summaryText: `Menghitung rute dari lokasi Anda ke "${destName}".`,
+      };
+    }
+  }
+
   // Aksi spesifik tempat & rute (harus diperiksa sebelum open_route/navigate/search)
   const addNamedStopMatch =
     /^(?:tolong\s+|coba\s+)?(?:tambahkan|tambah|masukkan)\s+(?:tujuan\s+)?(.+?)\s+(?:ke\s+(?:rencana\s*)?rute|ke\s+daftar\s*rute)$/i.exec(

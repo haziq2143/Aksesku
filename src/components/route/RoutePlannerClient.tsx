@@ -279,6 +279,66 @@ export function RoutePlannerClient({
     [profile, speak]
   );
 
+  const handleUseMyLocation = useCallback(
+    (silent = false) => {
+      if (typeof navigator === "undefined" || !navigator.geolocation) {
+        setErrorMsg("Browser ini tidak mendukung akses lokasi GPS.");
+        return;
+      }
+      const existingNonOriginCount = stopsRef.current.filter(
+        (s) => !s.isOrigin
+      ).length;
+      if (existingNonOriginCount >= 5) {
+        setErrorMsg(
+          "Daftar rute sudah penuh (5 tujuan). Hapus salah satu titik dulu untuk memakai lokasi saya."
+        );
+        return;
+      }
+
+      setLocatingGps(true);
+      setErrorMsg(null);
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const originStop: RouteCandidatePlace = {
+            id: USER_ORIGIN_ID,
+            name: "Lokasi saya (GPS)",
+            categoryName: "Titik awal GPS",
+            lat: pos.coords.latitude,
+            lng: pos.coords.longitude,
+            score: null,
+            color: "#0B6E99",
+            isOrigin: true,
+          };
+          setStops((prev) => [
+            originStop,
+            ...prev.filter((s) => !s.isOrigin),
+          ]);
+          setLocatingGps(false);
+          if (!silent) {
+            speak(
+              "Lokasi GPS Anda berhasil ditambahkan sebagai titik awal. Pilih fasilitas tujuan untuk menghitung rute.",
+              { force: true }
+            );
+          }
+        },
+        (err) => {
+          setLocatingGps(false);
+          if (err.code === err.PERMISSION_DENIED) {
+            setErrorMsg(
+              "Izin lokasi ditolak. Aktifkan izin lokasi di browser untuk memakai posisi GPS Anda."
+            );
+          } else if (err.code === err.TIMEOUT) {
+            setErrorMsg("Waktu pencarian GPS habis. Coba lagi.");
+          } else {
+            setErrorMsg("Lokasi GPS tidak dapat dideteksi saat ini.");
+          }
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+      );
+    },
+    [speak]
+  );
+
   // Tangkap perintah suara di halaman /route (cari fasilitas, tambah tujuan, tambah hasil pertama, kosongkan rute)
   useEffect(() => {
     let pendingTimer: number | null = null;
@@ -286,10 +346,22 @@ export function RoutePlannerClient({
       const pending = window.sessionStorage.getItem(
         "aksesku_pending_route_query"
       );
-      if (pending) {
-        window.sessionStorage.removeItem("aksesku_pending_route_query");
+      const pendingUseGps =
+        window.sessionStorage.getItem("aksesku_pending_route_use_gps") === "1";
+      if (pendingUseGps) {
+        window.sessionStorage.removeItem("aksesku_pending_route_use_gps");
+      }
+      if (pending || pendingUseGps) {
+        if (pending) {
+          window.sessionStorage.removeItem("aksesku_pending_route_query");
+        }
         pendingTimer = window.setTimeout(() => {
-          void searchOrAddStopByVoice({ query: pending, autoAdd: true });
+          if (pendingUseGps) {
+            handleUseMyLocation(Boolean(pending));
+          }
+          if (pending) {
+            void searchOrAddStopByVoice({ query: pending, autoAdd: true });
+          }
         }, 0);
       }
     } catch {
@@ -353,6 +425,9 @@ export function RoutePlannerClient({
       }
 
       if (cmd.action === "add_stop_by_name" && cmd.query) {
+        if (cmd.nearUserLocation) {
+          handleUseMyLocation(true);
+        }
         void searchOrAddStopByVoice({
           query: cmd.query,
           autoAdd: true,
@@ -392,7 +467,7 @@ export function RoutePlannerClient({
       }
       window.removeEventListener("aksesku:route-voice", onRouteVoice);
     };
-  }, [searchOrAddStopByVoice, speak]);
+  }, [handleUseMyLocation, searchOrAddStopByVoice, speak]);
 
   // Cari fasilitas publik live dari /api/places
   useEffect(() => {
@@ -547,59 +622,6 @@ export function RoutePlannerClient({
     setStops((prev) => prev.filter((s) => s.id !== id));
   }
 
-  function handleUseMyLocation() {
-    if (typeof navigator === "undefined" || !navigator.geolocation) {
-      setErrorMsg("Browser ini tidak mendukung akses lokasi GPS.");
-      return;
-    }
-    const existingNonOriginCount = stops.filter((s) => !s.isOrigin).length;
-    if (existingNonOriginCount >= 5) {
-      setErrorMsg(
-        "Daftar rute sudah penuh (5 tujuan). Hapus salah satu titik dulu untuk memakai lokasi saya."
-      );
-      return;
-    }
-
-    setLocatingGps(true);
-    setErrorMsg(null);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const originStop: RouteCandidatePlace = {
-          id: USER_ORIGIN_ID,
-          name: "Lokasi saya (GPS)",
-          categoryName: "Titik awal GPS",
-          lat: pos.coords.latitude,
-          lng: pos.coords.longitude,
-          score: null,
-          color: "#0B6E99",
-          isOrigin: true,
-        };
-        setStops((prev) => [
-          originStop,
-          ...prev.filter((s) => !s.isOrigin),
-        ]);
-        setLocatingGps(false);
-        speak(
-          "Lokasi GPS Anda berhasil ditambahkan sebagai titik awal. Pilih fasilitas tujuan untuk menghitung rute.",
-          { force: true }
-        );
-      },
-      (err) => {
-        setLocatingGps(false);
-        if (err.code === err.PERMISSION_DENIED) {
-          setErrorMsg(
-            "Izin lokasi ditolak. Aktifkan izin lokasi di browser untuk memakai posisi GPS Anda."
-          );
-        } else if (err.code === err.TIMEOUT) {
-          setErrorMsg("Waktu pencarian GPS habis. Coba lagi.");
-        } else {
-          setErrorMsg("Lokasi GPS tidak dapat dideteksi saat ini.");
-        }
-      },
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
-    );
-  }
-
   function handleUseDemoPreset() {
     if (suggestedPlaces.length < 2) return;
     setErrorMsg(null);
@@ -739,7 +761,7 @@ export function RoutePlannerClient({
             <button
               type="button"
               data-voice-action="locate_me"
-              onClick={handleUseMyLocation}
+              onClick={() => handleUseMyLocation(false)}
               disabled={locatingGps}
               className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-control border border-primary bg-primary-tint/50 px-3 text-sm font-bold text-primary hover:bg-primary-tint disabled:cursor-not-allowed disabled:opacity-70"
             >

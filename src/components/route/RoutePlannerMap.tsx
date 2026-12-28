@@ -50,7 +50,7 @@ function createNumberedStopIcon(
     className: "aksesku-pin-wrapper",
     html: `
       <div style="position:relative;display:flex;align-items:center;justify-content:center;width:42px;height:42px;">
-        <svg width="40" height="40" viewBox="0 0 40 40" style="filter: drop-shadow(0 4px 8px color-mix(in srgb, var(--ink) 28%, transparent));">
+        <svg width="40" height="40" viewBox="0 0 40 40">
           <circle cx="20" cy="20" r="16" style="fill: ${color}; stroke: ${ring};" stroke-width="3" />
           <text x="20" y="25" text-anchor="middle" style="fill: var(--surface);" font-family="system-ui, sans-serif" font-size="14" font-weight="800">${order}</text>
         </svg>
@@ -68,7 +68,7 @@ function createCorridorAlertIcon(severity: "critical" | "moderate"): L.DivIcon {
     className: "aksesku-pin-wrapper",
     html: `
       <div style="display:flex;align-items:center;justify-content:center;width:32px;height:32px;">
-        <svg width="30" height="30" viewBox="0 0 32 32" style="filter: drop-shadow(0 3px 6px color-mix(in srgb, var(--ink) 32%, transparent));">
+        <svg width="30" height="30" viewBox="0 0 32 32">
           <path d="M16 3L30 27H2L16 3Z" style="fill: ${bg}; stroke: var(--surface);" stroke-width="2.5" stroke-linejoin="round" />
           <text x="16" y="23" text-anchor="middle" style="fill: var(--surface);" font-family="system-ui, sans-serif" font-size="13" font-weight="800">!</text>
         </svg>

@@ -23,6 +23,9 @@ const bricolage = Bricolage_Grotesque({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://aksesku.vercel.app"
+  ),
   title: {
     default: "AksesKu — Peta Aksesibilitas Fasilitas Publik",
     template: "%s | AksesKu",
@@ -38,7 +41,7 @@ export const metadata: Metadata = {
       "Cek skor aksesibilitas fasilitas publik, peringatan hambatan sementara, rute ramah disabilitas, dan AI Scanner sebelum berkunjung.",
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: "AksesKu — Peta Aksesibilitas Fasilitas Publik",
     description:
       "Peta aksesibilitas fasilitas publik untuk kursi roda, tunanetra, tuli, dan lansia.",

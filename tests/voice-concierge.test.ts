@@ -158,6 +158,20 @@ describe("Voice-First Concierge NLP parser", () => {
       action: "page_action",
       pageAction: "open_detail",
     });
+    expect(
+      parseVoiceConciergeCommand("Rute dari sini ke Stasiun Cilegon")
+    ).toMatchObject({
+      action: "add_stop_by_name",
+      nearUserLocation: true,
+      query: "Stasiun Cilegon",
+    });
+    expect(
+      parseVoiceConciergeCommand("Arahkan dari lokasi saya ke RS Kurnia")
+    ).toMatchObject({
+      action: "add_stop_by_name",
+      nearUserLocation: true,
+      query: "RS Kurnia",
+    });
     expect(parseVoiceConciergeCommand("Tambah ke rencana rute")).toMatchObject({
       action: "page_action",
       pageAction: "add_to_route",

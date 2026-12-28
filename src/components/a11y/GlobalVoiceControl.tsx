@@ -246,11 +246,16 @@ export function executeSharedGlobalVoiceCommand(input: {
     }
     try {
       window.sessionStorage.setItem("aksesku_pending_route_query", cmd.query);
+      if (cmd.nearUserLocation) {
+        window.sessionStorage.setItem("aksesku_pending_route_use_gps", "1");
+      }
     } catch {
       // Abaikan
     }
     speak(
-      `Membuka rencana rute dan mencari ${cmd.query} untuk ditambahkan.`,
+      cmd.nearUserLocation
+        ? `Membuka rencana rute dari lokasi GPS Anda ke ${cmd.query}.`
+        : `Membuka rencana rute dan mencari ${cmd.query} untuk ditambahkan.`,
       { force: true }
     );
     router.push("/route");
