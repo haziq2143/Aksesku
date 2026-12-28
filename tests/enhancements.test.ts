@@ -15,7 +15,6 @@ import {
 import { proposePlaceSchema } from "@/server/submissions/schemas";
 import { MAX_ISSUE_PHOTO_DATA_URL_LENGTH } from "@/server/issues/schemas";
 import { calculatePlaceScores } from "@/server/score/ScoreService";
-import { parsePlacesQuery } from "@/server/places/places-query-schema";
 
 const ADMIN: SessionUser = {
   id: "admin_rl",
@@ -221,15 +220,5 @@ describe("AI audit rate limit & rejection reviewNote", () => {
 
     // Weighted average: (1.0 * 0 + 2.0 * 1) / (1.0 + 2.0) = 0.6667
     expect(result.itemConsensus.A1).toBeCloseTo(2 / 3, 2);
-  });
-
-  it("parses optional province filter slug cleanly", () => {
-    const ok = parsePlacesQuery({ province: " DKI-Jakarta " });
-    expect(ok.ok).toBe(true);
-    if (ok.ok) expect(ok.data.province).toBe("dki-jakarta");
-
-    const empty = parsePlacesQuery({ province: "   " });
-    expect(empty.ok).toBe(true);
-    if (empty.ok) expect(empty.data.province).toBeUndefined();
   });
 });

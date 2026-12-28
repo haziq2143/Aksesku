@@ -88,30 +88,16 @@ type CategoryOption = {
   name: string;
 };
 
-type ProvinceOption = {
-  slug: string;
-  name: string;
-  count: number;
-  bbox: {
-    minLng: number;
-    minLat: number;
-    maxLng: number;
-    maxLat: number;
-  } | null;
-};
-
 type SheetState = "collapsed" | "half" | "full";
 
 export function AccessibilityMapExplorer({
   initialProfile = DEFAULT_PROFILE_API,
   initialCategory = "",
-  initialProvince = "",
   initialQuery = "",
   user = null,
 }: {
   initialProfile?: ProfileApiCode;
   initialCategory?: string;
-  initialProvince?: string;
   initialQuery?: string;
   user?: HeaderUser;
 }) {
@@ -148,26 +134,9 @@ export function AccessibilityMapExplorer({
   const [query, setQuery] = useState(initialQuery);
   const [debouncedQuery, setDebouncedQuery] = useState(initialQuery.trim());
   const [category, setCategory] = useState(initialCategory);
-  const [province, setProvince] = useState(initialProvince);
   const [categories, setCategories] = useState<CategoryOption[]>(() =>
     INITIAL_PLACE_CATEGORIES.map((c) => ({ id: c.slug, slug: c.slug, name: c.name }))
   );
-  const [provinces, setProvinces] = useState<ProvinceOption[]>([]);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    fetch("/api/provinces", { signal: controller.signal })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((json: { data?: ProvinceOption[] } | null) => {
-        if (!controller.signal.aborted && Array.isArray(json?.data)) {
-          setProvinces(json.data);
-        }
-      })
-      .catch(() => {
-        // Diamkan error; dropdown provinsi tetap aman dengan opsi "Semua provinsi".
-      });
-    return () => controller.abort();
-  }, []);
   const [mapItems, setMapItems] = useState<MapItem[]>([]);
   const [listPlaces, setListPlaces] = useState<MapPlaceMarker[]>([]);
   const [total, setTotal] = useState(0);
@@ -218,11 +187,6 @@ export function AccessibilityMapExplorer({
     } else {
       params.delete("category");
     }
-    if (province) {
-      params.set("province", province);
-    } else {
-      params.delete("province");
-    }
     if (debouncedQuery) {
       params.set("q", debouncedQuery);
     } else {
@@ -234,7 +198,7 @@ export function AccessibilityMapExplorer({
     if (currentUrl !== nextUrl) {
       window.history.replaceState(null, "", nextUrl);
     }
-  }, [profile, category, province, debouncedQuery]);
+  }, [profile, category, debouncedQuery]);
 
   // Tutup panel filter mobile dengan Escape dan kembalikan fokus ke tombol pemicu.
   useEffect(() => {
@@ -707,8 +671,7 @@ function bboxAround(lat: number, lng: number, radiusDeg = 0.045): string {
         });
         if (debouncedQuery) params.set("q", debouncedQuery);
         if (category) params.set("category", category);
-        if (province) params.set("province", province);
-        if (!debouncedQuery && !province && debouncedViewport) {
+        if (!debouncedQuery && debouncedViewport) {
           params.set("bbox", debouncedViewport.bbox);
           params.set("zoom", String(debouncedViewport.zoom));
         }
@@ -824,7 +787,6 @@ function bboxAround(lat: number, lng: number, radiusDeg = 0.045): string {
     profile,
     debouncedQuery,
     category,
-    province,
     debouncedViewport,
     page,
     reloadTick,
@@ -966,23 +928,8 @@ function bboxAround(lat: number, lng: number, radiusDeg = 0.045): string {
     setQuery("");
     setDebouncedQuery("");
     setCategory("");
-    setProvince("");
-    setSelectedId(null);
     setPage(1);
   }
-
-  const provinceFocusBounds = useMemo(() => {
-    if (!province) return null;
-    const match = provinces.find((p) => p.slug === province);
-    if (!match?.bbox) return null;
-    return {
-      key: `province:${match.slug}`,
-      bounds: [
-        [match.bbox.minLat, match.bbox.minLng],
-        [match.bbox.maxLat, match.bbox.maxLng],
-      ] as [[number, number], [number, number]],
-    };
-  }, [province, provinces]);
 
   function handleToggleHeatmap() {
     const next = !showHeatmap;
@@ -1269,7 +1216,7 @@ function bboxAround(lat: number, lng: number, radiusDeg = 0.045): string {
                 />
               </svg>
             </div>
-            {(query || category || province) && (
+            {(query || category) && (
               <button
                 type="button"
                 onClick={handleClearFilters}
@@ -1279,44 +1226,6 @@ function bboxAround(lat: number, lng: number, radiusDeg = 0.045): string {
               </button>
             )}
           </div>
-          {provinces.length > 0 && (
-            <div className="relative w-full">
-              <select
-                id="desktop-province"
-                aria-label="Filter provinsi"
-                value={province}
-                onChange={(e) => {
-                  setProvince(e.target.value);
-                  setSelectedId(null);
-                  setPage(1);
-                }}
-                className="aksesku-select h-11 w-full appearance-none truncate rounded-control border border-line-strong bg-surface py-0 pl-3 pr-9 text-sm font-bold text-ink"
-              >
-                <option value="">Semua provinsi</option>
-                {provinces.map((prov) => (
-                  <option key={prov.slug} value={prov.slug}>
-                    {prov.name} ({prov.count.toLocaleString("id-ID")})
-                  </option>
-                ))}
-              </select>
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                aria-hidden="true"
-                className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-muted"
-              >
-                <path
-                  d="M6 9l6 6 6-6"
-                  stroke="currentColor"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </div>
-          )}
         </div>
 
         {/* Daftar kartu individual yang bisa di-scroll */}
@@ -1525,7 +1434,7 @@ function bboxAround(lat: number, lng: number, radiusDeg = 0.045): string {
                         />
                       </svg>
                     </div>
-                    {(query || category || province) && (
+                    {(query || category) && (
                       <button
                         type="button"
                         onClick={handleClearFilters}
@@ -1535,44 +1444,6 @@ function bboxAround(lat: number, lng: number, radiusDeg = 0.045): string {
                       </button>
                     )}
                   </div>
-                  {provinces.length > 0 && (
-                    <div className="relative w-full">
-                      <select
-                        id="mobile-province"
-                        aria-label="Filter provinsi"
-                        value={province}
-                        onChange={(e) => {
-                          setProvince(e.target.value);
-                          setSelectedId(null);
-                          setPage(1);
-                        }}
-                        className="aksesku-select h-11 w-full appearance-none truncate rounded-control border border-line-strong bg-surface py-0 pl-3 pr-9 text-base font-bold text-ink"
-                      >
-                        <option value="">Semua provinsi</option>
-                        {provinces.map((prov) => (
-                          <option key={prov.slug} value={prov.slug}>
-                            {prov.name} ({prov.count.toLocaleString("id-ID")})
-                          </option>
-                        ))}
-                      </select>
-                      <svg
-                        width="16"
-                        height="16"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        aria-hidden="true"
-                        className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-muted"
-                      >
-                        <path
-                          d="M6 9l6 6 6-6"
-                          stroke="currentColor"
-                          strokeWidth="2.2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        />
-                      </svg>
-                    </div>
-                  )}
 
                   <ProfileSwitcher
                     value={profile}
@@ -1622,7 +1493,6 @@ function bboxAround(lat: number, lng: number, radiusDeg = 0.045): string {
             onSelectPlace={handleSelectPlace}
             onBoundsChange={handleBoundsChange}
             autoFit={autoFit}
-            focusBounds={provinceFocusBounds}
             showFloatingZoom={true}
             controlsBottomClass="!bottom-[98px] !right-2 sm:!right-3 lg:!bottom-7 lg:!right-4"
             showHeatmap={showHeatmap}

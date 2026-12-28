@@ -221,10 +221,6 @@ function buildPlaceWhere(
     };
   }
 
-  if (query.province) {
-    where.provinceSlug = query.province;
-  }
-
   if (options.applyBbox && query.bbox) {
     where.latitude = {
       gte: query.bbox.minLat,
@@ -366,9 +362,6 @@ async function listClusterMarkers(
   const categoryFilter = categoryId
     ? Prisma.sql`AND "categoryId" = ${categoryId}`
     : Prisma.empty;
-  const provinceFilter = query.province
-    ? Prisma.sql`AND "provinceSlug" = ${query.province}`
-    : Prisma.empty;
 
   // Paksa custom plan: generic plan PostgreSQL untuk grid dinamis memilih
   // index scan + external sort (~260ms) alih-alih seq scan + hash aggregate (~100ms).
@@ -396,7 +389,6 @@ async function listClusterMarkers(
         AND "latitude" BETWEEN ${bbox.minLat} AND ${bbox.maxLat}
         AND "longitude" BETWEEN ${bbox.minLng} AND ${bbox.maxLng}
         ${categoryFilter}
-        ${provinceFilter}
       GROUP BY gx, gy
       ORDER BY count DESC, gx ASC, gy ASC
       LIMIT ${query.limit}
@@ -450,7 +442,7 @@ export async function getPlacesResponse(
   query: ParsedPlacesQuery
 ): Promise<PlacesResponse> {
   const searchMode = Boolean(query.q);
-  const applyBbox = !searchMode && !query.province && query.bbox !== undefined;
+  const applyBbox = !searchMode && query.bbox !== undefined;
   const where = buildPlaceWhere(query, { applyBbox });
   const canCluster =
     !searchMode &&

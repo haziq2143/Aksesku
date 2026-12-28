@@ -41,18 +41,12 @@ type UserLocation = {
   accuracy: number;
 };
 
-export type MapFocusBounds = {
-  key: string;
-  bounds: L.LatLngBoundsLiteral;
-};
-
 type LeafletMapCanvasProps = {
   places: MapItem[];
   selectedId: string | null;
   onSelectPlace: (id: string) => void;
   onBoundsChange?: (bbox: string, zoom: number) => void;
   autoFit?: MapAutoFit | null;
-  focusBounds?: MapFocusBounds | null;
   showFloatingZoom?: boolean;
   controlsBottomClass?: string;
   showHeatmap?: boolean;
@@ -223,19 +217,16 @@ function MapBehaviorController({
   onBoundsChange,
   onZoomChange,
   autoFit,
-  focusBounds,
 }: {
   selectedPlace: MapPlaceMarker | null;
   onBoundsChange?: (bbox: string, zoom: number) => void;
   onZoomChange: (zoom: number) => void;
   autoFit?: MapAutoFit | null;
-  focusBounds?: MapFocusBounds | null;
 }) {
   const map = useMap();
   const initialFitDoneRef = useRef(false);
   const lastAutoFitKeyRef = useRef<string | null>(null);
   const lastCenteredPlaceIdRef = useRef<string | null>(null);
-  const lastFocusBoundsKeyRef = useRef<string | null>(null);
 
   // Fit seluruh Indonesia sekali saat peta siap + laporkan viewport awal.
   useEffect(() => {
@@ -285,23 +276,6 @@ function MapBehaviorController({
       duration: reduced ? 0 : 0.35,
     });
   }, [map, autoFit]);
-
-  // Fit ke bbox provinsi yang dipilih sekali per perubahan provinsi.
-  useEffect(() => {
-    if (!focusBounds) {
-      lastFocusBoundsKeyRef.current = null;
-      return;
-    }
-    if (lastFocusBoundsKeyRef.current === focusBounds.key) return;
-    lastFocusBoundsKeyRef.current = focusBounds.key;
-    const reduced = prefersReducedMotion();
-    map.fitBounds(focusBounds.bounds, {
-      padding: [32, 32],
-      maxZoom: 12,
-      animate: !reduced,
-      duration: reduced ? 0 : 0.4,
-    });
-  }, [map, focusBounds]);
 
   useMapEvents({
     zoomend() {
@@ -632,7 +606,6 @@ export function LeafletMapCanvas({
   onSelectPlace,
   onBoundsChange,
   autoFit,
-  focusBounds,
   showFloatingZoom = true,
   controlsBottomClass,
   showHeatmap = false,
@@ -670,7 +643,6 @@ export function LeafletMapCanvas({
         onBoundsChange={onBoundsChange}
         onZoomChange={setZoom}
         autoFit={autoFit}
-        focusBounds={focusBounds}
       />
 
       {showFloatingZoom && (
