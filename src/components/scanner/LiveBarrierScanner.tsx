@@ -114,6 +114,20 @@ export function LiveBarrierScanner({
   } | null>(null);
   const lastAnnounceRef = useRef<RadarAnnounceMemory | null>(null);
   const lastObjectSeenAtRef = useRef<number>(0);
+  const longPressTimerRef = useRef<number | null>(null);
+  const lastVideoTapAtRef = useRef<number>(0);
+  const longPressTriggeredRef = useRef(false);
+
+  const clearLongPressTimer = useCallback(() => {
+    if (longPressTimerRef.current !== null) {
+      window.clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => clearLongPressTimer();
+  }, [clearLongPressTimer]);
 
   useEffect(() => {
     modeRef.current = mode;
@@ -532,8 +546,8 @@ export function LiveBarrierScanner({
     if (started) {
       const modeLabel =
         modeRef.current === "crosswalk"
-          ? "Mode menyeberang aktif. Arahkan kamera ke jalan dan tetap waspada."
-          : "Pindai hambatan aktif. Arahkan kamera ke jalur di depan Anda.";
+          ? "Mode menyeberang aktif. Arahkan kamera ke jalan dan tetap waspada. Ketuk dua kali atau tahan layar kamera satu detik untuk menutup kamera."
+          : "Pindai hambatan aktif. Arahkan kamera ke jalur di depan Anda. Ketuk dua kali atau tahan layar kamera satu detik untuk menutup kamera.";
       voiceEngineRef.current?.triggerAlert({
         topic: "scanner-start",
         text: modeLabel,
@@ -545,6 +559,22 @@ export function LiveBarrierScanner({
       });
     }
   }, [startCamera]);
+
+  const stopCameraWithFeedback = useCallback(
+    (source: "gesture" | "button" = "button") => {
+      clearLongPressTimer();
+      stopCamera();
+      setTestImageUrl(null);
+      voiceEngineRef.current?.stopSpeech();
+      if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+        navigator.vibrate(source === "gesture" ? [80, 40, 80] : 50);
+      }
+      globalSpeak("Kamera dihentikan. Halo AksesKu kembali aktif.", {
+        force: true,
+      });
+    },
+    [clearLongPressTimer, globalSpeak, stopCamera]
+  );
 
   const handleUploadTestImage = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -874,7 +904,32 @@ export function LiveBarrierScanner({
             height={720}
             playsInline
             muted
-            className={`absolute inset-0 h-full w-full object-cover ${
+            onPointerDown={() => {
+              if (cameraStatus !== "active" || testImageUrl) return;
+              longPressTriggeredRef.current = false;
+              clearLongPressTimer();
+              longPressTimerRef.current = window.setTimeout(() => {
+                longPressTriggeredRef.current = true;
+                stopCameraWithFeedback("gesture");
+              }, 900);
+            }}
+            onPointerUp={() => {
+              clearLongPressTimer();
+              if (longPressTriggeredRef.current || cameraStatus !== "active" || testImageUrl) {
+                longPressTriggeredRef.current = false;
+                return;
+              }
+              const now = Date.now();
+              if (now - lastVideoTapAtRef.current < 350) {
+                lastVideoTapAtRef.current = 0;
+                stopCameraWithFeedback("gesture");
+              } else {
+                lastVideoTapAtRef.current = now;
+              }
+            }}
+            onPointerLeave={clearLongPressTimer}
+            onPointerCancel={clearLongPressTimer}
+            className={`absolute inset-0 h-full w-full touch-manipulation object-cover ${
               cameraStatus === "active" && !testImageUrl ? "block" : "hidden"
             }`}
           />
@@ -946,6 +1001,14 @@ export function LiveBarrierScanner({
                   ? "Pakai kamera depan"
                   : "Pakai kamera belakang"}
               </button>
+            </div>
+          )}
+
+          {cameraStatus === "active" && !testImageUrl && !lowLight && (
+            <div className="pointer-events-none absolute bottom-3 left-3 z-10">
+              <span className="inline-flex items-center rounded-card bg-ink/80 px-3 py-1.5 text-xs font-bold text-white">
+                Ketuk 2× atau tahan layar untuk tutup kamera
+              </span>
             </div>
           )}
 
@@ -1152,9 +1215,7 @@ export function LiveBarrierScanner({
                 variant="danger-outline"
                 data-voice-action="stop_scanner"
                 onClick={() => {
-                  stopCamera();
-                  setTestImageUrl(null);
-                  voiceEngineRef.current?.stopSpeech();
+                  stopCameraWithFeedback("button");
                 }}
                 className="w-full"
               >
