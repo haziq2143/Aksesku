@@ -366,9 +366,17 @@ export function GlobalVoiceControl() {
     }, durationMs + 50);
   }, []);
 
-  // Pulihkan Mode Siaga "Halo AksesKu" otomatis jika sebelumnya aktif pada sesi tab ini
-  // Pintasan Alt+M pada halaman non-/map untuk menyalakan/mematikan Mode Siaga "Halo AksesKu"
+  // Pulihkan Mode Siaga "Halo AksesKu" otomatis khusus desktop (di HP memakai Tap-to-Talk
+  // agar mic tidak mati-nyala terus akibat Audio HAL Android/iOS).
   useEffect(() => {
+    if (isMobileDevice()) {
+      try {
+        window.sessionStorage.removeItem(STANDBY_STORAGE_KEY);
+      } catch {
+        // Abaikan
+      }
+      return;
+    }
     const Ctor = getSpeechRecognitionCtor();
     if (!Ctor) return;
     try {
@@ -608,10 +616,9 @@ export function GlobalVoiceControl() {
     }
 
     const mobile = isMobileDevice();
-    // Di HP Android, mic & speaker berebut Audio Focus:
-    // 1. Jeda mic saat TTS VoiceGuideProvider sedang berbicara
-    // 2. Jeda mic pasif saat kamera AR Scanner sedang aktif (kecuali tap manual)
-    if (mobile && (speaking || pauseStandbyForScanner)) {
+    // Di HP (Android/iOS), jangan jalankan loop restart otomatis di background karena
+    // memicu bunyi beep sistem & indikator mic mati-nyala terus. Gunakan Tap-to-Talk di handlePrimaryPillClick.
+    if (mobile) {
       return;
     }
 
@@ -846,7 +853,161 @@ export function GlobalVoiceControl() {
     };
   }, [standbyEnabled, speaking, pauseStandbyForScanner, setArmedWindow]);
 
+  const startMobileOneShotListen = useCallback(() => {
+    // Jika sedang mendengarkan, tap kedua membatalkan sesi cleanly.
+    if (standbyRef.current) {
+      try {
+        standbyRef.current.abort();
+      } catch {
+        // Abaikan
+      }
+      standbyRef.current = null;
+      standbyWantedRef.current = false;
+      setStandbyEnabled(false);
+      setArmedWindow(0);
+      setInterimText(null);
+      setStatusText(null);
+      return;
+    }
+
+    const Ctor = getSpeechRecognitionCtor();
+    if (!Ctor) {
+      setTextModeOpen(true);
+      setStatusText(
+        "Browser ini belum mendukung perintah suara. Gunakan tombol Aa untuk mengetik perintah."
+      );
+      return;
+    }
+
+    // Hentikan TTS segera agar tidak berebut Audio Focus dengan mikrofon di HP.
+    stopRef.current();
+    speakingRef.current = false;
+    playVoiceChime("wake");
+
+    const rec = new Ctor();
+    rec.lang = "id-ID";
+    rec.continuous = false;
+    rec.interimResults = true;
+    rec.maxAlternatives = 1;
+
+    let handledResult = false;
+    let lastTranscript = "";
+    let failedError: string | null = null;
+
+    const cleanupUi = () => {
+      if (standbyRef.current === rec) {
+        standbyRef.current = null;
+      }
+      standbyWantedRef.current = false;
+      setStandbyEnabled(false);
+      setArmedWindow(0);
+      setInterimText(null);
+    };
+
+    const runTranscript = (text: string) => {
+      const cleaned = text.trim();
+      if (!cleaned) return false;
+      const wake = extractWakeWordCommand(cleaned);
+      const effective = wake.matched ? wake.commandText.trim() : cleaned;
+      if (!effective) {
+        setStatusText('Ucapkan langsung perintahmu, mis. "Buka peta" atau "Rute dari sini ke Stasiun Cilegon".');
+        return true;
+      }
+      playVoiceChime("confirm");
+      const parsed = parseVoiceConciergeCommand(effective);
+      setStatusText(`“${cleaned}”. ${parsed.summaryText}`);
+      handleParsedCommandRef.current?.(parsed);
+      return true;
+    };
+
+    rec.onresult = (event) => {
+      let combined = "";
+      let gotFinal = false;
+      for (let i = 0; i < event.results.length; i += 1) {
+        const item = event.results[i];
+        const t = item?.[0]?.transcript?.trim() ?? "";
+        if (!t) continue;
+        combined = combined ? `${combined} ${t}` : t;
+        if (item.isFinal !== false) {
+          gotFinal = true;
+        }
+      }
+      if (!combined) return;
+      lastTranscript = combined;
+      setInterimText(combined);
+
+      if (gotFinal && !handledResult) {
+        handledResult = true;
+        cleanupUi();
+        try {
+          rec.stop();
+        } catch {
+          // Abaikan
+        }
+        runTranscript(combined);
+      }
+    };
+
+    rec.onerror = (event) => {
+      failedError = event.error ?? "unknown";
+      if (
+        event.error === "not-allowed" ||
+        event.error === "service-not-allowed" ||
+        event.error === "network"
+      ) {
+        setStatusText(
+          event.error === "network" || event.error === "service-not-allowed"
+            ? "Browser ini membatasi layanan Speech-to-Text. Gunakan Chrome untuk suara, atau tombol Aa."
+            : "Izin mikrofon ditolak browser. Aktifkan izin mic di pengaturan browser atau gunakan tombol Aa."
+        );
+        setTextModeOpen(true);
+      }
+    };
+
+    rec.onend = () => {
+      cleanupUi();
+      if (handledResult) return;
+      if (lastTranscript.trim()) {
+        runTranscript(lastTranscript);
+        return;
+      }
+      if (
+        failedError === "not-allowed" ||
+        failedError === "service-not-allowed" ||
+        failedError === "network" ||
+        failedError === "aborted"
+      ) {
+        return;
+      }
+      setStatusText(
+        "Tidak ada suara terdeteksi. Ketuk tombol mikrofon lalu langsung ucapkan perintahmu."
+      );
+    };
+
+    standbyRef.current = rec;
+    standbyWantedRef.current = false;
+    setStandbyEnabled(true);
+    setArmedWindow(12_000);
+    setInterimText(null);
+    setStatusText('Mendengarkan… langsung ucapkan perintahmu (mis. "Buka peta")');
+
+    try {
+      // Panggil rec.start() langsung di dalam tap gesture user agar Android & iOS selalu mengizinkan.
+      rec.start();
+    } catch {
+      cleanupUi();
+      setStatusText(
+        "Gagal membuka mikrofon. Pastikan izin mikrofon aktif lalu coba ketuk lagi."
+      );
+    }
+  }, [setArmedWindow]);
+
   const toggleStandby = useCallback(() => {
+    if (isMobileDevice()) {
+      startMobileOneShotListen();
+      return;
+    }
+
     if (standbyEnabled) {
       playVoiceChime("off");
       disableStandby();
@@ -876,9 +1037,13 @@ export function GlobalVoiceControl() {
       'Mode Siaga aktif! Ucapkan "Halo AksesKu, buka peta" atau "Oke AksesKu, bacakan halaman ini".'
     );
     speak("Mode siaga aktif. Silakan bicara kapan saja.", { force: true });
-  }, [disableStandby, speak, standbyEnabled]);
+  }, [disableStandby, speak, standbyEnabled, startMobileOneShotListen]);
 
   const handlePrimaryPillClick = useCallback(() => {
+    if (isMobileDevice()) {
+      startMobileOneShotListen();
+      return;
+    }
     if (!standbyEnabled) {
       toggleStandby();
       return;
@@ -888,7 +1053,7 @@ export function GlobalVoiceControl() {
     playVoiceChime("wake");
     setArmedWindow(8500);
     setStatusText('Mendengarkan perintahmu… (mis. "Buka peta" atau "Buka scanner")');
-  }, [setArmedWindow, standbyEnabled, stop, toggleStandby]);
+  }, [setArmedWindow, standbyEnabled, startMobileOneShotListen, stop, toggleStandby]);
   // Pintasan Alt+M pada halaman non-/map untuk menyalakan/mematikan Mode Siaga "Halo AksesKu"
   useEffect(() => {
     if (isMapPage) return;
