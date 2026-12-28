@@ -281,7 +281,7 @@ export function executeSharedGlobalVoiceCommand(input: {
         load_sample_route:
           "Contoh rute tersedia di halaman rencana rute. Ucapkan buka rencana rute terlebih dahulu.",
         locate_me:
-          "Tombol lokasi GPS tersedia di halaman peta. Ucapkan buka peta terlebih dahulu.",
+          "Tombol lokasi GPS tersedia di halaman peta atau rencana rute. Ucapkan buka peta atau buka rencana rute terlebih dahulu.",
         toggle_torch:
           "Kontrol senter hanya tersedia di halaman pemindai AR. Ucapkan buka pemindai AR terlebih dahulu.",
         switch_camera:

@@ -738,6 +738,7 @@ export function RoutePlannerClient({
 
             <button
               type="button"
+              data-voice-action="locate_me"
               onClick={handleUseMyLocation}
               disabled={locatingGps}
               className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-control border border-primary bg-primary-tint/50 px-3 text-sm font-bold text-primary hover:bg-primary-tint disabled:cursor-not-allowed disabled:opacity-70"
