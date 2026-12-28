@@ -28,6 +28,7 @@ export type ParsedPlacesQuery = {
   profileCode: ProfileCode;
   q?: string;
   category?: string;
+  province?: string;
   minScore?: number;
   bbox?: BoundingBox;
   zoom?: number;
@@ -142,6 +143,13 @@ const rawPlacesQuerySchema = z.object({
     .string()
     .trim()
     .max(100, "Slug kategori maksimal 100 karakter.")
+    .optional()
+    .transform((val) => (val && val.length > 0 ? val : undefined)),
+  province: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .max(80, "Slug provinsi maksimal 80 karakter.")
     .optional()
     .transform((val) => (val && val.length > 0 ? val : undefined)),
   min_score: z
@@ -268,6 +276,7 @@ export function parsePlacesQuery(
           profile: searchParams.get("profile") ?? undefined,
           q: searchParams.get("q") ?? undefined,
           category: searchParams.get("category") ?? undefined,
+          province: searchParams.get("province") ?? undefined,
           min_score: searchParams.get("min_score") ?? undefined,
           bbox: searchParams.get("bbox") ?? undefined,
           limit: searchParams.get("limit") ?? undefined,
@@ -295,6 +304,7 @@ export function parsePlacesQuery(
       profileCode: PROFILE_API_TO_CODE[result.data.profile],
       q: result.data.q,
       category: result.data.category,
+      province: result.data.province,
       minScore: result.data.min_score,
       bbox: result.data.bbox,
       zoom: result.data.zoom,
