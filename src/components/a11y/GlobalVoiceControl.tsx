@@ -335,6 +335,10 @@ export function GlobalVoiceControl() {
   const armedTimerRef = useRef<number | null>(null);
   const wakeGraceUntilRef = useRef<number>(0);
   const errorStreakRef = useRef<number>(0);
+  const startFailStreakRef = useRef<number>(0);
+  const handleParsedCommandRef = useRef<((cmd: ParsedVoiceCommand) => void) | null>(null);
+  const speakRef = useRef(speak);
+  const stopRef = useRef(stop);
 
   const isMapPage = pathname === "/map";
   const isRoutePage = pathname === "/route";
@@ -574,6 +578,22 @@ export function GlobalVoiceControl() {
     [disableStandby, isMapPage, isRoutePage, isScannerPage, router, setArmedWindow, speak, stop, toggleEnabled]
   );
 
+  useEffect(() => {
+    handleParsedCommandRef.current = handleParsedCommand;
+  }, [handleParsedCommand]);
+
+  useEffect(() => {
+    speakRef.current = speak;
+  }, [speak]);
+
+  useEffect(() => {
+    stopRef.current = stop;
+  }, [stop]);
+
+  // Di HP, mic pasif dijeda saat kamera AR Scanner aktif kecuali pengguna tap manual (isArmed=true).
+  // Di halaman normal, nilai ini selalu false supaya perubahan isArmed TIDAK memutus sesi SpeechRecognition di tengah kalimat!
+  const pauseStandbyForScanner = scannerCameraActive && !isArmed;
+
   // Mesin pendengar pasif Wake-Word ("Halo AksesKu" / "Oke AksesKu")
   // Dioptimalkan khusus untuk HP Android/iOS (continuous=false, watchdog, jeda Audio Focus saat TTS)
   // Pintasan Alt+M pada halaman non-/map untuk menyalakan/mematikan Mode Siaga "Halo AksesKu"
@@ -590,8 +610,8 @@ export function GlobalVoiceControl() {
     const mobile = isMobileDevice();
     // Di HP Android, mic & speaker berebut Audio Focus:
     // 1. Jeda mic saat TTS VoiceGuideProvider sedang berbicara
-    // 2. Jeda mic pasif saat kamera AR Scanner sedang aktif (kecuali pengguna tap manual isArmed=true) agar suara peringatan bahaya AR terdengar lantang!
-    if (mobile && (speaking || (scannerCameraActive && !isArmed))) {
+    // 2. Jeda mic pasif saat kamera AR Scanner sedang aktif (kecuali tap manual)
+    if (mobile && (speaking || pauseStandbyForScanner)) {
       return;
     }
 
@@ -614,6 +634,9 @@ export function GlobalVoiceControl() {
     const startLoop = () => {
       if (cancelled || !standbyWantedRef.current) return;
       if (mobile && speakingRef.current) return;
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") {
+        return;
+      }
 
       clearTimers();
       const rec = new Ctor();
@@ -641,6 +664,7 @@ export function GlobalVoiceControl() {
 
       rec.onstart = () => {
         errorStreakRef.current = 0;
+        startFailStreakRef.current = 0;
         resetWatchdog();
       };
 
@@ -662,7 +686,7 @@ export function GlobalVoiceControl() {
             if (isLikelyTtsEcho(transcript, lastSpokenTextRef.current)) {
               continue;
             }
-            stop();
+            stopRef.current();
             speakingRef.current = false;
             playVoiceChime("wake");
             setArmedWindow(8000);
@@ -674,18 +698,21 @@ export function GlobalVoiceControl() {
           }
 
           if (!isFinal) {
-            // Deteksi cepat wake-word pada interim agar HP langsung merespons dalam ~0,2 detik
+            // Deteksi cepat wake-word pada interim agar HP langsung merespons tanpa memutus sesi aktif
             const interimWake = extractWakeWordCommand(transcript);
             if (
               interimWake.matched &&
+              interimWake.commandText.length === 0 &&
               Date.now() - lastWakeInterimAt > 2500 &&
               Date.now() > armedUntilRef.current
             ) {
               lastWakeInterimAt = Date.now();
               playVoiceChime("wake");
               setArmedWindow(8500);
-              setInterimText(interimWake.commandText || "Halo AksesKu…");
+              setInterimText("Halo AksesKu…");
             } else if (Date.now() <= armedUntilRef.current) {
+              setInterimText(transcript);
+            } else if (interimWake.matched && interimWake.commandText.length > 0) {
               setInterimText(transcript);
             }
             continue;
@@ -694,13 +721,13 @@ export function GlobalVoiceControl() {
           setInterimText(null);
           const wake = extractWakeWordCommand(transcript);
           if (wake.matched) {
-            stop();
+            stopRef.current();
             if (wake.commandText.length > 0) {
               playVoiceChime("confirm");
               setArmedWindow(0);
               const parsed = parseVoiceConciergeCommand(wake.commandText);
               setStatusText(`“${transcript}”. ${parsed.summaryText}`);
-              handleParsedCommand(parsed);
+              handleParsedCommandRef.current?.(parsed);
             } else {
               // Hanya memanggil "Halo AksesKu" -> bunyi chime "ding-dong!" + jendela 8,5 detik
               if (Date.now() - lastWakeInterimAt > 1800) {
@@ -711,7 +738,7 @@ export function GlobalVoiceControl() {
               setStatusText('Mendengarkan perintahmu… (mis. "Buka peta")');
               if (!mobile) {
                 window.setTimeout(() => {
-                  speak("Ya?", { force: true });
+                  speakRef.current("Ya?", { force: true });
                 }, 200);
               }
             }
@@ -719,12 +746,12 @@ export function GlobalVoiceControl() {
           }
 
           if (Date.now() <= armedUntilRef.current) {
-            stop();
+            stopRef.current();
             playVoiceChime("confirm");
             setArmedWindow(0);
             const parsed = parseVoiceConciergeCommand(transcript);
             setStatusText(`“${transcript}”. ${parsed.summaryText}`);
-            handleParsedCommand(parsed);
+            handleParsedCommandRef.current?.(parsed);
             return;
           }
         }
@@ -758,9 +785,14 @@ export function GlobalVoiceControl() {
       rec.onend = () => {
         clearTimers();
         standbyRef.current = null;
-        if (!cancelled && standbyWantedRef.current) {
-          // Di HP beri jeda 450ms agar Audio HAL Android sempat melepas mikrofon sebelum start ulang
-          const baseDelay = mobile ? 450 : 220;
+        if (
+          !cancelled &&
+          standbyWantedRef.current &&
+          (typeof document === "undefined" || document.visibilityState !== "hidden")
+        ) {
+          // Saat user baru memanggil "Halo AksesKu" (armed), restart lebih cepat agar perintah tidak terpotong.
+          const isCurrentlyArmed = Date.now() <= armedUntilRef.current;
+          const baseDelay = mobile ? (isCurrentlyArmed ? 180 : 380) : 220;
           const delay = Math.min(baseDelay + errorStreakRef.current * 350, 1600);
           restartTimer = window.setTimeout(startLoop, delay);
         }
@@ -771,15 +803,39 @@ export function GlobalVoiceControl() {
         rec.start();
         resetWatchdog();
       } catch {
+        startFailStreakRef.current += 1;
+        if (mobile && startFailStreakRef.current >= 3) {
+          setStatusText(
+            "Ketuk tombol mikrofon sekali untuk mengaktifkan ulang pendengar suara di HP."
+          );
+        }
         restartTimer = window.setTimeout(startLoop, mobile ? 900 : 600);
       }
     };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible" && standbyWantedRef.current && !standbyRef.current) {
+        startFailStreakRef.current = 0;
+        clearTimers();
+        restartTimer = window.setTimeout(startLoop, mobile ? 200 : 0);
+      } else if (document.visibilityState === "hidden" && standbyRef.current) {
+        clearTimers();
+        try {
+          standbyRef.current.abort();
+        } catch {
+          // Abaikan
+        }
+      }
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
 
     // Jika baru selesai TTS di HP, beri jeda 250ms sebelum membuka mic lagi
     restartTimer = window.setTimeout(startLoop, mobile ? 250 : 0);
 
     return () => {
       cancelled = true;
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
       clearTimers();
       try {
         standbyRef.current?.abort();
@@ -788,7 +844,7 @@ export function GlobalVoiceControl() {
       }
       standbyRef.current = null;
     };
-  }, [standbyEnabled, speaking, scannerCameraActive, isArmed, handleParsedCommand, setArmedWindow, speak, stop]);
+  }, [standbyEnabled, speaking, pauseStandbyForScanner, setArmedWindow]);
 
   const toggleStandby = useCallback(() => {
     if (standbyEnabled) {
