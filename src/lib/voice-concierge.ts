@@ -342,12 +342,28 @@ export function extractVoiceSearchEntities(
   };
 }
 
-const WAKE_WORD_REGEX =
-  /\b(?:halo|hallo|hello|helo|alo|allo|hai|hay|hey|hei|oke|ok|okay|okey)\s*(?:akses\s*ku|aksesku|akses\s*ke|akses\s*q|akses\s*ko|access\s*ku|accessku|access|aksis\s*ku|aksisku|axis\s*ku|axisku|asis\s*ku|asisku|ekses\s*ku|eksesku|eksis\s*ku|eksisku|aksi\s*ku|aksiku|aksas\s*ku|aksasku|aksa\s*ku|aksaku|akses|aksek)\b[,\s.:!?-]*(.*)$/i;
+const WAKE_GREETING_PATTERN =
+  "(?:halo|hallo|hello|helo|alo|allo|hai|hay|hey|hei|oke|ok|okay|okey)";
+const WAKE_NAME_PATTERN =
+  "(?:akses\\s*ku|aksesku|akses\\s*ke|akses\\s*q|akses\\s*ko|access\\s*ku|accessku|access|asisten\\s*ku|asistenku|aksis\\s*ku|aksisku|axis\\s*ku|axisku|asis\\s*ku|asisku|ekses\\s*ku|eksesku|eksis\\s*ku|eksisku|aksi\\s*ku|aksiku|aksas\\s*ku|aksasku|aksa\\s*ku|aksaku|akses|aksek)";
+
+const WAKE_WORD_REGEX = new RegExp(
+  `\\b${WAKE_GREETING_PATTERN}\\s*${WAKE_NAME_PATTERN}\\b[,\\s.:!?-]*(.*)$`,
+  "i"
+);
+const LEADING_WAKE_OR_GREETING_REGEX = new RegExp(
+  `^(?:${WAKE_GREETING_PATTERN}\\s*)+${WAKE_NAME_PATTERN}?\\b[,\\s.:!?-]*`,
+  "i"
+);
+const GREETING_ONLY_REGEX = new RegExp(
+  `^(?:${WAKE_GREETING_PATTERN}|${WAKE_NAME_PATTERN}|ya|yah|[,\\s.:!?-])+$`,
+  "i"
+);
 
 /**
  * Mendeteksi kata panggil ("Halo AksesKu" / "Oke AksesKu" / "Hai AksesKu")
- * pada transkrip suara mode siaga terus-menerus.
+ * pada transkrip suara mode siaga terus-menerus, sekaligus membersihkan
+ * pengulangan wake-word / sapaan di awal perintah (mis. "oke aksesku oke oke asistenku").
  */
 export function extractWakeWordCommand(rawTranscript: string): {
   matched: boolean;
@@ -358,9 +374,32 @@ export function extractWakeWordCommand(rawTranscript: string): {
   if (!match) {
     return { matched: false, commandText: "" };
   }
+
+  let commandText = (match[1] ?? "").trim();
+  // Kupas pengulangan wake-word atau sapaan ("oke oke asistenku", "halo aksesku") di awal sisa kalimat.
+  for (let pass = 0; pass < 4 && commandText; pass += 1) {
+    const nextMatch = WAKE_WORD_REGEX.exec(commandText);
+    if (nextMatch && nextMatch.index === 0) {
+      commandText = (nextMatch[1] ?? "").trim();
+      continue;
+    }
+    if (GREETING_ONLY_REGEX.test(commandText)) {
+      commandText = "";
+      break;
+    }
+    const stripped = commandText
+      .replace(LEADING_WAKE_OR_GREETING_REGEX, "")
+      .trim();
+    if (stripped !== commandText && stripped.length > 0 && GREETING_ONLY_REGEX.test(commandText.slice(0, commandText.length - stripped.length))) {
+      commandText = stripped;
+      continue;
+    }
+    break;
+  }
+
   return {
     matched: true,
-    commandText: (match[1] ?? "").trim(),
+    commandText,
   };
 }
 

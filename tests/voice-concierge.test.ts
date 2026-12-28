@@ -192,6 +192,18 @@ describe("Voice-First Concierge NLP parser", () => {
       matched: true,
       commandText: "cari rumah sakit",
     });
+    expect(
+      extractWakeWordCommand("oke aksesku oke oke asistenku")
+    ).toEqual({
+      matched: true,
+      commandText: "",
+    });
+    expect(
+      extractWakeWordCommand("oke aksesku oke aksesku buka peta")
+    ).toEqual({
+      matched: true,
+      commandText: "buka peta",
+    });
     expect(parseVoiceConciergeCommand("Tambah ke rencana rute")).toMatchObject({
       action: "page_action",
       pageAction: "add_to_route",
