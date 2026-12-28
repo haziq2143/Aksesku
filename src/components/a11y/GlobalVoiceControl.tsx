@@ -709,14 +709,12 @@ export function GlobalVoiceControl() {
           if (Date.now() - lastWakeInterimAt > 1800) {
             playVoiceChime("wake");
           }
-          wakeGraceUntilRef.current = Date.now() + 350;
+          wakeGraceUntilRef.current = Date.now() + 450;
           setArmedWindow(10_000);
           setStatusText('Mendengarkan perintahmu… (mis. "Buka kamera")');
-          if (!mobile) {
-            window.setTimeout(() => {
-              speakRef.current("Ya?", { force: true });
-            }, 200);
-          }
+          window.setTimeout(() => {
+            speakRef.current("Ya?", { force: true });
+          }, 120);
         }
         return;
       }
@@ -754,10 +752,24 @@ export function GlobalVoiceControl() {
       const effectiveWaitText = wakeForWait.matched
         ? wakeForWait.commandText.trim()
         : trimmedMerged;
-      const isIncomplete =
-        effectiveWaitText.length === 0 ||
+      const isWakeOnly =
+        wakeForWait.matched && effectiveWaitText.length === 0;
+      const isDanglingVerb =
+        effectiveWaitText.length > 0 &&
         INCOMPLETE_COMMAND_PREFIX_REGEX.test(effectiveWaitText);
-      const waitMs = isIncomplete ? (mobile ? 2000 : 1200) : mobile ? 950 : 350;
+      // Wake-word saja ("Oke AksesKu") harus cepat masuk mode mendengarkan (550ms HP / 300ms desktop)
+      // supaya langsung memberi respon "Ya?", sedangkan kata kerja tunggal ("buka") tetap ditahan 2000ms.
+      const waitMs = isDanglingVerb
+        ? mobile
+          ? 2000
+          : 1200
+        : isWakeOnly
+          ? mobile
+            ? 550
+            : 300
+          : mobile
+            ? 950
+            : 350;
       pendingCommitTimerRef.current = window.setTimeout(
         flushPendingUtterance,
         waitMs
