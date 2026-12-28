@@ -19,20 +19,10 @@ Setiap skor dihitung dari checklist terstandar (17 kriteria A1–F2) yang dikiri
 
 ---
 
-## Dokumen Kerja Tim
+## Dokumentasi
 
-Sebelum mulai mengubah kode, baca dokumen utama di folder `docs/`:
-
-- [docs/CONTEXT.md](docs/CONTEXT.md) — konteks produk, aturan wajib, dan kepemilikan folder (INT / BE / FE)
-- [docs/CONTRACT.md](docs/CONTRACT.md) — sumber kebenaran enum, API JSON, Server Actions, dan aturan scoring
-- [docs/DESIGN.md](docs/DESIGN.md) — sistem desain, palet warna WCAG AA, wireframe, dan microcopy
-- [docs/PRD.md](docs/PRD.md) — kebutuhan produk dan cakupan MVP P0
-- [docs/WORKFLOW.md](docs/WORKFLOW.md) — pembagian peran, aturan Git/PR, dan jadwal 10 hari
-- [docs/PROMPTS.md](docs/PROMPTS.md) — daftar prompt per peran dan hari
-- [docs/DEPLOY.md](docs/DEPLOY.md) — panduan deployment Vercel & PostgreSQL
-- [docs/E2E_CHECKLIST.md](docs/E2E_CHECKLIST.md) — status verifikasi alur P0 (otomatis, database/HTTP lokal, manual)
-- [docs/A11Y_CHECKLIST.md](docs/A11Y_CHECKLIST.md) — checklist aksesibilitas dan hal yang belum diuji di browser
-- [docs/SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md) — audit H7, temuan, dan risiko residual
+- [docs/ALUR_PENGGUNAAN.md](docs/ALUR_PENGGUNAAN.md) — alur cara penggunaan aplikasi (bahan proposal)
+- [docs/QNA_JURI.md](docs/QNA_JURI.md) — draf tanya jawab juri
 - [docs/osm/README.md](docs/osm/README.md) — cakupan OSM 38 provinsi, provenance/batch, skala peta, dan aturan impor bertahap
 
 ---
@@ -145,8 +135,7 @@ Tidak ada kredensial yang di-commit ke repositori. Akun admin awal dibuat oleh `
 
 ## Deployment
 
-Lihat panduan lengkap di [docs/DEPLOY.md](docs/DEPLOY.md).
-
 - **URL Aplikasi:** [https://aksesku.vercel.app/](https://aksesku.vercel.app/)
 - **Database:** PostgreSQL terkelola (Neon / lokal) dengan `DATABASE_URL` (pooled) dan `DIRECT_URL` (unpooled untuk `prisma migrate deploy`).
-- **Status:** fitur inti P0/P1, impor OSM nasional (38 provinsi), AI Vision (rate-limited), Voice Concierge, AR Scanner (rate-limited), Smart Route, bukti foto laporan hambatan (`/api/issues/[id]/photo`), catatan penolakan moderasi, progres `trustLevel` kontributor (Level 2 = bobot 2×), optimasi agregat SQL `/admin`, dan OpenGraph metadata sudah live/ter-push (28 file / 184 test Vitest).
+- **Region Vercel:** `sin1` (Singapore, satu region dengan Neon `ap-southeast-1` via `vercel.json`).
+- **Status:** fitur inti P0/P1, impor OSM nasional (38 provinsi), AI Vision (rate-limited), Voice Concierge (termasuk pintasan *"Rute dari sini ke ..."*), AR Scanner (rate-limited), Smart Route dengan titik awal GPS, bukti foto laporan hambatan (`/api/issues/[id]/photo`), catatan penolakan moderasi, progres `trustLevel` kontributor (Level 2 = bobot 2×), optimasi agregat SQL `/admin`, optimasi cache peta & pencarian, PWA manifest, dan OpenGraph image 1200×630 sudah live (28 file / 188 test Vitest).
