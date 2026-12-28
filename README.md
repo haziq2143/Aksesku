@@ -147,6 +147,6 @@ Tidak ada kredensial yang di-commit ke repositori. Akun admin awal dibuat oleh `
 
 Lihat panduan lengkap di [docs/DEPLOY.md](docs/DEPLOY.md).
 
-- **URL Aplikasi:** isi URL produksi Vercel setelah deployment dikonfirmasi aktif.
+- **URL Aplikasi:** [https://aksesku.vercel.app/](https://aksesku.vercel.app/)
 - **Database:** PostgreSQL terkelola (Neon / lokal) dengan `DATABASE_URL` (pooled) dan `DIRECT_URL` (unpooled untuk `prisma migrate deploy`).
-- **Status:** fitur inti P0/P1, impor OSM nasional (38 provinsi), AI Vision (rate-limited), Voice Concierge, AR Scanner, Smart Route, catatan penolakan moderasi, dan progres `trustLevel` kontributor sudah tersedia di repo (27 file / 179+ test Vitest).
+- **Status:** fitur inti P0/P1, impor OSM nasional (38 provinsi), AI Vision (rate-limited), Voice Concierge, AR Scanner (rate-limited), Smart Route, bukti foto laporan hambatan (`/api/issues/[id]/photo`), catatan penolakan moderasi, progres `trustLevel` kontributor (Level 2 = bobot 2×), optimasi agregat SQL `/admin`, dan OpenGraph metadata sudah live/ter-push (28 file / 184 test Vitest).

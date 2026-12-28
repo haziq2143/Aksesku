@@ -33,7 +33,7 @@ flowchart TD
     M -->|"Disetujui"| N["Publikasi ke Peta & Pembaruan Skor\n+ Kenaikan Progres trustLevel"]
     M -->|"Ditolak + Alasan"| O["Catatan Penolakan (reviewNote)\nTampil ke Kontributor di /me/submissions"]
     N --> E
-    N -->|"Total disetujui ≥ 5"| P["Otomatis naik ke\nKontributor Tepercaya (Level 2)"]
+    N -->|"Total disetujui ≥ 5"| P["Otomatis naik ke\nKontributor Tepercaya (Level 2 · bobot 2×)"]
 ```
 
 ---
@@ -90,7 +90,7 @@ flowchart TD
      - Muncul kartu konfirmasi status **Menunggu verifikasi** beserta keterangan bahwa peringatan akan aktif selama durasi terpilih **setelah diverifikasi admin**.
      - Laporan (termasuk **pratinjau foto** jika dilampirkan) langsung muncul di bawah bagian peringatan dengan kartu garis putus-putus yang **hanya terlihat oleh pelapor sendiri** dan **belum memotong skor resmi** sampai diverifikasi admin.
 5. **Memantau Status & Level Kepercayaan (`/me/submissions`)**
-   - Menampilkan badge **Level Kepercayaan Kontributor** (`Level 1` menuju `Level 2 — Kontributor Tepercaya` setelah **5 kontribusi disetujui**) beserta progress bar pencapaian.
+   - Menampilkan badge **Level Kepercayaan Kontributor** (`Level 1` menuju `Level 2 — Kontributor Tepercaya` setelah **5 kontribusi disetujui**, dengan bobot penilaian **2×**) beserta progress bar pencapaian.
    - Menampilkan 3 daftar terpisah: **Penilaian checklist**, **Pengajuan lokasi baru**, dan **Laporan hambatan sementara** (beserta thumbnail bukti foto bila dilampirkan).
    - Jika pengajuan masih `Menunggu`, laporan sementara menampilkan informasi estimasi masa aktif (*"Aktif X jam, mulai dihitung setelah disetujui admin"*).
    - Jika pengajuan **Ditolak**, kontributor dapat membaca **Alasan penolakan** yang dikirim admin agar dapat memperbaiki data pada pengajuan berikutnya.

@@ -120,7 +120,6 @@ export async function getMySubmissions(): Promise<{
         reviewNote: true,
         durationHours: true,
         expiresAt: true,
-        photoDataUrl: true,
         createdAt: true,
         place: {
           select: {
@@ -131,6 +130,21 @@ export async function getMySubmissions(): Promise<{
       },
     }),
   ]);
+
+  const issuePhotoIds =
+    issueReports.length > 0
+      ? new Set(
+          (
+            await prisma.issueReport.findMany({
+              where: {
+                id: { in: issueReports.map((i) => i.id) },
+                photoDataUrl: { not: null },
+              },
+              select: { id: true },
+            })
+          ).map((r) => r.id)
+        )
+      : new Set<string>();
 
   const approvedCount =
     submissions.filter((s) => s.status === "APPROVED").length +
@@ -179,7 +193,9 @@ export async function getMySubmissions(): Promise<{
       review_note: issue.reviewNote,
       duration_hours: issue.durationHours,
       expires_at: issue.expiresAt ? issue.expiresAt.toISOString() : null,
-      photo_url: issue.photoDataUrl,
+      photo_url: issuePhotoIds.has(issue.id)
+        ? `/api/issues/${issue.id}/photo`
+        : null,
       created_at: issue.createdAt.toISOString(),
       place: {
         id: issue.place.id,

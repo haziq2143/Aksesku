@@ -448,7 +448,7 @@ export function isDataLimited(
 }
 
 export const SCORING_FLAGS = {
-  enableAdvancedContributorWeights: false,
+  enableAdvancedContributorWeights: true,
   enableAgeDecay: false,
 } as const;
 

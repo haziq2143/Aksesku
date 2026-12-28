@@ -67,10 +67,24 @@ export async function getMyPendingIssuesForPlace(
       title: true,
       description: true,
       durationHours: true,
-      photoDataUrl: true,
       createdAt: true,
     },
   });
+
+  const photoIds =
+    rows.length > 0
+      ? new Set(
+          (
+            await prisma.issueReport.findMany({
+              where: {
+                id: { in: rows.map((r) => r.id) },
+                photoDataUrl: { not: null },
+              },
+              select: { id: true },
+            })
+          ).map((r) => r.id)
+        )
+      : new Set<string>();
 
   return rows.map((issue) => ({
     id: issue.id,
@@ -79,7 +93,7 @@ export async function getMyPendingIssuesForPlace(
     title: issue.title,
     description: issue.description,
     duration_hours: issue.durationHours,
-    photo_url: issue.photoDataUrl,
+    photo_url: photoIds.has(issue.id) ? `/api/issues/${issue.id}/photo` : null,
     created_at: issue.createdAt.toISOString(),
   }));
 }
@@ -154,7 +168,6 @@ export async function getPlaceDetail(
             isTemporary: true,
             durationHours: true,
             expiresAt: true,
-            photoDataUrl: true,
             createdAt: true,
           },
         },
@@ -200,6 +213,21 @@ export async function getPlaceDetail(
     })
   );
 
+  const approvedPhotoIds =
+    place.issueReports.length > 0
+      ? new Set(
+          (
+            await prisma.issueReport.findMany({
+              where: {
+                id: { in: place.issueReports.map((i) => i.id) },
+                photoDataUrl: { not: null },
+              },
+              select: { id: true },
+            })
+          ).map((r) => r.id)
+        )
+      : new Set<string>();
+
   const approvedIssues: ApprovedIssueRecord[] = place.issueReports.map(
     (issue) => ({
       id: issue.id,
@@ -210,7 +238,7 @@ export async function getPlaceDetail(
       isTemporary: issue.isTemporary,
       durationHours: issue.durationHours,
       expiresAt: issue.expiresAt,
-      photoDataUrl: issue.photoDataUrl,
+      hasPhoto: approvedPhotoIds.has(issue.id),
       createdAt: issue.createdAt,
     })
   );

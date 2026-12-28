@@ -37,7 +37,7 @@ describe("src/config/scoring.ts constants (PRD §8-9 & CONTRACT §2.2/§6)", () 
       NO: 0,
       UNKNOWN: null,
     });
-    expect(SCORING_FLAGS.enableAdvancedContributorWeights).toBe(false);
+    expect(SCORING_FLAGS.enableAdvancedContributorWeights).toBe(true);
     expect(SCORING_FLAGS.enableAgeDecay).toBe(false);
   });
 

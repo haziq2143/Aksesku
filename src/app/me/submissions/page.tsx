@@ -73,8 +73,8 @@ export default async function MySubmissionsPage() {
             </div>
             <p className="text-xs text-ink-muted">
               {trust.isTrusted
-                ? "Terima kasih! Riwayat kontribusi kamu sudah memenuhi standar Kontributor Tepercaya."
-                : `${Math.max(0, trust.threshold - trust.approvedCount)} kontribusi disetujui lagi untuk naik ke Level 2 (Kontributor Tepercaya).`}
+                ? "Kontribusi kamu sudah berstatus Kontributor Tepercaya dengan bobot penilaian 2×."
+                : `${Math.max(0, trust.threshold - trust.approvedCount)} kontribusi disetujui lagi untuk naik ke Level 2 (bobot penilaian 2×).`}
             </p>
           </div>
           {!trust.isTrusted && (

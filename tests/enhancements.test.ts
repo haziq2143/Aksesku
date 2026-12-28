@@ -14,6 +14,7 @@ import {
 } from "@/server/issues/service";
 import { proposePlaceSchema } from "@/server/submissions/schemas";
 import { MAX_ISSUE_PHOTO_DATA_URL_LENGTH } from "@/server/issues/schemas";
+import { calculatePlaceScores } from "@/server/score/ScoreService";
 
 const ADMIN: SessionUser = {
   id: "admin_rl",
@@ -193,5 +194,31 @@ describe("AI audit rate limit & rejection reviewNote", () => {
     expect(proposePlaceSchema.safeParse({ ...base, lat: null, lng: null }).success).toBe(false);
     expect(proposePlaceSchema.safeParse({ ...base, lat: 0, lng: 0 }).success).toBe(false);
     expect(proposePlaceSchema.safeParse({ ...base, lat: -0.8364, lng: 119.8936 }).success).toBe(true);
+  });
+
+  it("gives Level 2 trusted contributors 2x weight in consensus score", () => {
+    const result = calculatePlaceScores([
+      {
+        id: "s_lvl1",
+        userId: "u_lvl1",
+        status: "APPROVED",
+        createdAt: "2026-12-28T00:00:00.000Z",
+        userRole: "CONTRIBUTOR",
+        userTrustLevel: 1,
+        answers: [{ criterionCode: "A1", value: "NO" }],
+      },
+      {
+        id: "s_lvl2",
+        userId: "u_lvl2",
+        status: "APPROVED",
+        createdAt: "2026-12-28T00:00:00.000Z",
+        userRole: "CONTRIBUTOR",
+        userTrustLevel: 2,
+        answers: [{ criterionCode: "A1", value: "YES" }],
+      },
+    ]);
+
+    // Weighted average: (1.0 * 0 + 2.0 * 1) / (1.0 + 2.0) = 0.6667
+    expect(result.itemConsensus.A1).toBeCloseTo(2 / 3, 2);
   });
 });

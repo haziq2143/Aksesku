@@ -201,7 +201,6 @@ export async function getModerationQueue(): Promise<ModerationQueueData> {
         isTemporary: true,
         durationHours: true,
         expiresAt: true,
-        photoDataUrl: true,
         createdAt: true,
         place: {
           select: {
@@ -234,7 +233,6 @@ export async function getModerationQueue(): Promise<ModerationQueueData> {
         isTemporary: true,
         durationHours: true,
         expiresAt: true,
-        photoDataUrl: true,
         createdAt: true,
         place: {
           select: {
@@ -366,6 +364,22 @@ export async function getModerationQueue(): Promise<ModerationQueueData> {
     }
   }
 
+  const allIssueIds = [
+    ...pendingIssues.map((i) => i.id),
+    ...activeIssues.map((i) => i.id),
+  ];
+  const issuePhotoIds =
+    allIssueIds.length > 0
+      ? new Set(
+          (
+            await prisma.issueReport.findMany({
+              where: { id: { in: allIssueIds }, photoDataUrl: { not: null } },
+              select: { id: true },
+            })
+          ).map((r) => r.id)
+        )
+      : new Set<string>();
+
   const mapIssueItem = (
     item: (typeof pendingIssues)[number]
   ): ModerationIssueItem => {
@@ -383,7 +397,9 @@ export async function getModerationQueue(): Promise<ModerationQueueData> {
       is_temporary: item.isTemporary,
       duration_hours: item.durationHours,
       expires_at: item.expiresAt ? item.expiresAt.toISOString() : null,
-      photo_url: item.photoDataUrl,
+      photo_url: issuePhotoIds.has(item.id)
+        ? `/api/issues/${item.id}/photo`
+        : null,
       created_at: item.createdAt.toISOString(),
       place: {
         id: item.place.id,
