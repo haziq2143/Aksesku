@@ -679,6 +679,7 @@ export function GlobalVoiceControl() {
         lastHandledFinalRef.current.text === normFinal &&
         Date.now() - lastHandledFinalRef.current.at < 2000
       ) {
+        setInterimText(null);
         return;
       }
 
@@ -944,13 +945,18 @@ export function GlobalVoiceControl() {
         }
       };
 
-      // Saat OS menutup mic (onend), hanya flush jika buffer sudah berisi perintah lengkap
-      // (bukan potongan kata kerja menggantung seperti "buka").
+      // Saat OS menutup mic (onend), flush jika buffer berupa wake-word saja ("oke aksesku")
+      // atau perintah lengkap — tahan hanya bila berupa kata kerja menggantung ("buka").
       rec.onend = () => {
         const pendingNow = pendingUtteranceRef.current.trim();
         const wakeNow = extractWakeWordCommand(pendingNow);
         const effNow = wakeNow.matched ? wakeNow.commandText.trim() : pendingNow;
-        if (pendingNow && effNow && !INCOMPLETE_COMMAND_PREFIX_REGEX.test(effNow)) {
+        const isWakeOnlyNow = wakeNow.matched && effNow.length === 0;
+        if (
+          pendingNow &&
+          (isWakeOnlyNow ||
+            (effNow.length > 0 && !INCOMPLETE_COMMAND_PREFIX_REGEX.test(effNow)))
+        ) {
           flushPendingUtterance();
         }
         clearTimers();
@@ -1048,10 +1054,18 @@ export function GlobalVoiceControl() {
     }
 
     const mobile = isMobileDevice();
-    // Hentikan TTS dulu di HP agar tidak berebut Audio Focus saat mic dibuka.
+    // Hentikan TTS dulu di HP agar tidak berebut Audio Focus, dan unlock speechSynthesis
+    // di dalam tap gesture user supaya balasan "Ya?" selalu terdengar.
     if (mobile) {
       stopRef.current();
       speakingRef.current = false;
+      try {
+        if (typeof window !== "undefined" && "speechSynthesis" in window) {
+          window.speechSynthesis.resume();
+        }
+      } catch {
+        // Abaikan
+      }
     }
     playVoiceChime("wake");
     standbyWantedRef.current = true;
