@@ -44,8 +44,8 @@ export function ImpactSimulatorAndReportCard({
     setSelectedCodes(topThree);
   }
 
-  function handleGeneratePdf() {
-    generateAccessibilityReportPdf({
+  async function handleGeneratePdf() {
+    await generateAccessibilityReportPdf({
       data,
       simulatedFixedCodes: selectedCodes,
       recipientName,

@@ -55,17 +55,69 @@ function drawKeyValueRow(
   return params.y + Math.max(1, lines.length) * lineHeight + 1;
 }
 
-function drawLetterhead(doc: jsPDF, marginX: number, contentWidth: number): number {
-  // Logo monogram formal di kiri kop surat
+const AKSESKU_LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 64 64">
+  <rect x="0" y="0" width="64" height="64" rx="16" fill="#0E5A6B" />
+  <path d="M32 10.5c-9.9 0-17.8 7.8-17.8 17.5 0 11.1 13.7 21.8 16.5 23.9a2.1 2.1 0 0 0 2.6 0c2.8-2.1 16.5-12.8 16.5-23.9 0-9.7-7.9-17.5-17.8-17.5Z" fill="#FFFFFF" />
+  <path d="M22.2 33.8L34.6 22.8c1.1-.9 2.7-.9 3.7.1" fill="none" stroke="#0E5A6B" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M21.8 34.2h20.4" fill="none" stroke="#0E5A6B" stroke-width="4.4" stroke-linecap="round" />
+  <path d="M35.6 24.4l4.6 9.6" fill="none" stroke="#0E5A6B" stroke-width="4.2" stroke-linecap="round" />
+  <circle cx="38.2" cy="21.4" r="3.6" fill="#FFB703" />
+</svg>`;
+
+let cachedLogoPngDataUrl: string | null = null;
+
+async function loadAksesKuLogoPng(): Promise<string | null> {
+  if (cachedLogoPngDataUrl) return cachedLogoPngDataUrl;
+  if (typeof window === "undefined" || typeof Image === "undefined") {
+    return null;
+  }
+
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const canvas = document.createElement("canvas");
+        canvas.width = 256;
+        canvas.height = 256;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          resolve(null);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, 256, 256);
+        const pngUrl = canvas.toDataURL("image/png");
+        cachedLogoPngDataUrl = pngUrl;
+        resolve(pngUrl);
+      } catch {
+        resolve(null);
+      }
+    };
+    img.onerror = () => resolve(null);
+    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
+      AKSESKU_LOGO_SVG
+    )}`;
+  });
+}
+
+function drawLetterhead(
+  doc: jsPDF,
+  marginX: number,
+  contentWidth: number,
+  logoPngDataUrl: string | null
+): number {
+  // Logo resmi AksesKu di kiri kop surat
   const logoX = marginX;
   const logoY = 13;
-  doc.setDrawColor(14, 90, 107);
-  doc.setLineWidth(0.9);
-  doc.rect(logoX, logoY, 17, 17);
-  doc.setTextColor(14, 90, 107);
-  doc.setFont("times", "bold");
-  doc.setFontSize(22);
-  doc.text("A", logoX + 8.5, logoY + 12, { align: "center" });
+  if (logoPngDataUrl) {
+    doc.addImage(logoPngDataUrl, "PNG", logoX, logoY, 17, 17);
+  } else {
+    doc.setFillColor(14, 90, 107);
+    doc.roundedRect(logoX, logoY, 17, 17, 4, 4, "F");
+    doc.setTextColor(255, 255, 255);
+    doc.setFont("times", "bold");
+    doc.setFontSize(18);
+    doc.text("A", logoX + 8.5, logoY + 12, { align: "center" });
+  }
 
   // Nama lembaga / platform & alamat web
   const textCenterX = marginX + 17 + (contentWidth - 17) / 2;
@@ -108,9 +160,12 @@ function drawLetterhead(doc: jsPDF, marginX: number, contentWidth: number): numb
  * Menghasilkan PDF Surat Resmi Rekomendasi Peningkatan Aksesibilitas beserta
  * Lampiran Rincian Hasil Pemantauan (format surat dinas Indonesia, Times serif).
  */
-export function generateAccessibilityReportPdf(input: PdfReportInput): void {
+export async function generateAccessibilityReportPdf(
+  input: PdfReportInput
+): Promise<void> {
   const { data, simulatedFixedCodes } = input;
   const now = new Date();
+  const logoPngDataUrl = await loadAksesKuLogoPng();
   const recipient =
     input.recipientName?.trim() ||
     `Pengelola ${data.place.name}\nDinas Sosial dan Pekerjaan Umum Setempat`;
@@ -156,7 +211,7 @@ export function generateAccessibilityReportPdf(input: PdfReportInput): void {
   // =========================================================================
   // HALAMAN 1: SURAT RESMI REKOMENDASI (format kop surat Indonesia)
   // =========================================================================
-  let y = drawLetterhead(doc, marginX, contentWidth);
+  let y = drawLetterhead(doc, marginX, contentWidth, logoPngDataUrl);
 
   // Tanggal rata kanan
   doc.setFont("times", "normal");
