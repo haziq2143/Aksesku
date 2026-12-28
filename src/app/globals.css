@@ -276,12 +276,7 @@ h3,
   background-color: #eef2f4;
 }
 
-/* Tile OSM berwarna natural jernih (ala Google Maps) agar jalan utama, taman,
- * air, dan blok bangunan mudah dibedakan lansia/low-vision; pin skor AA tetap
- * paling menonjol lewat bingkai putih tebal dan warna solid berkontras tinggi. */
-.aksesku-map-container .leaflet-tile-pane {
-  filter: saturate(0.95) brightness(1.0) contrast(1.03);
-}
+/* Biarkan tile OSM dirender tanpa CSS filter agar drag/zoom tetap ringan di GPU/CPU. */
 
 .aksesku-map-container .leaflet-control-attribution {
   background-color: rgba(255, 255, 255, 0.9) !important;
