@@ -620,9 +620,9 @@ export function GlobalVoiceControl() {
     }
 
     const mobile = isMobileDevice();
-    // Di HP, mic pasif dijeda saat kamera AR Scanner aktif (kecuali tap manual).
-    // Gunakan continuous=true + jeda restart santai agar tidak mati-nyala tiap 2-3 detik!
-    if (mobile && (speaking || pauseStandbyForScanner)) {
+    // Di HP, mic pasif hanya dijeda saat kamera AR Scanner aktif (kecuali tap manual).
+    // JANGAN masukkan `speaking` ke deps agar balasan suara (TTS) tidak nge-abort & mematikan mic setelah 1 kalimat!
+    if (mobile && pauseStandbyForScanner) {
       return;
     }
 
@@ -644,7 +644,6 @@ export function GlobalVoiceControl() {
 
     const startLoop = () => {
       if (cancelled || !standbyWantedRef.current) return;
-      if (mobile && speakingRef.current) return;
       if (typeof document !== "undefined" && document.visibilityState === "hidden") {
         return;
       }
@@ -871,9 +870,9 @@ export function GlobalVoiceControl() {
 
     document.addEventListener("visibilitychange", handleVisibilityChange);
 
-    // Hanya mulai otomatis bila belum ada sesi yang sudah dinyalakan sinkron dari tap user.
+    // Mulai langsung tanpa jeda 300ms agar tap pertama di HP langsung membuka mikrofon.
     if (!standbyRef.current) {
-      restartTimer = window.setTimeout(startLoop, mobile ? 300 : 0);
+      startLoop();
     }
 
     return () => {
@@ -887,7 +886,8 @@ export function GlobalVoiceControl() {
       }
       standbyRef.current = null;
     };
-  }, [standbyEnabled, speaking, pauseStandbyForScanner, setArmedWindow]);
+    // Jangan batalkan perintah/sesi hanya karena aplikasi sedang membalas TTS (`speaking`).
+  }, [standbyEnabled, pauseStandbyForScanner, setArmedWindow]);
 
   const toggleStandby = useCallback(() => {
     if (standbyEnabled) {
